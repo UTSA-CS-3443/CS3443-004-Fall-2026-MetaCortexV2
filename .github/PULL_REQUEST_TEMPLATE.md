@@ -14,7 +14,7 @@ Closes #
 
 ## Manual steps run
 
-<!-- Describe the manual testing you performed before opening this PR. -->
+<!-- List the manual testing you performed before opening this PR as checkboxes (e.g. - [x] Ran mvn verify). -->
 
 ## Checklist
 
