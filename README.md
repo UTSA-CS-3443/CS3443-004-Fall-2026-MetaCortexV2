@@ -30,7 +30,15 @@ Don't push straight to `main`.
 
 ## Prerequisites
 * **Java Development Kit (JDK) 21**
-* **Apache Maven 3.9+**
+* **Apache Maven 3.9+** (Option 1) or use the bundled Maven wrapper (Option 2)
+
+### Option 1: Global Maven install
+```bash
+brew install maven
+```
+
+### Option 2: Maven wrapper (no install needed)
+Use `./mvnw` (macOS/Linux) or `mvnw.cmd` (Windows) in place of `mvn` in all commands below.
 
 ## Build Commands
 
@@ -42,6 +50,20 @@ mvn clean install
 For everyday compilation and running unit tests without reinstalling artifacts:
 ```bash
 mvn clean verify
+```
+
+## Code Formatting
+
+This project uses [Spotless](https://github.com/diffplug/spotless) with [Google Java Format](https://github.com/google/google-java-format) to enforce consistent code style.
+
+To auto-fix formatting:
+```bash
+mvn spotless:apply
+```
+
+To check for violations without fixing (this runs automatically during `mvn verify`):
+```bash
+mvn spotless:check
 ```
 
 ## Run Commands

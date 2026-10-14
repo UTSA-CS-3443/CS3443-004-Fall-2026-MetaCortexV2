@@ -3,6 +3,8 @@ target/
 out/
 bin/
 *.jar
+# Maven wrapper JAR must be tracked so mvnw works without a global Maven install
+!.mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
 .kotlin
