@@ -15,14 +15,12 @@ Don't push straight to `main`.
 
 ## Milestones
 
-| Dates | Goal |
-|---|---|
-| 9/21 – 10/4 | Repo + skeleton with navigation between all four screens |
-| 10/5 – 10/18 | Workspace text mode: live match highlighting |
-| 10/19 – 11/1 | Workspace folder mode: recursive scan, file tree with match counts |
-| 11/2 – 11/15 | Tutorial, Practice, save/load/export |
-| 11/16 – 11/29 | Testing, bug fixes, polish |
-| Final week | Demo + submit |
+| Week | Dates | Goal |
+|---|---|---|
+| 1 | 10/13 – 10/20 | Repo, CI, app shell with four empty screens, core interfaces and stubs |
+| 2 | 10/20 – 10/27 | Core engine with unit tests, Workspace text mode, lessons 1–5 drafted |
+| 3 | 10/27 – 11/03 | All screens wired end-to-end, all 9 lessons and Reference in repo |
+| 4 | 11/03 – 11/08 | Cross-platform testing, bug fixes, demo |
 
 ## Modules
 * `regez-core`: Logic, parsing, and data validation (No JavaFX dependencies).
