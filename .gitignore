@@ -2,15 +2,11 @@
 target/
 out/
 bin/
+/mvnw
 !.mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
 .kotlin
-
-# Maven
-/mvnw
-/.mvn/wrapper/maven-wrapper.jar
-
 
 # IntelliJ
 .idea/
