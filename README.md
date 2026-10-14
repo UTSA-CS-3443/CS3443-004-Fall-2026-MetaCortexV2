@@ -52,6 +52,20 @@ For everyday compilation and running unit tests without reinstalling artifacts:
 mvn clean verify
 ```
 
+## Code Formatting
+
+This project uses [Spotless](https://github.com/diffplug/spotless) with [Google Java Format](https://github.com/google/google-java-format) to enforce consistent code style.
+
+To auto-fix formatting:
+```bash
+mvn spotless:apply
+```
+
+To check for violations without fixing (this runs automatically during `mvn verify`):
+```bash
+mvn spotless:check
+```
+
 ## Run Commands
 To spin up the JavaFX application window directly from the command line:
 ```bash
