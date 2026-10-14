@@ -52,7 +52,7 @@ mvn clean verify
 
 ## Code Formatting
 
-This project uses [Spotless](https://github.com/diffplug/spotless) with [Google Java Format](https://github.com/google/google-java-format) to enforce consistent code style.
+This project uses [Spotless](https://github.com/diffplug/spotless) with [Palantir Java Format](https://github.com/palantir/palantir-java-format) to enforce consistent code style (4-space indentation).
 
 To auto-fix formatting:
 ```bash
