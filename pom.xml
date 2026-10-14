@@ -64,10 +64,9 @@
                     <version>2.44.4</version>
                     <configuration>
                         <java>
-                            <googleJavaFormat>
-                                <version>1.25.2</version>
-                                <style>GOOGLE</style>
-                            </googleJavaFormat>
+                            <palantirJavaFormat>
+                                <version>2.50.0</version>
+                            </palantirJavaFormat>
                         </java>
                     </configuration>
                     <executions>
