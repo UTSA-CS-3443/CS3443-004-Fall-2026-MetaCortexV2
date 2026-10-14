@@ -20,4 +20,4 @@ Closes #
 
 - [ ] Code compiles without warnings
 - [ ] Tests pass (`mvn verify`)
-- [ ] Checkstyle passes (no new violations)
+- [ ] Formatting passes (`mvn spotless:check`)
