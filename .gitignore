@@ -2,8 +2,7 @@
 target/
 out/
 bin/
-/mvnw
-!.mvn/wrapper/maven-wrapper.jar
+*.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
 .kotlin
@@ -11,10 +10,6 @@ bin/
 # IntelliJ
 .idea/
 *.iml
-.idea/modules.xml
-.idea/jarRepositories.xml
-.idea/compiler.xml
-.idea/libraries/
 *.iws
 *.ipr
 
