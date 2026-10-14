@@ -1,6 +1,8 @@
 name: CI
 
 on:
+  push:
+    branches: [ main ]
   pull_request:
     branches: [ main ]
 
@@ -35,14 +37,14 @@ jobs:
 
       - name: Ban javafx imports in regez-core
         run: |
-          if grep -rn --include='*.java' 'import\s\+javafx\.' regez-core/; then
+          if grep -rnE --include='*.java' 'import\s+(static\s+)?javafx\.' regez-core/; then
             echo "::error::regez-core must not import anything from javafx.*"
             exit 1
           fi
 
       - name: Ban java.net imports in all modules
         run: |
-          if grep -rn --include='*.java' 'import\s\+java\.net\.' regez-core/ regez-app/; then
+          if grep -rnE --include='*.java' 'import\s+(static\s+)?java\.net\.' .; then
             echo "::error::No module may import anything from java.net.*"
             exit 1
           fi
