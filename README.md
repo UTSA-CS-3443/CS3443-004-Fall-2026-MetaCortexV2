@@ -30,7 +30,15 @@ Don't push straight to `main`.
 
 ## Prerequisites
 * **Java Development Kit (JDK) 21**
-* **Apache Maven 3.9+**
+* **Apache Maven 3.9+** (Option 1) or use the bundled Maven wrapper (Option 2)
+
+### Option 1: Global Maven install
+```bash
+brew install maven
+```
+
+### Option 2: Maven wrapper (no install needed)
+Use `./mvnw` (macOS/Linux) or `mvnw.cmd` (Windows) in place of `mvn` in all commands below.
 
 ## Build Commands
 
