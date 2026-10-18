@@ -5,6 +5,8 @@ module com.regez.regezapp {
 
     opens com.regez.regezapp to
             javafx.fxml;
+    opens com.regez.regezapp.shell to
+            javafx.fxml;
 
     exports com.regez.regezapp;
 }

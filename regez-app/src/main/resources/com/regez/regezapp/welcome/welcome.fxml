@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox styleClass="screen" xmlns:fx="http://javafx.com/fxml">
+  <Label text="Welcome" styleClass="screen-title"/>
+  <Label text="Placeholder. Built in H-1." styleClass="screen-note"/>
+  <TextField promptText="Type here, switch screens, and come back" maxWidth="480"/>
+</VBox>
