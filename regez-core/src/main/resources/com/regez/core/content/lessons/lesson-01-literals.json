@@ -1,0 +1,45 @@
+{
+  "schema-version": 1,
+  "id": "lesson-01",
+  "title": "Literals",
+  "explanation": "Most characters in a pattern match themselves, so the pattern cat finds the exact sequence c, a, t wherever it appears in the text. Matching is case-sensitive by default, so cat does not find Cat. A match can occur in the middle of a word, which is why cat also matches inside concatenate.",
+  "exercises": [
+    {
+      "id": "1.1",
+      "title": "Find a word",
+      "prompt": "Write a pattern that finds the word cat.",
+      "match-mode": "find",
+      "should-match": [
+        { "string": "cat", "failure-message": "Your pattern should match the literal text cat." },
+        { "string": "the cat sat", "failure-message": "The word cat appears in this string." },
+        { "string": "concatenate", "failure-message": "The letters c, a, t appear inside concatenate." }
+      ],
+      "should-not-match": [
+        { "string": "Cat", "failure-message": "Matching is case-sensitive; Cat starts with an uppercase C." },
+        { "string": "dog", "failure-message": "This string does not contain cat." },
+        { "string": "c a t", "failure-message": "The letters must be adjacent, with no spaces between them." }
+      ],
+      "hint": "Type the letters you want to find, exactly as they appear.",
+      "solution": "cat",
+      "solution-note": "Most characters match themselves literally."
+    },
+    {
+      "id": "1.2",
+      "title": "Find an exact phrase",
+      "prompt": "Write a pattern that finds error 404, with the space, exactly as written.",
+      "match-mode": "find",
+      "should-match": [
+        { "string": "error 404", "failure-message": "This is the exact phrase the pattern should find." },
+        { "string": "server returned error 404 today", "failure-message": "The phrase error 404 appears in the middle of this string." }
+      ],
+      "should-not-match": [
+        { "string": "error 405", "failure-message": "The number must be 404, not 405." },
+        { "string": "Error 404", "failure-message": "Matching is case-sensitive; Error has an uppercase E." },
+        { "string": "error404", "failure-message": "There must be a space between error and 404." }
+      ],
+      "hint": "Include the space in your pattern. Spaces match themselves just like letters do.",
+      "solution": "error 404",
+      "solution-note": "Spaces are literal characters in a pattern."
+    }
+  ]
+}
