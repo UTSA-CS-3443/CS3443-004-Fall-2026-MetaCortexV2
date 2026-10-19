@@ -11,20 +11,36 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileSystem;
+import java.nio.file.FileSystems;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestFactory;
 
 class ContentValidationTest {
 
-    private static final String LESSON_ID_PATTERN = "lesson-\\d{2}";
-    private static final String EXERCISE_ID_PATTERN = "\\d+\\.\\d+";
+    private static final String CONTENT_ROOT = "/com/regez/core/content/";
+    private static final String LESSONS_DIR = CONTENT_ROOT + "lessons/";
+    private static final Pattern LESSON_FILE_PATTERN = Pattern.compile("lesson-(\\d{2})-[a-z-]+\\.json");
+    private static final Pattern EXERCISE_ID_PATTERN = Pattern.compile("\\d+\\.\\d+");
 
     /* **************************
      * Load a JSON resource from the content directory.
@@ -33,150 +49,213 @@ class ContentValidationTest {
      * @return the parsed JsonObject
      ************************** */
     private JsonObject loadResource(String path) {
-        String fullPath = "/com/regez/core/content/" + path;
+        String fullPath = CONTENT_ROOT + path;
         InputStream stream = getClass().getResourceAsStream(fullPath);
         assertNotNull(stream, "Resource not found: " + fullPath);
         return JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8))
                 .getAsJsonObject();
     }
 
-    @Test
-    void lesson01HasRequiredFields() {
-        /* **************************
-         * Verify lesson-01-literals.json has all required
-         * top-level fields and at least one exercise.
-         ************************** */
-        JsonObject lesson = loadResource("lessons/lesson-01-literals.json");
-
-        assertEquals(1, lesson.get("schema-version").getAsInt());
-        assertTrue(lesson.has("id"), "Missing id");
-        assertTrue(lesson.has("title"), "Missing title");
-        assertTrue(lesson.has("explanation"), "Missing explanation");
-
-        JsonArray exercises = lesson.getAsJsonArray("exercises");
-        assertNotNull(exercises, "Missing exercises array");
-        assertFalse(exercises.isEmpty(), "Exercises array must not be empty");
-    }
-
-    @Test
-    void lesson01IdMatchesFileName() {
-        /* **************************
-         * Verify the lesson id follows the expected format
-         * and matches the file name prefix.
-         ************************** */
-        JsonObject lesson = loadResource("lessons/lesson-01-literals.json");
-        String id = lesson.get("id").getAsString();
-
-        assertTrue(id.matches(LESSON_ID_PATTERN), "Lesson id must match 'lesson-NN' format, got: " + id);
-        assertEquals("lesson-01", id, "Lesson id must match file name prefix");
-    }
-
-    @Test
-    void lesson01ExerciseIdsFollowFormat() {
-        /* **************************
-         * Verify exercise ids use the dotted N.M format
-         * and are unique within the lesson.
-         ************************** */
-        JsonObject lesson = loadResource("lessons/lesson-01-literals.json");
-        JsonArray exercises = lesson.getAsJsonArray("exercises");
-        Set<String> seen = new HashSet<>();
-
-        for (JsonElement element : exercises) {
-            JsonObject exercise = element.getAsJsonObject();
-            String exerciseId = exercise.get("id").getAsString();
-
-            assertTrue(
-                    exerciseId.matches(EXERCISE_ID_PATTERN), "Exercise id must match 'N.M' format, got: " + exerciseId);
-            assertTrue(exerciseId.startsWith("1."), "Lesson 01 exercise ids must start with '1.', got: " + exerciseId);
-            assertTrue(seen.add(exerciseId), "Duplicate exercise id: " + exerciseId);
+    /* **************************
+     * Discover all lesson JSON files in the lessons directory.
+     * Works whether resources are on the filesystem or inside a JAR.
+     *
+     * @return list of file names (e.g. "lesson-01-literals.json")
+     ************************** */
+    private List<String> discoverLessonFiles() {
+        try {
+            URI uri = getClass().getResource(LESSONS_DIR).toURI();
+            Path lessonsPath;
+            if (uri.getScheme().equals("jar")) {
+                FileSystem fs = FileSystems.newFileSystem(uri, Collections.emptyMap());
+                lessonsPath = fs.getPath(LESSONS_DIR);
+            } else {
+                lessonsPath = Paths.get(uri);
+            }
+            List<String> files;
+            try (Stream<Path> stream = Files.list(lessonsPath)) {
+                files = stream.map(p -> p.getFileName().toString())
+                        .filter(name -> name.endsWith(".json"))
+                        .sorted()
+                        .collect(Collectors.toList());
+            }
+            assertFalse(files.isEmpty(), "No lesson files found in " + LESSONS_DIR);
+            return files;
+        } catch (URISyntaxException | IOException e) {
+            return fail("Could not discover lesson files: " + e.getMessage());
         }
     }
 
-    @Test
-    void lesson01ExercisesHaveRequiredFields() {
+    @TestFactory
+    List<DynamicTest> lessonsHaveRequiredFields() {
         /* **************************
-         * Verify each exercise in lesson 01 has all required
-         * fields with valid values.
+         * Verify every lesson file has all required top-level
+         * fields and at least one exercise.
          ************************** */
-        JsonObject lesson = loadResource("lessons/lesson-01-literals.json");
-        JsonArray exercises = lesson.getAsJsonArray("exercises");
+        return discoverLessonFiles().stream()
+                .map(file -> DynamicTest.dynamicTest(file, () -> {
+                    JsonObject lesson = loadResource("lessons/" + file);
 
-        for (JsonElement element : exercises) {
-            JsonObject exercise = element.getAsJsonObject();
-            String exerciseId = exercise.get("id").getAsString();
+                    assertEquals(1, lesson.get("schema-version").getAsInt(), file + ": wrong schema-version");
+                    assertTrue(lesson.has("id"), file + ": missing id");
+                    assertTrue(lesson.has("title"), file + ": missing title");
+                    assertTrue(lesson.has("explanation"), file + ": missing explanation");
 
-            assertTrue(exercise.has("title"), exerciseId + ": missing title");
-            assertTrue(exercise.has("prompt"), exerciseId + ": missing prompt");
-
-            String matchMode = exercise.get("match-mode").getAsString();
-            assertTrue(
-                    matchMode.equals("find") || matchMode.equals("full"),
-                    exerciseId + ": match-mode must be 'find' or 'full', got: " + matchMode);
-
-            JsonArray shouldMatch = exercise.getAsJsonArray("should-match");
-            assertFalse(shouldMatch.isEmpty(), exerciseId + ": should-match must not be empty");
-
-            JsonArray shouldNotMatch = exercise.getAsJsonArray("should-not-match");
-            assertFalse(shouldNotMatch.isEmpty(), exerciseId + ": should-not-match must not be empty");
-
-            for (JsonElement ts : shouldMatch) {
-                JsonObject testString = ts.getAsJsonObject();
-                assertTrue(testString.has("string"), exerciseId + ": test-string missing string");
-                assertTrue(testString.has("failure-message"), exerciseId + ": test-string missing failure-message");
-            }
-
-            for (JsonElement ts : shouldNotMatch) {
-                JsonObject testString = ts.getAsJsonObject();
-                assertTrue(testString.has("string"), exerciseId + ": test-string missing string");
-                assertTrue(testString.has("failure-message"), exerciseId + ": test-string missing failure-message");
-            }
-        }
+                    JsonArray exercises = lesson.getAsJsonArray("exercises");
+                    assertNotNull(exercises, file + ": missing exercises array");
+                    assertFalse(exercises.isEmpty(), file + ": exercises array must not be empty");
+                }))
+                .collect(Collectors.toList());
     }
 
-    @Test
-    void lesson01SolutionsMatchTestStrings() {
+    @TestFactory
+    List<DynamicTest> lessonIdsMatchFileNames() {
+        /* **************************
+         * Verify each lesson's id matches the file name prefix
+         * (e.g. "lesson-01" in "lesson-01-literals.json").
+         ************************** */
+        return discoverLessonFiles().stream()
+                .map(file -> DynamicTest.dynamicTest(file, () -> {
+                    JsonObject lesson = loadResource("lessons/" + file);
+                    String id = lesson.get("id").getAsString();
+
+                    java.util.regex.Matcher fileMatcher = LESSON_FILE_PATTERN.matcher(file);
+                    assertTrue(fileMatcher.matches(), "File name does not match expected pattern: " + file);
+                    String expectedId = "lesson-" + fileMatcher.group(1);
+                    assertEquals(expectedId, id, file + ": id does not match file name prefix");
+                }))
+                .collect(Collectors.toList());
+    }
+
+    @TestFactory
+    List<DynamicTest> exerciseIdsFollowFormat() {
+        /* **************************
+         * Verify exercise ids use the dotted N.M format,
+         * start with the correct lesson number, and are
+         * unique within the lesson.
+         ************************** */
+        return discoverLessonFiles().stream()
+                .map(file -> DynamicTest.dynamicTest(file, () -> {
+                    JsonObject lesson = loadResource("lessons/" + file);
+                    String lessonId = lesson.get("id").getAsString();
+                    String lessonNum = lessonId.replaceFirst("lesson-0*", "");
+
+                    JsonArray exercises = lesson.getAsJsonArray("exercises");
+                    Set<String> seen = new HashSet<>();
+
+                    for (JsonElement element : exercises) {
+                        JsonObject exercise = element.getAsJsonObject();
+                        String exerciseId = exercise.get("id").getAsString();
+
+                        assertTrue(
+                                EXERCISE_ID_PATTERN.matcher(exerciseId).matches(),
+                                file + ": exercise id must match 'N.M' format, got: " + exerciseId);
+                        assertTrue(
+                                exerciseId.startsWith(lessonNum + "."),
+                                file + ": exercise id must start with '" + lessonNum + ".', got: " + exerciseId);
+                        assertTrue(seen.add(exerciseId), file + ": duplicate exercise id: " + exerciseId);
+                    }
+                }))
+                .collect(Collectors.toList());
+    }
+
+    @TestFactory
+    List<DynamicTest> exercisesHaveRequiredFields() {
+        /* **************************
+         * Verify each exercise has all required fields
+         * with valid values.
+         ************************** */
+        return discoverLessonFiles().stream()
+                .map(file -> DynamicTest.dynamicTest(file, () -> {
+                    JsonObject lesson = loadResource("lessons/" + file);
+                    JsonArray exercises = lesson.getAsJsonArray("exercises");
+
+                    for (JsonElement element : exercises) {
+                        JsonObject exercise = element.getAsJsonObject();
+                        String exerciseId = exercise.get("id").getAsString();
+
+                        assertTrue(exercise.has("title"), exerciseId + ": missing title");
+                        assertTrue(exercise.has("prompt"), exerciseId + ": missing prompt");
+
+                        String matchMode = exercise.get("match-mode").getAsString();
+                        assertTrue(
+                                matchMode.equals("find") || matchMode.equals("full"),
+                                exerciseId + ": match-mode must be 'find' or 'full', got: " + matchMode);
+
+                        JsonArray shouldMatch = exercise.getAsJsonArray("should-match");
+                        assertFalse(shouldMatch.isEmpty(), exerciseId + ": should-match must not be empty");
+
+                        JsonArray shouldNotMatch = exercise.getAsJsonArray("should-not-match");
+                        assertFalse(shouldNotMatch.isEmpty(), exerciseId + ": should-not-match must not be empty");
+
+                        for (JsonElement ts : shouldMatch) {
+                            JsonObject testString = ts.getAsJsonObject();
+                            assertTrue(testString.has("string"), exerciseId + ": test-string missing string");
+                            assertTrue(
+                                    testString.has("failure-message"),
+                                    exerciseId + ": test-string missing failure-message");
+                        }
+
+                        for (JsonElement ts : shouldNotMatch) {
+                            JsonObject testString = ts.getAsJsonObject();
+                            assertTrue(testString.has("string"), exerciseId + ": test-string missing string");
+                            assertTrue(
+                                    testString.has("failure-message"),
+                                    exerciseId + ": test-string missing failure-message");
+                        }
+                    }
+                }))
+                .collect(Collectors.toList());
+    }
+
+    @TestFactory
+    List<DynamicTest> solutionsMatchTestStrings() {
         /* **************************
          * Verify each exercise's draft solution matches all
          * should-match strings and rejects all should-not-match
          * strings, using the exercise's match-mode.
          ************************** */
-        JsonObject lesson = loadResource("lessons/lesson-01-literals.json");
-        JsonArray exercises = lesson.getAsJsonArray("exercises");
+        return discoverLessonFiles().stream()
+                .map(file -> DynamicTest.dynamicTest(file, () -> {
+                    JsonObject lesson = loadResource("lessons/" + file);
+                    JsonArray exercises = lesson.getAsJsonArray("exercises");
 
-        for (JsonElement element : exercises) {
-            JsonObject exercise = element.getAsJsonObject();
-            String exerciseId = exercise.get("id").getAsString();
-            String solution = exercise.get("solution").getAsString();
-            String matchMode = exercise.get("match-mode").getAsString();
+                    for (JsonElement element : exercises) {
+                        JsonObject exercise = element.getAsJsonObject();
+                        String exerciseId = exercise.get("id").getAsString();
+                        String solution = exercise.get("solution").getAsString();
+                        String matchMode = exercise.get("match-mode").getAsString();
 
-            Pattern pattern;
-            try {
-                pattern = Pattern.compile(solution);
-            } catch (PatternSyntaxException e) {
-                fail(exerciseId + ": solution does not compile: " + e.getMessage());
-                return;
-            }
+                        Pattern pattern;
+                        try {
+                            pattern = Pattern.compile(solution);
+                        } catch (PatternSyntaxException e) {
+                            fail(exerciseId + ": solution does not compile: " + e.getMessage());
+                            return;
+                        }
 
-            for (JsonElement ts : exercise.getAsJsonArray("should-match")) {
-                String testStr = ts.getAsJsonObject().get("string").getAsString();
-                Matcher matcher = pattern.matcher(testStr);
-                boolean matches = matchMode.equals("full") ? matcher.matches() : matcher.find();
-                assertTrue(
-                        matches,
-                        exerciseId + ": solution '" + solution + "' should match '" + testStr + "' (" + matchMode
-                                + ")");
-            }
+                        for (JsonElement ts : exercise.getAsJsonArray("should-match")) {
+                            String testStr = ts.getAsJsonObject().get("string").getAsString();
+                            Matcher matcher = pattern.matcher(testStr);
+                            boolean matches = matchMode.equals("full") ? matcher.matches() : matcher.find();
+                            assertTrue(
+                                    matches,
+                                    exerciseId + ": solution '" + solution + "' should match '" + testStr + "' ("
+                                            + matchMode + ")");
+                        }
 
-            for (JsonElement ts : exercise.getAsJsonArray("should-not-match")) {
-                String testStr = ts.getAsJsonObject().get("string").getAsString();
-                Matcher matcher = pattern.matcher(testStr);
-                boolean matches = matchMode.equals("full") ? matcher.matches() : matcher.find();
-                assertFalse(
-                        matches,
-                        exerciseId + ": solution '" + solution + "' should not match '" + testStr + "' (" + matchMode
-                                + ")");
-            }
-        }
+                        for (JsonElement ts : exercise.getAsJsonArray("should-not-match")) {
+                            String testStr = ts.getAsJsonObject().get("string").getAsString();
+                            Matcher matcher = pattern.matcher(testStr);
+                            boolean matches = matchMode.equals("full") ? matcher.matches() : matcher.find();
+                            assertFalse(
+                                    matches,
+                                    exerciseId + ": solution '" + solution + "' should not match '" + testStr + "' ("
+                                            + matchMode + ")");
+                        }
+                    }
+                }))
+                .collect(Collectors.toList());
     }
 
     @Test
