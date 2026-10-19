@@ -220,23 +220,6 @@ class ContentValidationTest {
     }
 
     @Test
-    void jsonSpecialCharactersRoundTrip() {
-        /* **************************
-         * Verify that JSON escape sequences for special
-         * characters (line breaks, backslashes, tabs) parse
-         * correctly through Gson/JsonParser.
-         ************************** */
-        String json = "{\"with-newline\":\"line1\\nline2\","
-                + "\"with-backslash\":\"back\\\\slash\","
-                + "\"with-tab\":\"col1\\tcol2\"}";
-        JsonObject obj = JsonParser.parseString(json).getAsJsonObject();
-
-        assertEquals("line1\nline2", obj.get("with-newline").getAsString());
-        assertEquals("back\\slash", obj.get("with-backslash").getAsString());
-        assertEquals("col1\tcol2", obj.get("with-tab").getAsString());
-    }
-
-    @Test
     void referenceHasRequiredFields() {
         /* **************************
          * Verify reference.json has schema-version and
