@@ -1,0 +1,84 @@
+.root {
+    -rz-bg: #f4f3ef;
+    -rz-surface: #ffffff;
+    -rz-text: #1f1e1b;
+    -rz-text-muted: #4a4844;
+    -rz-border: #d1cfc9;
+    -rz-divider: #e0dfd9;
+    -rz-hover: #ebe9e4;
+    -rz-accent: #1f1e1b;
+    -rz-on-accent: #ffffff;
+
+    -fx-font-family: "Inter";
+    -fx-font-size: 14px;
+    -fx-background-color: -rz-bg;
+    -fx-focus-color: -rz-accent;
+    -fx-faint-focus-color: transparent;
+}
+
+.mono {
+    -fx-font-family: "JetBrains Mono";
+}
+
+.top-bar {
+    -fx-background-color: -rz-surface;
+    -fx-border-color: transparent transparent -rz-divider transparent;
+    -fx-padding: 10 24 10 16;
+    -fx-spacing: 4;
+}
+
+.wordmark {
+    -fx-font-family: "JetBrains Mono";
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -rz-text;
+    -fx-background-color: transparent;
+    -fx-background-radius: 6;
+    -fx-padding: 4 8;
+    -fx-cursor: hand;
+}
+
+.nav-tab {
+    -fx-text-fill: -rz-text;
+    -fx-background-color: transparent;
+    -fx-background-radius: 6;
+    -fx-padding: 8 16;
+    -fx-cursor: hand;
+}
+
+.nav-tab:hover {
+    -fx-background-color: -rz-hover;
+}
+
+.nav-tab:active {
+    -fx-text-fill: -rz-on-accent;
+    -fx-background-color: -rz-accent;
+}
+
+.wordmark:focus-visible,
+.nav-tab:focus-visible {
+    -fx-background-color: -rz-accent, -rz-surface;
+    -fx-background-insets: 0, 2;
+    -fx-background-radius: 6, 4;
+}
+
+.nav-tab:active:focus-visible {
+    -fx-background-color: -rz-accent, -rz-on-accent, -rz-accent;
+    -fx-background-insets: 0, 2, 3;
+    -fx-background-radius: 6, 4, 3;
+}
+
+.screen {
+    -fx-padding: 48 64;
+    -fx-spacing: 16;
+}
+
+.screen-title {
+    -fx-font-size: 32px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -rz-text;
+}
+
+.screen-note {
+    -fx-text-fill: -rz-text-muted;
+}
