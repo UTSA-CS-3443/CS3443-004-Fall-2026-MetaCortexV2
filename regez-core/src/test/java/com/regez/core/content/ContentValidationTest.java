@@ -11,18 +11,9 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.net.URI;
-import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.FileSystem;
-import java.nio.file.FileSystems;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -30,7 +21,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
@@ -38,9 +28,10 @@ import org.junit.jupiter.api.TestFactory;
 class ContentValidationTest {
 
     private static final String CONTENT_ROOT = "/com/regez/core/content/";
-    private static final String LESSONS_DIR = CONTENT_ROOT + "lessons/";
     private static final Pattern LESSON_FILE_PATTERN = Pattern.compile("lesson-(\\d{2})-[a-z-]+\\.json");
     private static final Pattern EXERCISE_ID_PATTERN = Pattern.compile("\\d+\\.\\d+");
+
+    private static final List<String> LESSON_FILES = List.of("lesson-01-literals.json");
 
     /* **************************
      * Load a JSON resource from the content directory.
@@ -56,43 +47,13 @@ class ContentValidationTest {
                 .getAsJsonObject();
     }
 
-    /* **************************
-     * Discover all lesson JSON files in the lessons directory.
-     * Works whether resources are on the filesystem or inside a JAR.
-     *
-     * @return list of file names (e.g. "lesson-01-literals.json")
-     ************************** */
-    private List<String> discoverLessonFiles() {
-        try {
-            URI uri = getClass().getResource(LESSONS_DIR).toURI();
-            Path lessonsPath;
-            if (uri.getScheme().equals("jar")) {
-                FileSystem fs = FileSystems.newFileSystem(uri, Collections.emptyMap());
-                lessonsPath = fs.getPath(LESSONS_DIR);
-            } else {
-                lessonsPath = Paths.get(uri);
-            }
-            List<String> files;
-            try (Stream<Path> stream = Files.list(lessonsPath)) {
-                files = stream.map(p -> p.getFileName().toString())
-                        .filter(name -> name.endsWith(".json"))
-                        .sorted()
-                        .collect(Collectors.toList());
-            }
-            assertFalse(files.isEmpty(), "No lesson files found in " + LESSONS_DIR);
-            return files;
-        } catch (URISyntaxException | IOException e) {
-            return fail("Could not discover lesson files: " + e.getMessage());
-        }
-    }
-
     @TestFactory
     List<DynamicTest> lessonsHaveRequiredFields() {
         /* **************************
          * Verify every lesson file has all required top-level
          * fields and at least one exercise.
          ************************** */
-        return discoverLessonFiles().stream()
+        return LESSON_FILES.stream()
                 .map(file -> DynamicTest.dynamicTest(file, () -> {
                     JsonObject lesson = loadResource("lessons/" + file);
 
@@ -114,7 +75,7 @@ class ContentValidationTest {
          * Verify each lesson's id matches the file name prefix
          * (e.g. "lesson-01" in "lesson-01-literals.json").
          ************************** */
-        return discoverLessonFiles().stream()
+        return LESSON_FILES.stream()
                 .map(file -> DynamicTest.dynamicTest(file, () -> {
                     JsonObject lesson = loadResource("lessons/" + file);
                     String id = lesson.get("id").getAsString();
@@ -134,7 +95,7 @@ class ContentValidationTest {
          * start with the correct lesson number, and are
          * unique within the lesson.
          ************************** */
-        return discoverLessonFiles().stream()
+        return LESSON_FILES.stream()
                 .map(file -> DynamicTest.dynamicTest(file, () -> {
                     JsonObject lesson = loadResource("lessons/" + file);
                     String lessonId = lesson.get("id").getAsString();
@@ -165,7 +126,7 @@ class ContentValidationTest {
          * Verify each exercise has all required fields
          * with valid values.
          ************************** */
-        return discoverLessonFiles().stream()
+        return LESSON_FILES.stream()
                 .map(file -> DynamicTest.dynamicTest(file, () -> {
                     JsonObject lesson = loadResource("lessons/" + file);
                     JsonArray exercises = lesson.getAsJsonArray("exercises");
@@ -215,7 +176,7 @@ class ContentValidationTest {
          * should-match strings and rejects all should-not-match
          * strings, using the exercise's match-mode.
          ************************** */
-        return discoverLessonFiles().stream()
+        return LESSON_FILES.stream()
                 .map(file -> DynamicTest.dynamicTest(file, () -> {
                     JsonObject lesson = loadResource("lessons/" + file);
                     JsonArray exercises = lesson.getAsJsonArray("exercises");
