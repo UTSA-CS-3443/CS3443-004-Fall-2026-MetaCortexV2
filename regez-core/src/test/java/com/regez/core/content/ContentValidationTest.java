@@ -220,6 +220,32 @@ class ContentValidationTest {
     }
 
     @Test
+    void badSolutionFailsValidation() {
+        /* **************************
+         * Verify that a solution which does not match its
+         * should-match strings is caught by the same logic
+         * used in solutionsMatchTestStrings.
+         ************************** */
+        String json = "{\"id\":\"0.1\",\"title\":\"Bad\",\"prompt\":\"x\","
+                + "\"match-mode\":\"find\","
+                + "\"should-match\":[{\"string\":\"cat\",\"failure-message\":\"m\"}],"
+                + "\"should-not-match\":[{\"string\":\"dog\",\"failure-message\":\"m\"}],"
+                + "\"solution\":\"dog\"}";
+        JsonObject exercise = JsonParser.parseString(json).getAsJsonObject();
+
+        String solution = exercise.get("solution").getAsString();
+        Pattern pattern = Pattern.compile(solution);
+
+        String testStr = exercise.getAsJsonArray("should-match")
+                .get(0)
+                .getAsJsonObject()
+                .get("string")
+                .getAsString();
+        Matcher matcher = pattern.matcher(testStr);
+        assertFalse(matcher.find(), "Bad solution 'dog' should not match 'cat'");
+    }
+
+    @Test
     void referenceHasRequiredFields() {
         /* **************************
          * Verify reference.json has schema-version and
