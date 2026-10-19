@@ -1,0 +1,66 @@
+{
+  "schema-version": 1,
+  "categories": [
+    {
+      "category": "Literals & Escaping",
+      "tokens": [
+        { "token": "abc", "meaning": "The literal characters a, b, c" },
+        { "token": "\\.", "meaning": "A literal period (escaped)" },
+        { "token": "\\\\", "meaning": "A literal backslash" },
+        { "token": "\\Q...\\E", "meaning": "Treat everything between \\Q and \\E as literal", "insert": "\\Qtext\\E" }
+      ]
+    },
+    {
+      "category": "Character Classes",
+      "tokens": [
+        { "token": "[abc]", "meaning": "One character: a, b, or c" },
+        { "token": "[^abc]", "meaning": "One character that is not a, b, or c", "insert": "[^abc]" },
+        { "token": "[a-z]", "meaning": "One character in the range a to z", "insert": "[a-z]" },
+        { "token": ".", "meaning": "Any character except a line break" },
+        { "token": "\\d", "meaning": "A digit (same as [0-9])" },
+        { "token": "\\w", "meaning": "A word character (letter, digit, or underscore)" },
+        { "token": "\\s", "meaning": "A whitespace character (space, tab, line break)" }
+      ]
+    },
+    {
+      "category": "Quantifiers",
+      "tokens": [
+        { "token": "*", "meaning": "Zero or more of the previous item" },
+        { "token": "+", "meaning": "One or more of the previous item" },
+        { "token": "?", "meaning": "Zero or one of the previous item" },
+        { "token": "{n}", "meaning": "Exactly n of the previous item", "insert": "{3}" },
+        { "token": "{n,}", "meaning": "At least n of the previous item", "insert": "{3,}" },
+        { "token": "{n,m}", "meaning": "Between n and m of the previous item", "insert": "{3,5}" },
+        { "token": "*?", "meaning": "Zero or more (lazy)" },
+        { "token": "+?", "meaning": "One or more (lazy)" }
+      ]
+    },
+    {
+      "category": "Anchors",
+      "tokens": [
+        { "token": "^", "meaning": "Start of input (or line, with (?m))" },
+        { "token": "$", "meaning": "End of input (or line, with (?m))" },
+        { "token": "\\b", "meaning": "Word boundary" },
+        { "token": "\\B", "meaning": "Not a word boundary" }
+      ]
+    },
+    {
+      "category": "Groups & Alternation",
+      "tokens": [
+        { "token": "(...)", "meaning": "Capturing group", "insert": "(abc)" },
+        { "token": "(?:...)", "meaning": "Non-capturing group", "insert": "(?:abc)" },
+        { "token": "\\1", "meaning": "Backreference to group 1" },
+        { "token": "|", "meaning": "Alternation (or)" }
+      ]
+    },
+    {
+      "category": "Lookarounds",
+      "tokens": [
+        { "token": "(?=...)", "meaning": "Positive lookahead", "insert": "(?=abc)" },
+        { "token": "(?!...)", "meaning": "Negative lookahead", "insert": "(?!abc)" },
+        { "token": "(?<=...)", "meaning": "Positive lookbehind", "insert": "(?<=abc)" },
+        { "token": "(?<!...)", "meaning": "Negative lookbehind", "insert": "(?<!abc)" }
+      ]
+    }
+  ]
+}
