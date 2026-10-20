@@ -1,5 +1,4 @@
 /* *************************************************
- *  Name: Caleb Cohen
  *  Purpose: Shared confirmation dialog shown before
  *           overwriting the Workspace's current state.
  ************************************************* */

@@ -1,3 +1,9 @@
+/* *************************************************
+ *  Purpose: Top-level controller that owns the tab
+ *           bar, loads each screen's FXML, and holds
+ *           the shared WorkspaceContract instance.
+ ************************************************* */
+
 package com.regez.regezapp.shell;
 
 import com.regez.regezapp.workspace.StubWorkspaceContract;

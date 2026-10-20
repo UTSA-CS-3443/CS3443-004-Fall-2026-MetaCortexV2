@@ -1,5 +1,4 @@
 /* *************************************************
- *  Name: Caleb Cohen
  *  Purpose: Placeholder implementation of the
  *           Workspace contract so other screens can
  *           compile before the real Workspace exists.

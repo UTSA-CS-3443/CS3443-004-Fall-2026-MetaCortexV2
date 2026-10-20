@@ -1,5 +1,4 @@
 /* *************************************************
- *  Name: Caleb Cohen
  *  Purpose: Defines the entry points other screens
  *           use to push work into the Workspace.
  ************************************************* */
@@ -45,7 +44,8 @@ public interface WorkspaceContract {
 
     /**
      * Insert a token at the pattern input's last cursor position without
-     * replacing the rest of the pattern. Called by Reference click (REF-4).
+     * replacing the rest of the pattern. Preserves the saved-entry link.
+     * Called by Reference click (REF-4).
      *
      * @param token the token text to insert
      */
