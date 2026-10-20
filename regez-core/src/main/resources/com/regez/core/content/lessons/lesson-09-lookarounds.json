@@ -55,7 +55,7 @@
         { "string": "$42", "failure-message": "The 4 follows $, but the 2 follows the 4, so a lookbehind alone lets the 2 through. A match has to start at the front of the number." },
         { "string": "cost $7", "failure-message": "The $ is immediately before 7." }
       ],
-      "hint": "Use a negative lookbehind for $ and a word boundary so the pattern does not match digits in the middle of a dollar amount.",
+      "hint": "Use a negative lookbehind for $. Then make sure a match can only start at the front of a number, not part way through one.",
       "solution": "(?<!\\$)\\b\\d+"
     },
     {
