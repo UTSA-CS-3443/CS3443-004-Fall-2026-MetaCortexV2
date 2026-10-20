@@ -12,6 +12,6 @@ public class StubGrader implements Grader {
         // Temporary sample result for the Tutorial screen.
         int passed = total == 0 ? 0 : total - 1;
 
-        return new GradeResult(total, passed, total == passed);
+        return new GradeResult(total, passed);
     }
 }
