@@ -1,0 +1,94 @@
+{
+  "schema-version": 1,
+  "id": "lesson-05",
+  "title": "Anchors",
+  "explanation": "Anchors match a position instead of a character. ^ matches the start of the input and $ the end, so ^\\d+$ only passes when the whole string is digits; $ also matches just before a final line break, and \\z is the true end of input and \\A the true start. \\b matches a word boundary, the point between a word character and a non-word character, so \\bcat\\b finds cat as a whole word but not inside concatenate. \\B is the opposite, a position that is not a word boundary, so \\Bcat\\B finds cat only when it is buried inside a longer word.",
+  "exercises": [
+    {
+      "id": "5.1",
+      "title": "Starts with",
+      "prompt": "Write a pattern that finds ERROR only when it is at the very start of the text.",
+      "match-mode": "find",
+      "should-match": [
+        { "string": "ERROR disk full", "failure-message": "ERROR is at the start of this string." },
+        { "string": "ERROR", "failure-message": "ERROR is the entire string, so it is at the start." }
+      ],
+      "should-not-match": [
+        { "string": "WARN then ERROR", "failure-message": "ERROR is not at the start; WARN comes first." },
+        { "string": " ERROR", "failure-message": "A leading space means ERROR is not at position zero." }
+      ],
+      "solution": "^ERROR"
+    },
+    {
+      "id": "5.2",
+      "title": "Whole word only",
+      "prompt": "Write a pattern that finds is as a whole word, not as part of another word.",
+      "match-mode": "find",
+      "should-match": [
+        { "string": "this is it", "failure-message": "The word is appears between this and it." },
+        { "string": "is", "failure-message": "The word is alone is a whole word." },
+        { "string": "it is", "failure-message": "The word is appears at the end." }
+      ],
+      "should-not-match": [
+        { "string": "this", "failure-message": "The letters i and s are inside the word this, not a separate word." },
+        { "string": "island", "failure-message": "The letters i and s are at the start of island, not a separate word." },
+        { "string": "crisis", "failure-message": "The letters i and s are inside crisis, not a separate word." }
+      ],
+      "solution": "\\bis\\b"
+    },
+    {
+      "id": "5.3",
+      "title": "Nothing but five digits",
+      "prompt": "Write a pattern that finds a five-digit US ZIP code only when it is the entire text. Use anchors.",
+      "match-mode": "find",
+      "should-match": [
+        { "string": "78249", "failure-message": "Exactly five digits as the entire text." },
+        { "string": "94066", "failure-message": "Exactly five digits as the entire text." },
+        { "string": "00501", "failure-message": "Leading zeros are valid in ZIP codes." }
+      ],
+      "should-not-match": [
+        { "string": "7824", "failure-message": "Four digits is not enough." },
+        { "string": "782491", "failure-message": "Six digits is too many; \\d{5} without anchors would find a match inside this." },
+        { "string": "78249-1234", "failure-message": "The ZIP+4 extension means the text is not just five digits; \\b\\d{5}\\b would still match here." },
+        { "string": "abcde", "failure-message": "Letters are not digits." }
+      ],
+      "hint": "Use ^ and $ to require the pattern covers the entire input.",
+      "solution": "^\\d{5}$"
+    },
+    {
+      "id": "5.4",
+      "title": "Ends with",
+      "prompt": "Write a pattern that finds log only when it is at the very end of the text.",
+      "match-mode": "find",
+      "should-match": [
+        { "string": "app.log", "failure-message": "The text ends with log." },
+        { "string": "syslog", "failure-message": "The text ends with log." },
+        { "string": "log", "failure-message": "The text is just log, so it ends with log." }
+      ],
+      "should-not-match": [
+        { "string": "log.txt", "failure-message": "log is not at the end; .txt follows." },
+        { "string": "logger", "failure-message": "log is not at the end; ger follows." },
+        { "string": "catalog of logs", "failure-message": "The text ends with logs, not log; the s makes it different." }
+      ],
+      "solution": "log$"
+    },
+    {
+      "id": "5.5",
+      "title": "Inside a word only",
+      "prompt": "Write a pattern that finds and only when it is inside a longer word, with word characters on both sides.",
+      "match-mode": "find",
+      "should-match": [
+        { "string": "sandy", "failure-message": "The letters and are inside the word sandy." },
+        { "string": "handed", "failure-message": "The letters and are inside the word handed." },
+        { "string": "candle", "failure-message": "The letters and are inside the word candle." }
+      ],
+      "should-not-match": [
+        { "string": "and", "failure-message": "The word and on its own has no word characters on either side." },
+        { "string": "band", "failure-message": "The letters and are at the end of band, not inside it." },
+        { "string": "andy", "failure-message": "The letters and are at the start of andy, not inside it." },
+        { "string": "sand", "failure-message": "The letters and are at the end of sand, not inside it." }
+      ],
+      "solution": "\\Band\\B"
+    }
+  ]
+}

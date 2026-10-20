@@ -1,0 +1,96 @@
+{
+  "schema-version": 1,
+  "id": "lesson-09",
+  "title": "Lookarounds",
+  "explanation": "A lookaround checks what comes before or after the current position without including it in the match. (?=...) requires the text ahead to match, (?!...) requires it not to, and (?<=...) and (?<!...) do the same for the text behind. \\d+(?=px) matches the number in 20px but leaves px out of the match, and (?<=@)\\w+ matches the name in @alice without the @; try both in the Workspace to see the highlight stop short. Several lookaheads in a row at the start of a pattern each scan the whole input, so ^(?=.*\\d)(?=.*[a-z]) says \"contains a digit and contains a lowercase letter\" without caring about order.",
+  "exercises": [
+    {
+      "id": "9.1",
+      "title": "Must contain a q",
+      "prompt": "Write a pattern that matches a string of lowercase letters that contains at least one q, anywhere in it. Use a lookahead for the \"contains\" part.",
+      "match-mode": "full",
+      "should-match": [
+        { "string": "quiet", "failure-message": "Contains q and is all lowercase letters." },
+        { "string": "aqua", "failure-message": "Contains q and is all lowercase letters." },
+        { "string": "iraq", "failure-message": "Contains q at the end." },
+        { "string": "q", "failure-message": "A single q is valid." }
+      ],
+      "should-not-match": [
+        { "string": "quiet1", "failure-message": "The digit 1 is not a lowercase letter." },
+        { "string": "abc", "failure-message": "There is no q in this string." },
+        { "string": "Q", "failure-message": "Uppercase Q does not match lowercase q." },
+        { "string": "a q", "failure-message": "A space is not a lowercase letter." }
+      ],
+      "hint": "A lookahead at the start can check for q without consuming characters, then the rest of the pattern matches the letters.",
+      "solution": "^(?=.*q)[a-z]+$"
+    },
+    {
+      "id": "9.2",
+      "title": "Java but not JavaScript",
+      "prompt": "Write a pattern that finds Java only when it is not immediately followed by Script.",
+      "match-mode": "find",
+      "should-match": [
+        { "string": "Java", "failure-message": "Java alone should match." },
+        { "string": "Java 21", "failure-message": "Java followed by a space and number should match." },
+        { "string": "Java is fun", "failure-message": "Java followed by other words should match." },
+        { "string": "JavaFX", "failure-message": "Java followed by FX is not Script." }
+      ],
+      "should-not-match": [
+        { "string": "JavaScript", "failure-message": "Java immediately followed by Script should not match." },
+        { "string": "javascript", "failure-message": "Even lowercase javascript should not match." }
+      ],
+      "solution": "Java(?!Script)"
+    },
+    {
+      "id": "9.3",
+      "title": "Not a cent amount",
+      "prompt": "Write a pattern that finds a number that is not immediately preceded by $.",
+      "match-mode": "find",
+      "should-match": [
+        { "string": "42", "failure-message": "No $ before the number." },
+        { "string": "x=42", "failure-message": "The character before 42 is =, not $." },
+        { "string": "$ 42", "failure-message": "A space separates the $ from 42." }
+      ],
+      "should-not-match": [
+        { "string": "$42", "failure-message": "The 4 follows $, but the 2 follows the 4, so a lookbehind alone lets the 2 through. A match has to start at the front of the number." },
+        { "string": "cost $7", "failure-message": "The $ is immediately before 7." }
+      ],
+      "hint": "Use a negative lookbehind for $. Then make sure a match can only start at the front of a number, not part way through one.",
+      "solution": "(?<!\\$)\\b\\d+"
+    },
+    {
+      "id": "9.4",
+      "title": "Not after @",
+      "prompt": "Write a pattern that finds bob only when it is not immediately preceded by @.",
+      "match-mode": "find",
+      "should-match": [
+        { "string": "bob", "failure-message": "No @ before bob." },
+        { "string": "hi bob", "failure-message": "A space precedes bob, not @." },
+        { "string": "bob@example", "failure-message": "The @ comes after bob, not before it." }
+      ],
+      "should-not-match": [
+        { "string": "@bob", "failure-message": "The @ is immediately before bob." },
+        { "string": "mail @bob now", "failure-message": "The @ is immediately before bob." }
+      ],
+      "solution": "(?<!@)bob"
+    },
+    {
+      "id": "9.5",
+      "title": "Must contain",
+      "prompt": "A valid code is six or more characters and must contain at least one digit and at least one lowercase letter, in any order. Write a pattern that matches a valid code and nothing else. Hint: a lookahead can scan the whole string without consuming it.",
+      "match-mode": "full",
+      "should-match": [
+        { "string": "abc123", "failure-message": "Contains letters and digits, six characters." },
+        { "string": "1a2b3c", "failure-message": "Letters and digits interleaved." },
+        { "string": "secret9", "failure-message": "Seven characters with a digit at the end." }
+      ],
+      "should-not-match": [
+        { "string": "abcdef", "failure-message": "No digit present." },
+        { "string": "123456", "failure-message": "No lowercase letter present." },
+        { "string": "ab1", "failure-message": "Only three characters; six are required." },
+        { "string": "ABC123", "failure-message": "No lowercase letter; uppercase does not count." }
+      ],
+      "solution": "^(?=.*\\d)(?=.*[a-z]).{6,}$"
+    }
+  ]
+}
