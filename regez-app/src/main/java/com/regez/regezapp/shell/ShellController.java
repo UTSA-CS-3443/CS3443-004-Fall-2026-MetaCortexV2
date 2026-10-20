@@ -1,5 +1,7 @@
 package com.regez.regezapp.shell;
 
+import com.regez.regezapp.workspace.StubWorkspaceContract;
+import com.regez.regezapp.workspace.WorkspaceContract;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.List;
@@ -33,13 +35,21 @@ public class ShellController {
     private Parent tutorial;
     private Parent reference;
 
+    private WorkspaceContract workspaceContract;
+
     @FXML
     private void initialize() {
+        workspaceContract = new StubWorkspaceContract();
+
         welcome = load("/com/regez/regezapp/welcome/welcome.fxml");
         workspace = load("/com/regez/regezapp/workspace/workspace.fxml");
         tutorial = load("/com/regez/regezapp/tutorial/tutorial.fxml");
         reference = load("/com/regez/regezapp/reference/reference.fxml");
         showHome();
+    }
+
+    public WorkspaceContract getWorkspaceContract() {
+        return workspaceContract;
     }
 
     @FXML
