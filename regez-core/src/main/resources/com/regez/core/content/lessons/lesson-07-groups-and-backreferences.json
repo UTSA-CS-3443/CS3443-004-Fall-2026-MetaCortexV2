@@ -1,0 +1,91 @@
+{
+  "schema-version": 1,
+  "id": "lesson-07",
+  "title": "Groups and Backreferences",
+  "explanation": "Parentheses group part of a pattern so a quantifier or alternation applies to all of it: (ab)+ repeats ab, not just b. Each group is numbered from the left, and a backreference like \\1 matches the same text the first group already matched, so (\\w)\\1 finds a doubled letter such as ll or ss. A repeated group keeps only its last repetition, so (\\d+\\.)+  on 10.44.7.120 leaves 7. in group 1, not 10.; put the quantifier inside the group, or capture outside the repeat, when you want the first. Use (?:...) when you need grouping without a number. Named groups, (?<name>...) with \\k<name> in the pattern and group(\"name\") in code, are the form most Java code uses.",
+  "exercises": [
+    {
+      "id": "7.1",
+      "title": "Repeat a group",
+      "prompt": "Write a pattern that matches ha repeated two or more times and nothing else.",
+      "match-mode": "full",
+      "should-match": [
+        { "string": "haha", "failure-message": "Two repetitions of ha is the minimum." },
+        { "string": "hahaha", "failure-message": "Three repetitions of ha is valid." },
+        { "string": "hahahaha", "failure-message": "Four repetitions of ha is valid." }
+      ],
+      "should-not-match": [
+        { "string": "ha", "failure-message": "One ha is not enough; you need at least two." },
+        { "string": "hah", "failure-message": "This is one and a half repetitions; it must be a whole number." },
+        { "string": "hahah", "failure-message": "This is two and a half repetitions; it must be a whole number." },
+        { "string": "ah ah", "failure-message": "The letters must be h then a with no spaces." }
+      ],
+      "solution": "(ha){2,}"
+    },
+    {
+      "id": "7.2",
+      "title": "Doubled letter",
+      "prompt": "Using a group and a backreference, write a pattern that finds any character that appears twice in a row.",
+      "match-mode": "find",
+      "should-match": [
+        { "string": "letter", "failure-message": "The letters tt appear twice in a row." },
+        { "string": "book", "failure-message": "The letters oo appear twice in a row." },
+        { "string": "mississippi", "failure-message": "Several doubled letters appear here." },
+        { "string": "zz", "failure-message": "Two z characters in a row." },
+        { "string": "11", "failure-message": "Two 1 characters in a row." },
+        { "string": "__", "failure-message": "Two underscores in a row." },
+        { "string": "aardvark", "failure-message": "The letters aa appear twice in a row." }
+      ],
+      "should-not-match": [
+        { "string": "abcdef", "failure-message": "No character repeats consecutively." },
+        { "string": "a a", "failure-message": "A space separates the two a characters." },
+        { "string": "cat", "failure-message": "No character repeats consecutively." },
+        { "string": "ab", "failure-message": "No character repeats consecutively." }
+      ],
+      "solution": "(\\w)\\1"
+    },
+    {
+      "id": "7.3",
+      "title": "Repeated word",
+      "prompt": "Write a pattern that finds a word immediately repeated with a space between, like the the. Use a group and a backreference.",
+      "match-mode": "find",
+      "should-match": [
+        { "string": "the the", "failure-message": "The word the is repeated with a space." },
+        { "string": "go go go", "failure-message": "The word go is repeated at least once." },
+        { "string": "it is is here", "failure-message": "The word is is repeated." },
+        { "string": "very very", "failure-message": "The word very is repeated." },
+        { "string": "42 42", "failure-message": "The number 42 is repeated." },
+        { "string": "foo_bar foo_bar", "failure-message": "The word foo_bar is repeated." }
+      ],
+      "should-not-match": [
+        { "string": "the then", "failure-message": "then is not the same word as the; a missing trailing word boundary would match here." },
+        { "string": "theme the", "failure-message": "theme is not the same word as the; a missing leading word boundary would match here." },
+        { "string": "bathe the", "failure-message": "bathe ends with the but is not the same word." },
+        { "string": "the cat", "failure-message": "The second word is cat, not the." },
+        { "string": "go went", "failure-message": "The second word is went, not go." }
+      ],
+      "solution": "\\b(\\w+) \\1\\b"
+    },
+    {
+      "id": "7.4",
+      "title": "Mirror image",
+      "prompt": "Write a pattern that matches a four-letter string whose second half mirrors the first, like abba or noon. Use two groups and two backreferences.",
+      "match-mode": "full",
+      "should-match": [
+        { "string": "abba", "failure-message": "The second half ba mirrors the first ab." },
+        { "string": "noon", "failure-message": "The second half on mirrors the first no." },
+        { "string": "xyyx", "failure-message": "The second half yx mirrors the first xy." },
+        { "string": "1221", "failure-message": "The second half 21 mirrors the first 12." },
+        { "string": "_pp_", "failure-message": "The second half p_ mirrors the first _p." },
+        { "string": "otto", "failure-message": "The second half to mirrors the first ot." }
+      ],
+      "should-not-match": [
+        { "string": "abab", "failure-message": "abab repeats but does not mirror; this catches backreferences in the wrong order." },
+        { "string": "abcd", "failure-message": "No mirroring here." },
+        { "string": "aabb", "failure-message": "The halves are the same, not mirrored." },
+        { "string": "abbb", "failure-message": "The second half does not mirror the first." }
+      ],
+      "solution": "(\\w)(\\w)\\2\\1"
+    }
+  ]
+}

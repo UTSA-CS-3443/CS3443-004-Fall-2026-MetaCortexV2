@@ -1,0 +1,56 @@
+{
+  "schema-version": 1,
+  "id": "lesson-03",
+  "title": "Escaping",
+  "explanation": "A few characters are operators in a pattern rather than text: . you have met, and *, +, ?, (, ), [, {, |, ^, $, and \\ are coming in later lessons. To match any of them literally, put a backslash in front, so \\. matches a period and \\\\ matches one backslash. Inside a character class most of them are already literal, so [.] is a period with no escape needed. In a Java string literal every backslash is doubled again, so the pattern \\d is written \"\\\\d\". To match a longer run of special characters as plain text, wrap it in \\Q...\\E.",
+  "exercises": [
+    {
+      "id": "3.1",
+      "title": "A literal period",
+      "prompt": "Write a pattern that finds 3.14 with a real period, not any character.",
+      "match-mode": "find",
+      "should-match": [
+        { "string": "3.14", "failure-message": "This is the exact text the pattern should find." },
+        { "string": "pi is 3.14", "failure-message": "The text 3.14 appears in this string." }
+      ],
+      "should-not-match": [
+        { "string": "3514", "failure-message": "There is no period here; an unescaped dot would match the 5." },
+        { "string": "3-14", "failure-message": "A dash is not a period." },
+        { "string": "314", "failure-message": "There is no character between 3 and 1 at all." }
+      ],
+      "solution": "3\\.14"
+    },
+    {
+      "id": "3.2",
+      "title": "A literal backslash",
+      "prompt": "Write a pattern that finds a backslash followed by the letter n, the two characters as they appear in source code.",
+      "match-mode": "find",
+      "should-match": [
+        { "string": "\\n", "failure-message": "This is a literal backslash followed by n." },
+        { "string": "line\\nbreak", "failure-message": "The literal backslash-n appears inside this string." }
+      ],
+      "should-not-match": [
+        { "string": "n", "failure-message": "There is no backslash here." },
+        { "string": "line break", "failure-message": "This contains an actual space, not a backslash-n." },
+        { "string": "/n", "failure-message": "A forward slash is not a backslash." }
+      ],
+      "solution": "\\\\n"
+    },
+    {
+      "id": "3.3",
+      "title": "Quote the whole thing",
+      "prompt": "Write a pattern that finds the exact text (1+1)*2. Every one of (, +, ), and * is an operator, so either escape each one or wrap the whole thing in \\Q...\\E.",
+      "match-mode": "find",
+      "should-match": [
+        { "string": "(1+1)*2", "failure-message": "This is the exact text the pattern should find." },
+        { "string": "x = (1+1)*2", "failure-message": "The text (1+1)*2 appears in this string." }
+      ],
+      "should-not-match": [
+        { "string": "1+1*2", "failure-message": "The parentheses are missing." },
+        { "string": "(11)*2", "failure-message": "The plus sign is missing." },
+        { "string": "(1+1)2", "failure-message": "The asterisk is missing." }
+      ],
+      "solution": "\\Q(1+1)*2\\E"
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "schema-version": 1,
+  "id": "lesson-08",
+  "title": "Alternation",
+  "explanation": "The vertical bar | means \"or\": cat|dog matches either word. Alternation has the lowest precedence, so ^cat|dog$ means \"starts with cat\" or \"ends with dog\", not what most people expect. Wrap alternatives in a group to limit their reach, as in ^(cat|dog)$. Java tries alternatives left to right and keeps the first one that works, so (a|ab) on ab matches just a; put the longer alternative first when it matters.",
+  "exercises": [
+    {
+      "id": "8.1",
+      "title": "One or the other",
+      "prompt": "Write a pattern that finds either cat or dog.",
+      "match-mode": "find",
+      "should-match": [
+        { "string": "cat", "failure-message": "The word cat should match." },
+        { "string": "dog", "failure-message": "The word dog should match." },
+        { "string": "hotdog", "failure-message": "The word dog appears inside hotdog." }
+      ],
+      "should-not-match": [
+        { "string": "cow", "failure-message": "Neither cat nor dog appears here." },
+        { "string": "do g", "failure-message": "A space breaks the word dog." },
+        { "string": "bird", "failure-message": "Neither cat nor dog appears here." }
+      ],
+      "solution": "cat|dog"
+    },
+    {
+      "id": "8.2",
+      "title": "Image extensions",
+      "prompt": "Write a pattern that finds a filename ending in .jpg, .png, or .gif, with the real period.",
+      "match-mode": "find",
+      "should-match": [
+        { "string": "photo.jpg", "failure-message": "A .jpg filename should match." },
+        { "string": "icon.png", "failure-message": "A .png filename should match." },
+        { "string": "anim.gif", "failure-message": "A .gif filename should match." }
+      ],
+      "should-not-match": [
+        { "string": "photo.jpeg", "failure-message": "The extension .jpeg is not in the list." },
+        { "string": "jpg.txt", "failure-message": "jpg is in the name, not the extension." },
+        { "string": "png.zip", "failure-message": "png is in the name, not the extension; without a group, the alternation binds wrong." },
+        { "string": "mypng", "failure-message": "There is no period before png." },
+        { "string": "photo.jpg.bak", "failure-message": "The filename does not end with .jpg; .bak follows." },
+        { "string": "notes.txt", "failure-message": "The extension .txt is not in the list." }
+      ],
+      "hint": "Group the extensions in parentheses so the period and the end anchor apply to all of them.",
+      "solution": "\\.(jpg|png|gif)$"
+    },
+    {
+      "id": "8.3",
+      "title": "Exactly yes or no",
+      "prompt": "Write a pattern that finds the text yes or no only when it is the entire input. Watch the precedence trap.",
+      "match-mode": "find",
+      "should-match": [
+        { "string": "yes", "failure-message": "The entire input is yes." },
+        { "string": "no", "failure-message": "The entire input is no." }
+      ],
+      "should-not-match": [
+        { "string": "yes please", "failure-message": "Extra text follows yes; without a group, ^yes|no$ matches yes at the start." },
+        { "string": "nope", "failure-message": "Extra text follows no." },
+        { "string": "say no", "failure-message": "Extra text precedes no; without a group, ^yes|no$ matches no at the end." }
+      ],
+      "hint": "Wrap the alternatives in a group so both ^ and $ apply to the whole alternation.",
+      "solution": "^(yes|no)$"
+    }
+  ]
+}
