@@ -24,12 +24,15 @@ public final class OverwriteDialog {
      * @return true if the user confirmed, false if they cancelled
      */
     public static boolean confirmOverwrite(Window owner) {
+        ButtonType overwrite = new ButtonType("Overwrite");
+
         Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
         alert.initOwner(owner);
         alert.setTitle("Overwrite Workspace?");
         alert.setHeaderText("This will overwrite and reset the Workspace.");
-        alert.setContentText(
-                "The current pattern and text in the Workspace will be " + "replaced. This cannot be undone.");
-        return alert.showAndWait().filter(response -> response == ButtonType.OK).isPresent();
+        alert.setContentText("The current pattern and text in the Workspace will be replaced. This cannot be undone.");
+        alert.getButtonTypes().setAll(overwrite, ButtonType.CANCEL);
+
+        return alert.showAndWait().filter(response -> response == overwrite).isPresent();
     }
 }
