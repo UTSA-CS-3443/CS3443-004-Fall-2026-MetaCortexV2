@@ -69,7 +69,7 @@
     {
       "id": "7.4",
       "title": "Mirror image",
-      "prompt": "Write a pattern that matches a four-letter string whose second half mirrors the first, like abba or noon. Use two groups and two backreferences.",
+      "prompt": "Write a pattern that matches exactly four word characters whose second half mirrors the first, like abba, noon, or 1221. Use two groups and two backreferences.",
       "match-mode": "full",
       "should-match": [
         { "string": "abba", "failure-message": "The second half ba mirrors the first ab." },
