@@ -1,5 +1,4 @@
 /* *************************************************
- *  Name: Caleb Cohen
  *  Purpose: Validates that lesson and reference JSON
  *           files conform to the content schema.
  ************************************************* */
