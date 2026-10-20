@@ -1,0 +1,74 @@
+{
+  "schema-version": 1,
+  "id": "lesson-06",
+  "title": "Flags",
+  "explanation": "Flags change how the whole pattern behaves. (?i) ignores case, (?s) lets . match line breaks, and (?x) ignores whitespace in the pattern so you can space it out. (?m) makes ^ and $ match at the start and end of each line instead of the whole input, which matters whenever your test text has several lines. In the Workspace these are the i, m, s, and x toggles; in an exercise, write the inline form at the start of the pattern.",
+  "exercises": [
+    {
+      "id": "6.1",
+      "title": "Ignore case",
+      "prompt": "Write a pattern that finds todo in any mix of upper and lower case. Use the inline flag.",
+      "match-mode": "find",
+      "should-match": [
+        { "string": "TODO", "failure-message": "All uppercase should match with case-insensitive mode." },
+        { "string": "todo", "failure-message": "All lowercase should match." },
+        { "string": "ToDo: fix this", "failure-message": "Mixed case should match with the flag." }
+      ],
+      "should-not-match": [
+        { "string": "to do", "failure-message": "A space between to and do breaks the word." },
+        { "string": "done", "failure-message": "This does not contain the sequence todo." }
+      ],
+      "hint": "Put (?i) at the start of your pattern to enable case-insensitive matching.",
+      "solution": "(?i)todo"
+    },
+    {
+      "id": "6.2",
+      "title": "Anchor each line",
+      "prompt": "A comment is any line that starts with #. Write a pattern that finds a comment line even when it is not the first line of the text.",
+      "match-mode": "find",
+      "should-match": [
+        { "string": "# note", "failure-message": "This line starts with #." },
+        { "string": "code\n# note", "failure-message": "The second line starts with #; multi-line mode is needed to match it." }
+      ],
+      "should-not-match": [
+        { "string": "code # not a comment", "failure-message": "The # is in the middle of the line, not at the start." },
+        { "string": "no hash", "failure-message": "There is no # anywhere in this text." }
+      ],
+      "hint": "Use (?m) so ^ matches the start of each line, not just the start of the input.",
+      "solution": "(?m)^#"
+    },
+    {
+      "id": "6.3",
+      "title": "Dot across lines",
+      "prompt": "Write a pattern that finds begin, then anything, then end, even when a line break sits between them.",
+      "match-mode": "find",
+      "should-match": [
+        { "string": "begin end", "failure-message": "begin and end on the same line should match." },
+        { "string": "begin\nend", "failure-message": "A line break between begin and end should match with the right flag." }
+      ],
+      "should-not-match": [
+        { "string": "end begin", "failure-message": "begin must come before end." },
+        { "string": "begin", "failure-message": "The word end is missing." }
+      ],
+      "hint": "Use (?s) so the dot matches line breaks too.",
+      "solution": "(?s)begin.*end"
+    },
+    {
+      "id": "6.4",
+      "title": "Spaces for readability",
+      "prompt": "Using the (?x) flag, write a pattern for a seven-digit phone number, three digits, a dash, four digits, with spaces inside the pattern between the parts so it is easier to read. The pattern's spaces should not match anything.",
+      "match-mode": "find",
+      "should-match": [
+        { "string": "555-1234", "failure-message": "A seven-digit phone number with a dash." },
+        { "string": "call 555-1234", "failure-message": "The phone number appears inside this string." }
+      ],
+      "should-not-match": [
+        { "string": "555 - 1234", "failure-message": "The text has real spaces around the dash, which should not match." },
+        { "string": "5551234", "failure-message": "The dash is required." },
+        { "string": "55-1234", "failure-message": "The area part must be three digits, not two." }
+      ],
+      "hint": "Under (?x), spaces in the pattern are ignored; they are for readability only.",
+      "solution": "(?x) \\d{3} - \\d{4}"
+    }
+  ]
+}

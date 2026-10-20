@@ -1,0 +1,97 @@
+{
+  "schema-version": 1,
+  "id": "lesson-02",
+  "title": "Character Classes",
+  "explanation": "A character class matches one character from a set: [abc] matches a, b, or c, and [a-z] matches any lowercase letter. Put ^ first to invert the set, so [^0-9] matches anything that is not a digit. A dash between two characters makes a range, so to match a literal dash put it first or last, as in [0-9-]. Shorthands cover the common sets: \\d for digits, \\w for letters, digits, and underscore, \\s for whitespace, and . for any character except a line break; the uppercase forms \\D, \\W, and \\S match the opposite.",
+  "exercises": [
+    {
+      "id": "2.1",
+      "title": "A lowercase hex digit",
+      "prompt": "Write a pattern that finds one lowercase hexadecimal digit: 0 to 9 or a to f.",
+      "match-mode": "find",
+      "should-match": [
+        { "string": "a", "failure-message": "The letter a is a valid hex digit." },
+        { "string": "f", "failure-message": "The letter f is the highest lowercase hex digit." },
+        { "string": "3", "failure-message": "The digit 3 is a valid hex digit." },
+        { "string": "0x1f", "failure-message": "The string contains hex digits like 1 and f." }
+      ],
+      "should-not-match": [
+        { "string": "g", "failure-message": "The letter g is not a hex digit; hex stops at f." },
+        { "string": "F", "failure-message": "Uppercase F is not in the range a to f." },
+        { "string": "xyz", "failure-message": "None of x, y, or z are hex digits." }
+      ],
+      "solution": "[0-9a-f]"
+    },
+    {
+      "id": "2.2",
+      "title": "Anything but a digit",
+      "prompt": "Write a pattern that finds one character that is not a digit.",
+      "match-mode": "find",
+      "should-match": [
+        { "string": "a", "failure-message": "The letter a is not a digit." },
+        { "string": "-", "failure-message": "A dash is not a digit." },
+        { "string": "12x", "failure-message": "The letter x in 12x is not a digit." }
+      ],
+      "should-not-match": [
+        { "string": "123", "failure-message": "Every character here is a digit." },
+        { "string": "0", "failure-message": "Zero is a digit." },
+        { "string": "9876", "failure-message": "Every character here is a digit." }
+      ],
+      "solution": "[^0-9]"
+    },
+    {
+      "id": "2.3",
+      "title": "A hostname with dashes",
+      "prompt": "Write a pattern that matches a string made only of lowercase letters, digits, and dashes, like web-01. Watch where the dash goes in the class.",
+      "match-mode": "full",
+      "should-match": [
+        { "string": "web-01", "failure-message": "This hostname uses lowercase letters, digits, and a dash." },
+        { "string": "db-primary-2", "failure-message": "Multiple dashes are allowed." },
+        { "string": "host", "failure-message": "A hostname with only lowercase letters is valid." }
+      ],
+      "should-not-match": [
+        { "string": "web_01", "failure-message": "Underscores are not in the allowed set." },
+        { "string": "Web-01", "failure-message": "Uppercase letters are not allowed." },
+        { "string": "web 01", "failure-message": "Spaces are not in the allowed set." }
+      ],
+      "hint": "A dash placed between two characters in a class becomes a range. Put it first or last to match it literally.",
+      "solution": "[a-z0-9-]+"
+    },
+    {
+      "id": "2.4",
+      "title": "Shorthand classes",
+      "prompt": "Using the shorthand classes, write a pattern that finds a letter, digit, or underscore followed by a whitespace character.",
+      "match-mode": "find",
+      "should-match": [
+        { "string": "a b", "failure-message": "The letter a followed by a space is a word character then whitespace." },
+        { "string": "hello world", "failure-message": "The o followed by the space matches." },
+        { "string": "x_1 y", "failure-message": "The 1 followed by the space matches." },
+        { "string": "a\tb", "failure-message": "A tab is a whitespace character." }
+      ],
+      "should-not-match": [
+        { "string": "ab", "failure-message": "There is no whitespace character here." },
+        { "string": "a_b", "failure-message": "An underscore is a word character, not whitespace." },
+        { "string": " a", "failure-message": "The space comes before the word character, not after." }
+      ],
+      "solution": "\\w\\s"
+    },
+    {
+      "id": "2.5",
+      "title": "The wildcard",
+      "prompt": "Write a pattern that finds c, then any single character, then t.",
+      "match-mode": "find",
+      "should-match": [
+        { "string": "cat", "failure-message": "The letter a is the single character between c and t." },
+        { "string": "cot", "failure-message": "The letter o is the single character between c and t." },
+        { "string": "c-t", "failure-message": "A dash counts as any character." },
+        { "string": "c t", "failure-message": "A space counts as any character." }
+      ],
+      "should-not-match": [
+        { "string": "ct", "failure-message": "There must be exactly one character between c and t." },
+        { "string": "caat", "failure-message": "Two characters between c and t is too many." },
+        { "string": "cart", "failure-message": "Two characters between c and t is too many." }
+      ],
+      "solution": "c.t"
+    }
+  ]
+}

@@ -1,0 +1,130 @@
+{
+  "schema-version": 1,
+  "id": "lesson-04",
+  "title": "Quantifiers",
+  "explanation": "A quantifier says how many times the thing before it may repeat: * means zero or more, + means one or more, and ? means zero or one. Braces give exact counts: \\d{4} is exactly four digits, \\d{8,} is at least eight, \\d{3,12} is three to twelve, and \\d{0,2} is at most two. Quantifiers are greedy, so .*= on key=val=more runs to the last = and gives back only what the rest of the pattern needs; use a class that cannot cross the delimiter, [^=]*=, to stop at the first one, or add ? after the quantifier to make it lazy, as in .*?=. Because * can match zero characters, a* finds an empty match at every position, which the Workspace lists as \"(empty match)\"; when you mean one or more, say +.",
+  "exercises": [
+    {
+      "id": "4.1",
+      "title": "Optional letter",
+      "prompt": "Write one pattern that finds both color and colour.",
+      "match-mode": "find",
+      "should-match": [
+        { "string": "color", "failure-message": "The American spelling should match." },
+        { "string": "colour", "failure-message": "The British spelling should match." },
+        { "string": "colors", "failure-message": "The word color appears inside colors." }
+      ],
+      "should-not-match": [
+        { "string": "colr", "failure-message": "The o before r is required." },
+        { "string": "coloour", "failure-message": "At most one u is allowed." },
+        { "string": "colouur", "failure-message": "At most one u is allowed." },
+        { "string": "kolor", "failure-message": "The word must start with c, not k." }
+      ],
+      "solution": "colou?r"
+    },
+    {
+      "id": "4.2",
+      "title": "Exactly four digits",
+      "prompt": "A PIN is exactly four digits. Write a pattern that matches a PIN and nothing else.",
+      "match-mode": "full",
+      "should-match": [
+        { "string": "1234", "failure-message": "Four digits is a valid PIN." },
+        { "string": "0000", "failure-message": "Four zeros is a valid PIN." },
+        { "string": "9876", "failure-message": "Four digits is a valid PIN." }
+      ],
+      "should-not-match": [
+        { "string": "123", "failure-message": "Three digits is too few." },
+        { "string": "12345", "failure-message": "Five digits is too many." },
+        { "string": "12a4", "failure-message": "Letters are not digits." }
+      ],
+      "solution": "\\d{4}"
+    },
+    {
+      "id": "4.3",
+      "title": "At least eight characters",
+      "prompt": "A password must be at least eight characters, using letters, digits, or underscores. Write a pattern that matches a valid password and nothing else. {8} means exactly eight; you need a different form.",
+      "match-mode": "full",
+      "should-match": [
+        { "string": "password", "failure-message": "Exactly eight characters is valid." },
+        { "string": "hunter2_ok", "failure-message": "Ten word characters is valid." },
+        { "string": "abcdefghijklmnop", "failure-message": "Sixteen characters is valid." }
+      ],
+      "should-not-match": [
+        { "string": "hunter2", "failure-message": "Seven characters is too few." },
+        { "string": "short", "failure-message": "Five characters is too few." },
+        { "string": "pass word", "failure-message": "A space is not a word character." }
+      ],
+      "solution": "\\w{8,}"
+    },
+    {
+      "id": "4.4",
+      "title": "Between three and twelve",
+      "prompt": "A username is three to twelve lowercase letters. Write a pattern that matches a valid username and nothing else.",
+      "match-mode": "full",
+      "should-match": [
+        { "string": "bob", "failure-message": "Three letters is the minimum." },
+        { "string": "caleb", "failure-message": "Five letters is within range." },
+        { "string": "abcdefghijkl", "failure-message": "Twelve letters is the maximum." }
+      ],
+      "should-not-match": [
+        { "string": "al", "failure-message": "Two letters is below the minimum." },
+        { "string": "abcdefghijklm", "failure-message": "Thirteen letters is above the maximum." },
+        { "string": "Bob", "failure-message": "Uppercase letters are not allowed." },
+        { "string": "bob1", "failure-message": "Digits are not lowercase letters." }
+      ],
+      "solution": "[a-z]{3,12}"
+    },
+    {
+      "id": "4.5",
+      "title": "No more than two",
+      "prompt": "A release-candidate tag is rc followed by at most two digits, so rc, rc1, and rc11 are all valid. Write a pattern that matches a valid tag and nothing else.",
+      "match-mode": "full",
+      "should-match": [
+        { "string": "rc", "failure-message": "No digits after rc is valid." },
+        { "string": "rc2", "failure-message": "One digit after rc is valid." },
+        { "string": "rc11", "failure-message": "Two digits after rc is valid." }
+      ],
+      "should-not-match": [
+        { "string": "rc111", "failure-message": "Three digits is too many." },
+        { "string": "rcx", "failure-message": "Letters after rc are not allowed, only digits." },
+        { "string": "r", "failure-message": "The tag must start with rc, not just r." }
+      ],
+      "solution": "rc\\d{0,2}"
+    },
+    {
+      "id": "4.6",
+      "title": "Up to the first equals sign",
+      "prompt": "Write a pattern that matches a key followed by =, where the key is everything before the first = and contains no = itself. The whole string is the key plus one =.",
+      "match-mode": "full",
+      "should-match": [
+        { "string": "key=", "failure-message": "A simple key followed by = is valid." },
+        { "string": "user_name=", "failure-message": "Underscores are allowed in the key." },
+        { "string": "a=", "failure-message": "A single-character key is valid." }
+      ],
+      "should-not-match": [
+        { "string": "key=val=", "failure-message": "The key must not contain =; a greedy .+ would swallow key=val." },
+        { "string": "=", "failure-message": "The key must be at least one character." },
+        { "string": "key", "failure-message": "The trailing = is required." }
+      ],
+      "hint": "Use a negated class [^=] so the key cannot contain an equals sign.",
+      "solution": "[^=]+="
+    },
+    {
+      "id": "4.7",
+      "title": "A simple tag",
+      "prompt": "Write a pattern that finds an HTML-style opening tag: <, one or more word characters, then >.",
+      "match-mode": "find",
+      "should-match": [
+        { "string": "<b>", "failure-message": "A single-letter tag name is valid." },
+        { "string": "<div>", "failure-message": "A multi-letter tag name is valid." },
+        { "string": "text <h1> more", "failure-message": "The tag <h1> appears inside this string." }
+      ],
+      "should-not-match": [
+        { "string": "<>", "failure-message": "There must be at least one character between < and >." },
+        { "string": "b", "failure-message": "The angle brackets are missing." },
+        { "string": "< b>", "failure-message": "A space is not a word character." }
+      ],
+      "solution": "<\\w+>"
+    }
+  ]
+}
