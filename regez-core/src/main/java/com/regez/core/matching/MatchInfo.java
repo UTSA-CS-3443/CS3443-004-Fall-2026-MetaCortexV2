@@ -18,6 +18,12 @@ public class MatchInfo {
      * @param text the matched text
      */
     public MatchInfo(int start, int end, String text) {
+        if (start < 0 || end < start) {
+            throw new IllegalArgumentException("Invalid match range: " + start + ".." + end);
+        }
+        if (text == null) {
+            throw new IllegalArgumentException("Match text must not be null");
+        }
         this.start = start;
         this.end = end;
         this.text = text;

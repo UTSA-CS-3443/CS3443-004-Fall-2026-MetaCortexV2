@@ -31,6 +31,12 @@ public class MatchServiceResult {
      * @return a success result
      */
     public static MatchServiceResult success(List<MatchInfo> matches, long totalCount) {
+        if (matches == null) {
+            throw new IllegalArgumentException("Matches list must not be null");
+        }
+        if (totalCount < 0) {
+            throw new IllegalArgumentException("Total count must not be negative");
+        }
         return new MatchServiceResult(Collections.unmodifiableList(matches), totalCount, null, -1);
     }
 
@@ -51,6 +57,9 @@ public class MatchServiceResult {
      * @return an error result
      */
     public static MatchServiceResult error(String description, int index) {
+        if (description == null) {
+            throw new IllegalArgumentException("Error description must not be null");
+        }
         return new MatchServiceResult(Collections.emptyList(), 0, description, index);
     }
 
