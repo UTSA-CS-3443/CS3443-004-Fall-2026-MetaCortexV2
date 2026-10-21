@@ -21,10 +21,16 @@ public class MatchService {
      * Compiles a regular expression using the specified flags.
      *
      * @param regex the regular expression to compile
-     * @param flags the Java Pattern flags to apply
+     * @param flags bitwise OR of {@link java.util.regex.Pattern} flag
+     *              constants (e.g. {@code Pattern.CASE_INSENSITIVE
+     *              | Pattern.MULTILINE}), or {@code 0} for defaults
      * @return the compiled Pattern
      * @throws PatternSyntaxException if the regular expression is invalid
-     * @throws IllegalArgumentException if the flags value contains invalid bits
+     * @throws IllegalArgumentException if flags contains unrecognized bits
+     * @see java.util.regex.Pattern#CASE_INSENSITIVE
+     * @see java.util.regex.Pattern#MULTILINE
+     * @see java.util.regex.Pattern#DOTALL
+     * @see java.util.regex.Pattern#COMMENTS
      */
     public Pattern compilePattern(String regex, int flags) {
         int validMask = Pattern.CASE_INSENSITIVE
@@ -50,7 +56,8 @@ public class MatchService {
      *
      * @param regex the regular expression to search for
      * @param text the text to search
-     * @param flags the Java Pattern flags to apply
+     * @param flags bitwise OR of {@link java.util.regex.Pattern} flag
+     *              constants, or {@code 0} for defaults
      * @return a MatchServiceResult containing matches, count, and any error
      */
     public MatchServiceResult findMatches(String regex, String text, int flags) {
