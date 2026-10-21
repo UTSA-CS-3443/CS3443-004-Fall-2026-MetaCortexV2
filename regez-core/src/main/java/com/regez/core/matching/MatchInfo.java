@@ -48,7 +48,7 @@ public class MatchInfo {
     }
 
     /**
-     * Returns the matched text, or "(empty match)" for zero-length matches.
+     * Returns the matched text.
      *
      * @return the matched text
      */
