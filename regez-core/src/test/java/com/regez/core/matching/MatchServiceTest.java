@@ -10,17 +10,17 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * Purpose: Tests for the DefaultMatchService covering empty
+ * Purpose: Tests for the MatchService covering empty
  *          patterns, invalid patterns, zero-length matches,
  *          large text, flag handling, and the 10,000-match cap.
  */
-class DefaultMatchServiceTest {
+class MatchServiceTest {
 
-    private DefaultMatchService service;
+    private MatchService service;
 
     @BeforeEach
     void setUp() {
-        service = new DefaultMatchService();
+        service = new MatchService();
     }
 
     @Test
