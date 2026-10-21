@@ -26,7 +26,7 @@ public class MatchServiceResult {
     /**
      * Creates a successful result with matches and a total count.
      *
-     * @param matches the stored matches (up to 10,000)
+     * @param matches the list of matches to store
      * @param totalCount the exact total match count
      * @return a success result
      */

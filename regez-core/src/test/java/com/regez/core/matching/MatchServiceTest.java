@@ -42,6 +42,15 @@ class MatchServiceTest {
     }
 
     @Test
+    void nullTextReturnsEmptyResult() {
+        MatchServiceResult result = service.findMatches("\\d+", null, 0);
+
+        assertFalse(result.isError());
+        assertEquals(0, result.getTotalCount());
+        assertTrue(result.getMatches().isEmpty());
+    }
+
+    @Test
     void invalidPatternReturnsErrorWithPosition() {
         MatchServiceResult result = service.findMatches("[abc", "text", 0);
 

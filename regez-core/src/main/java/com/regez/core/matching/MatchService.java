@@ -24,8 +24,21 @@ public class MatchService {
      * @param flags the Java Pattern flags to apply
      * @return the compiled Pattern
      * @throws PatternSyntaxException if the regular expression is invalid
+     * @throws IllegalArgumentException if the flags value contains invalid bits
      */
     public Pattern compilePattern(String regex, int flags) {
+        int validMask = Pattern.CASE_INSENSITIVE
+                | Pattern.MULTILINE
+                | Pattern.DOTALL
+                | Pattern.UNICODE_CASE
+                | Pattern.CANON_EQ
+                | Pattern.UNIX_LINES
+                | Pattern.LITERAL
+                | Pattern.UNICODE_CHARACTER_CLASS
+                | Pattern.COMMENTS;
+        if ((flags & ~validMask) != 0) {
+            throw new IllegalArgumentException("Invalid pattern flags: " + flags);
+        }
         return Pattern.compile(regex, flags);
     }
 
@@ -42,6 +55,9 @@ public class MatchService {
      */
     public MatchServiceResult findMatches(String regex, String text, int flags) {
         if (regex == null || regex.isEmpty()) {
+            return MatchServiceResult.empty();
+        }
+        if (text == null) {
             return MatchServiceResult.empty();
         }
 
