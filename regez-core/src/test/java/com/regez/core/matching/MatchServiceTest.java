@@ -197,6 +197,21 @@ class MatchServiceTest {
     }
 
     @Test
+    void exactlyAtCapIsNotCapped() {
+        StringBuilder sb = new StringBuilder(10_000);
+        for (int i = 0; i < 10_000; i++) {
+            sb.append('a');
+        }
+
+        MatchServiceResult result = service.findMatches("a", sb.toString(), 0);
+
+        assertFalse(result.isError());
+        assertEquals(10_000, result.getTotalCount());
+        assertEquals(10_000, result.getMatches().size());
+        assertFalse(result.isCapped());
+    }
+
+    @Test
     void exactCountBeyondCap() {
         StringBuilder sb = new StringBuilder(60_000);
         for (int i = 0; i < 20_000; i++) {
