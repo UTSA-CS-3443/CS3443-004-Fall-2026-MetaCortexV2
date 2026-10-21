@@ -29,6 +29,8 @@ public class MatchServiceResult {
      * @param matches the list of matches to store
      * @param totalCount the exact total match count
      * @return a success result
+     * @throws IllegalArgumentException if matches is null, totalCount is
+     *         negative, or totalCount is less than the stored match count
      */
     public static MatchServiceResult success(List<MatchInfo> matches, long totalCount) {
         if (matches == null) {
@@ -37,7 +39,10 @@ public class MatchServiceResult {
         if (totalCount < 0) {
             throw new IllegalArgumentException("Total count must not be negative");
         }
-        return new MatchServiceResult(Collections.unmodifiableList(matches), totalCount, null, -1);
+        if (totalCount < matches.size()) {
+            throw new IllegalArgumentException("Total count must not be less than stored matches: " + totalCount);
+        }
+        return new MatchServiceResult(List.copyOf(matches), totalCount, null, -1);
     }
 
     /**

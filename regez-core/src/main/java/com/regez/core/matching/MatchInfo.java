@@ -16,6 +16,8 @@ public class MatchInfo {
      * @param start the start index of the match (inclusive)
      * @param end the end index of the match (exclusive)
      * @param text the matched text
+     * @throws IllegalArgumentException if start is negative, end is less
+     *         than start, or text is null
      */
     public MatchInfo(int start, int end, String text) {
         if (start < 0 || end < start) {

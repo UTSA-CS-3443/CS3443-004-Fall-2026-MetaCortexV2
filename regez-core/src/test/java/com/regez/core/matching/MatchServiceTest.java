@@ -246,6 +246,17 @@ class MatchServiceTest {
     }
 
     @Test
+    void invalidFlagsReturnsErrorResult() {
+        MatchServiceResult result = service.findMatches("abc", "abc", Integer.MAX_VALUE);
+
+        assertTrue(result.isError());
+        assertNotNull(result.getErrorDescription());
+        assertEquals(-1, result.getErrorIndex());
+        assertTrue(result.getMatches().isEmpty());
+        assertEquals(0, result.getTotalCount());
+    }
+
+    @Test
     void matchPositionsAreCorrect() {
         MatchServiceResult result = service.findMatches("cat", "the cat sat on a cat", 0);
 

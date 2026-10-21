@@ -27,10 +27,7 @@ public class MatchService {
      * @return the compiled Pattern
      * @throws PatternSyntaxException if the regular expression is invalid
      * @throws IllegalArgumentException if flags contains unrecognized bits
-     * @see java.util.regex.Pattern#CASE_INSENSITIVE
-     * @see java.util.regex.Pattern#MULTILINE
-     * @see java.util.regex.Pattern#DOTALL
-     * @see java.util.regex.Pattern#COMMENTS
+     * @see java.util.regex.Pattern
      */
     public Pattern compilePattern(String regex, int flags) {
         int validMask = Pattern.CASE_INSENSITIVE
@@ -73,6 +70,8 @@ public class MatchService {
             pattern = compilePattern(regex, flags);
         } catch (PatternSyntaxException e) {
             return MatchServiceResult.error(e.getDescription(), e.getIndex());
+        } catch (IllegalArgumentException e) {
+            return MatchServiceResult.error(e.getMessage(), -1);
         }
 
         Matcher matcher = pattern.matcher(text);
