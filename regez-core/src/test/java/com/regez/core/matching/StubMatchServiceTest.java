@@ -1,13 +1,16 @@
 package com.regez.core.matching;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.regex.Pattern;
-import java.util.regex.PatternSyntaxException;
 import org.junit.jupiter.api.Test;
 
+/**
+ * Purpose: Tests for the StubMatchService to verify it
+ *          returns basic results against the updated interface.
+ */
 class StubMatchServiceTest {
 
     @Test
@@ -23,26 +26,32 @@ class StubMatchServiceTest {
     void findsMultipleMatches() {
         MatchService service = new StubMatchService();
 
-        var matches = service.findMatches("\\d+", "Room 123 and Room 456", 0);
+        MatchServiceResult result = service.findMatches("\\d+", "Room 123 and Room 456", 0);
 
-        assertEquals(2, matches.size());
-        assertEquals("123", matches.get(0).group());
-        assertEquals("456", matches.get(1).group());
+        assertFalse(result.isError());
+        assertEquals(2, result.getTotalCount());
+        assertEquals(2, result.getMatches().size());
+        assertEquals("123", result.getMatches().get(0).getText());
+        assertEquals("456", result.getMatches().get(1).getText());
     }
 
     @Test
-    void noMatchesReturnsEmptyList() {
+    void noMatchesReturnsEmptyResult() {
         MatchService service = new StubMatchService();
 
-        var matches = service.findMatches("\\d+", "Hello world", 0);
+        MatchServiceResult result = service.findMatches("\\d+", "Hello world", 0);
 
-        assertTrue(matches.isEmpty());
+        assertFalse(result.isError());
+        assertEquals(0, result.getTotalCount());
+        assertTrue(result.getMatches().isEmpty());
     }
 
     @Test
-    void invalidRegexThrowsPatternSyntaxException() {
+    void invalidRegexReturnsError() {
         MatchService service = new StubMatchService();
 
-        assertThrows(PatternSyntaxException.class, () -> service.findMatches("[", "Hello world", 0));
+        MatchServiceResult result = service.findMatches("[", "Hello world", 0);
+
+        assertTrue(result.isError());
     }
 }
