@@ -15,12 +15,22 @@ public class MatchServiceResult {
     private final long totalCount;
     private final String errorDescription;
     private final int errorIndex;
+    private final String warning;
+    private final boolean cancelled;
 
-    private MatchServiceResult(List<MatchInfo> matches, long totalCount, String errorDescription, int errorIndex) {
+    private MatchServiceResult(
+            List<MatchInfo> matches,
+            long totalCount,
+            String errorDescription,
+            int errorIndex,
+            String warning,
+            boolean cancelled) {
         this.matches = matches;
         this.totalCount = totalCount;
         this.errorDescription = errorDescription;
         this.errorIndex = errorIndex;
+        this.warning = warning;
+        this.cancelled = cancelled;
     }
 
     /**
@@ -42,7 +52,7 @@ public class MatchServiceResult {
         if (totalCount < matches.size()) {
             throw new IllegalArgumentException("Total count must not be less than stored matches: " + totalCount);
         }
-        return new MatchServiceResult(List.copyOf(matches), totalCount, null, -1);
+        return new MatchServiceResult(List.copyOf(matches), totalCount, null, -1, null, false);
     }
 
     /**
@@ -51,7 +61,7 @@ public class MatchServiceResult {
      * @return an empty result with no matches and no error
      */
     public static MatchServiceResult empty() {
-        return new MatchServiceResult(Collections.emptyList(), 0, null, -1);
+        return new MatchServiceResult(Collections.emptyList(), 0, null, -1, null, false);
     }
 
     /**
@@ -65,7 +75,33 @@ public class MatchServiceResult {
         if (description == null) {
             throw new IllegalArgumentException("Error description must not be null");
         }
-        return new MatchServiceResult(Collections.emptyList(), 0, description, index);
+        return new MatchServiceResult(Collections.emptyList(), 0, description, index, null, false);
+    }
+
+    /**
+     * Creates a result for a match that was stopped before it finished,
+     * because it timed out or overflowed the regex engine's stack.
+     * Any matches found before the stop are discarded.
+     *
+     * @param warning the user-facing warning text
+     * @return a warning result with no matches
+     * @throws IllegalArgumentException if warning is null
+     */
+    public static MatchServiceResult warning(String warning) {
+        if (warning == null) {
+            throw new IllegalArgumentException("Warning must not be null");
+        }
+        return new MatchServiceResult(Collections.emptyList(), 0, null, -1, warning, false);
+    }
+
+    /**
+     * Creates a result for a match the caller stopped through its cancel flag.
+     * Any matches found before the stop are discarded.
+     *
+     * @return a cancelled result with no matches
+     */
+    public static MatchServiceResult cancelled() {
+        return new MatchServiceResult(Collections.emptyList(), 0, null, -1, null, true);
     }
 
     /**
@@ -129,5 +165,34 @@ public class MatchServiceResult {
      */
     public boolean isCapped() {
         return totalCount > matches.size();
+    }
+
+    /**
+     * Returns whether the match was stopped before it finished.
+     *
+     * @return true if the match timed out or was too complex to run
+     */
+    public boolean hasWarning() {
+        return warning != null;
+    }
+
+    /**
+     * Returns the warning text, or null if the match ran to completion.
+     *
+     * @return the warning text
+     */
+    public String getWarning() {
+        return warning;
+    }
+
+    /**
+     * Returns whether the caller cancelled the match before it finished.
+     * A cancelled result is not an error and not a warning; it only
+     * means the matches are incomplete and should be ignored.
+     *
+     * @return true if the match was stopped by the cancel flag
+     */
+    public boolean isCancelled() {
+        return cancelled;
     }
 }
