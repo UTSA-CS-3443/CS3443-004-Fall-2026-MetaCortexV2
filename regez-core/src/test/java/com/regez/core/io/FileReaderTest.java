@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -212,5 +213,40 @@ class FileReaderTest {
         assertFalse(result.isError());
         assertEquals(3, result.getLineCount());
         assertArrayEquals(new int[] {0, 3, 6}, result.getLineStarts());
+    }
+
+    @Test
+    void readFileNullPathThrows() {
+        assertThrows(IllegalArgumentException.class, () -> reader.readFile(null));
+    }
+
+    @Test
+    void successNullContentThrows() {
+        assertThrows(IllegalArgumentException.class, () -> FileReadResult.success(null, new int[] {0}));
+    }
+
+    @Test
+    void successNullLineStartsThrows() {
+        assertThrows(IllegalArgumentException.class, () -> FileReadResult.success("text", null));
+    }
+
+    @Test
+    void successEmptyLineStartsThrows() {
+        assertThrows(IllegalArgumentException.class, () -> FileReadResult.success("text", new int[0]));
+    }
+
+    @Test
+    void successLineStartsNotStartingAtZeroThrows() {
+        assertThrows(IllegalArgumentException.class, () -> FileReadResult.success("text", new int[] {5}));
+    }
+
+    @Test
+    void errorNullMessageThrows() {
+        assertThrows(IllegalArgumentException.class, () -> FileReadResult.error(null));
+    }
+
+    @Test
+    void errorBlankMessageThrows() {
+        assertThrows(IllegalArgumentException.class, () -> FileReadResult.error("   "));
     }
 }

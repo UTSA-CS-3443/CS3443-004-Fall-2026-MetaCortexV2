@@ -4,7 +4,6 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.CharBuffer;
 import java.nio.charset.CharacterCodingException;
-import java.nio.charset.Charset;
 import java.nio.charset.CharsetDecoder;
 import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
@@ -117,7 +116,7 @@ public class FileReader {
             CharBuffer result = utf8.decode(ByteBuffer.wrap(bytes));
             return result.toString();
         } catch (CharacterCodingException e) {
-            return new String(bytes, Charset.forName("ISO-8859-1"));
+            return new String(bytes, StandardCharsets.ISO_8859_1);
         }
     }
 
