@@ -1,0 +1,338 @@
+package com.regez.core.scanning;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.regez.core.io.FileReader;
+import com.regez.core.matching.MatchService;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicBoolean;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/**
+ * Purpose: Tests for DefaultFolderScanner covering scan rules,
+ *          caching, matching, skip reasons, and cancel support.
+ */
+class DefaultFolderScannerTest {
+
+    @TempDir
+    Path tempDir;
+
+    private FileReader fileReader;
+    private MatchService matchService;
+    private DefaultFolderScanner scanner;
+
+    @BeforeEach
+    void setUp() {
+        fileReader = new FileReader();
+        matchService = new MatchService();
+        scanner = new DefaultFolderScanner(fileReader, matchService);
+    }
+
+    @Test
+    void scanReadsUtf8Files() throws IOException {
+        Files.writeString(tempDir.resolve("hello.txt"), "hello world");
+
+        ScanResult result = scanner.scan(tempDir, null);
+
+        assertEquals(1, result.getFilesScanned());
+        assertEquals(0, result.getFilesSkipped());
+        assertFalse(result.isFileCapReached());
+
+        ScannedFile entry = result.getEntries().get(0);
+        assertEquals("hello world", entry.getContent());
+        assertFalse(entry.isSkipped());
+    }
+
+    @Test
+    void scanSkipsHiddenFiles() throws IOException {
+        Files.writeString(tempDir.resolve(".hidden"), "secret");
+        Files.writeString(tempDir.resolve("visible.txt"), "hello");
+
+        ScanResult result = scanner.scan(tempDir, null);
+
+        assertEquals(1, result.getFilesScanned());
+        assertEquals(1, result.getFilesSkipped());
+
+        ScannedFile hidden = result.getEntries().stream()
+                .filter(e -> e.getRelativePath().toString().contains(".hidden"))
+                .findFirst()
+                .orElseThrow();
+        assertEquals(SkipReason.HIDDEN, hidden.getSkipReason());
+    }
+
+    @Test
+    void scanSkipsHiddenDirectories() throws IOException {
+        Path hiddenDir = tempDir.resolve(".secret");
+        Files.createDirectory(hiddenDir);
+        Files.writeString(hiddenDir.resolve("inside.txt"), "hidden content");
+        Files.writeString(tempDir.resolve("visible.txt"), "hello");
+
+        ScanResult result = scanner.scan(tempDir, null);
+
+        assertEquals(1, result.getFilesScanned());
+
+        boolean hasHiddenDir =
+                result.getEntries().stream().anyMatch(e -> e.getSkipReason() == SkipReason.HIDDEN && e.isDirectory());
+        assertTrue(hasHiddenDir);
+
+        boolean hasInsideFile = result.getEntries().stream()
+                .anyMatch(e -> e.getRelativePath().toString().contains("inside.txt"));
+        assertFalse(hasInsideFile);
+    }
+
+    @Test
+    void scanSkipsExcludedFolders() throws IOException {
+        Path nodeModules = tempDir.resolve("node_modules");
+        Files.createDirectory(nodeModules);
+        Files.writeString(nodeModules.resolve("lib.js"), "module.exports = {};");
+
+        Path gitDir = tempDir.resolve(".git");
+        Files.createDirectory(gitDir);
+        Files.writeString(gitDir.resolve("config"), "core");
+
+        Files.writeString(tempDir.resolve("app.js"), "console.log('hi')");
+
+        ScanResult result = scanner.scan(tempDir, null);
+
+        assertEquals(1, result.getFilesScanned());
+
+        long excludedCount = result.getEntries().stream()
+                .filter(e -> e.getSkipReason() == SkipReason.EXCLUDED_FOLDER)
+                .count();
+        assertEquals(1, excludedCount);
+
+        long hiddenCount = result.getEntries().stream()
+                .filter(e -> e.getSkipReason() == SkipReason.HIDDEN)
+                .count();
+        assertEquals(1, hiddenCount);
+    }
+
+    @Test
+    void scanSkipsBinaryFiles() throws IOException {
+        byte[] binary = new byte[100];
+        binary[50] = 0;
+        Files.write(tempDir.resolve("image.bin"), binary);
+        Files.writeString(tempDir.resolve("text.txt"), "hello");
+
+        ScanResult result = scanner.scan(tempDir, null);
+
+        assertEquals(1, result.getFilesScanned());
+        assertEquals(1, result.getFilesSkipped());
+
+        ScannedFile binaryFile = result.getEntries().stream()
+                .filter(e -> e.getRelativePath().toString().contains("image.bin"))
+                .findFirst()
+                .orElseThrow();
+        assertEquals(SkipReason.BINARY, binaryFile.getSkipReason());
+    }
+
+    @Test
+    void scanSkipsSymlinks() throws IOException {
+        Path realFile = tempDir.resolve("real.txt");
+        Files.writeString(realFile, "content");
+        Path link = tempDir.resolve("link.txt");
+        Files.createSymbolicLink(link, realFile);
+
+        ScanResult result = scanner.scan(tempDir, null);
+
+        ScannedFile symlink = result.getEntries().stream()
+                .filter(e -> e.getRelativePath().toString().contains("link.txt"))
+                .findFirst()
+                .orElseThrow();
+        assertEquals(SkipReason.SYMLINK, symlink.getSkipReason());
+    }
+
+    @Test
+    void scanRecordsDirectoryEntries() throws IOException {
+        Path subDir = tempDir.resolve("src");
+        Files.createDirectory(subDir);
+        Files.writeString(subDir.resolve("main.java"), "class Main {}");
+
+        ScanResult result = scanner.scan(tempDir, null);
+
+        ScannedFile dirEntry = result.getEntries().stream()
+                .filter(ScannedFile::isDirectory)
+                .findFirst()
+                .orElseThrow();
+        assertEquals("src", dirEntry.getRelativePath().toString());
+        assertFalse(dirEntry.isSkipped());
+    }
+
+    @Test
+    void scanWalksSubdirectoriesRecursively() throws IOException {
+        Path a = tempDir.resolve("a");
+        Path ab = a.resolve("b");
+        Files.createDirectories(ab);
+        Files.writeString(a.resolve("one.txt"), "1");
+        Files.writeString(ab.resolve("two.txt"), "2");
+        Files.writeString(tempDir.resolve("root.txt"), "0");
+
+        ScanResult result = scanner.scan(tempDir, null);
+
+        assertEquals(3, result.getFilesScanned());
+    }
+
+    @Test
+    void scanReportsProgress() throws IOException {
+        Files.writeString(tempDir.resolve("a.txt"), "a");
+        Files.writeString(tempDir.resolve("b.txt"), "b");
+        Files.writeString(tempDir.resolve("c.txt"), "c");
+
+        List<Integer> progress = new ArrayList<>();
+        scanner.scan(tempDir, (scanned, total) -> progress.add(scanned));
+
+        assertEquals(List.of(1, 2, 3), progress);
+    }
+
+    @Test
+    void matchFindsPatternInCachedContent() throws IOException {
+        Files.writeString(tempDir.resolve("hello.txt"), "hello world");
+        Files.writeString(tempDir.resolve("bye.txt"), "goodbye world");
+
+        scanner.scan(tempDir, null);
+        FolderMatchResult result = scanner.match("world", 0, null);
+
+        assertEquals(2, result.getFilesMatched());
+        assertEquals(2, result.getTotalMatches());
+    }
+
+    @Test
+    void matchRerunsWithoutRereadingFiles() throws IOException {
+        Files.writeString(tempDir.resolve("data.txt"), "abc 123 def 456");
+
+        scanner.scan(tempDir, null);
+
+        FolderMatchResult first = scanner.match("\\d+", 0, null);
+        assertEquals(2, first.getTotalMatches());
+
+        FolderMatchResult second = scanner.match("[a-z]+", 0, null);
+        assertEquals(2, second.getTotalMatches());
+    }
+
+    @Test
+    void matchThrowsIfNoScanRun() {
+        assertThrows(IllegalStateException.class, () -> scanner.match("test", 0, null));
+    }
+
+    @Test
+    void matchReportsProgress() throws IOException {
+        Files.writeString(tempDir.resolve("a.txt"), "a");
+        Files.writeString(tempDir.resolve("b.txt"), "b");
+
+        scanner.scan(tempDir, null);
+
+        List<Integer> progress = new ArrayList<>();
+        scanner.match("a", 0, (scanned, total) -> progress.add(scanned));
+
+        assertEquals(List.of(1, 2), progress);
+    }
+
+    @Test
+    void cancelStopsScanPromptly() throws Exception {
+        for (int i = 0; i < 100; i++) {
+            Files.writeString(tempDir.resolve("file" + i + ".txt"), "content " + i);
+        }
+
+        List<Integer> progress = new ArrayList<>();
+        AtomicBoolean scanDone = new AtomicBoolean(false);
+        CountDownLatch started = new CountDownLatch(1);
+
+        Thread scanThread = new Thread(() -> {
+            scanner.scan(tempDir, (scanned, total) -> {
+                progress.add(scanned);
+                if (scanned == 1) {
+                    started.countDown();
+                }
+            });
+            scanDone.set(true);
+        });
+
+        scanThread.start();
+        started.await();
+        scanner.cancel();
+        scanThread.join(5000);
+
+        assertTrue(scanDone.get());
+        assertTrue(progress.size() < 100);
+    }
+
+    @Test
+    void cancelStopsMatchPromptly() throws Exception {
+        for (int i = 0; i < 100; i++) {
+            Files.writeString(tempDir.resolve("file" + i + ".txt"), "content " + i);
+        }
+
+        scanner.scan(tempDir, null);
+
+        List<Integer> progress = new ArrayList<>();
+        AtomicBoolean matchDone = new AtomicBoolean(false);
+        CountDownLatch started = new CountDownLatch(1);
+
+        Thread matchThread = new Thread(() -> {
+            scanner.match("content", 0, (scanned, total) -> {
+                progress.add(scanned);
+                if (scanned == 1) {
+                    started.countDown();
+                }
+            });
+            matchDone.set(true);
+        });
+
+        matchThread.start();
+        started.await();
+        scanner.cancel();
+        matchThread.join(5000);
+
+        assertTrue(matchDone.get());
+        assertTrue(progress.size() < 100);
+    }
+
+    @Test
+    void constructorRejectsNullFileReader() {
+        assertThrows(IllegalArgumentException.class, () -> new DefaultFolderScanner(null, matchService));
+    }
+
+    @Test
+    void constructorRejectsNullMatchService() {
+        assertThrows(IllegalArgumentException.class, () -> new DefaultFolderScanner(fileReader, null));
+    }
+
+    @Test
+    void scanRejectsNullFolder() {
+        assertThrows(IllegalArgumentException.class, () -> scanner.scan(null, null));
+    }
+
+    @Test
+    void matchWithEmptyPatternReturnsNoMatches() throws IOException {
+        Files.writeString(tempDir.resolve("file.txt"), "hello");
+        scanner.scan(tempDir, null);
+
+        FolderMatchResult result = scanner.match("", 0, null);
+
+        assertEquals(0, result.getFilesMatched());
+    }
+
+    @Test
+    void scanSortsEntriesAlphabetically() throws IOException {
+        Files.writeString(tempDir.resolve("zebra.txt"), "z");
+        Files.writeString(tempDir.resolve("apple.txt"), "a");
+        Files.writeString(tempDir.resolve("mango.txt"), "m");
+
+        ScanResult result = scanner.scan(tempDir, null);
+
+        List<String> names = result.getEntries().stream()
+                .map(e -> e.getRelativePath().getFileName().toString())
+                .toList();
+        assertEquals(List.of("apple.txt", "mango.txt", "zebra.txt"), names);
+    }
+}
