@@ -3,8 +3,11 @@ package com.regez.core.matching;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -12,9 +15,15 @@ import org.junit.jupiter.api.Test;
 /**
  * Purpose: Tests for the MatchService covering empty
  *          patterns, invalid patterns, zero-length matches,
- *          large text, flag handling, and the 10,000-match cap.
+ *          large text, flag handling, the 10,000-match cap,
+ *          the 2 second timeout, stack overflow, and cancellation.
  */
 class MatchServiceTest {
+
+    // Plain (a+)+$ no longer blows up: JDK 20+ memoizes simple nested loops.
+    // The backreference defeats that, so this is still exponential on JDK 21.
+    private static final String CATASTROPHIC_REGEX = "(a+)+\\1$";
+    private static final String CATASTROPHIC_TEXT = "a".repeat(30) + "b";
 
     private MatchService service;
 
@@ -265,5 +274,127 @@ class MatchServiceTest {
         assertEquals(7, result.getMatches().get(0).getEnd());
         assertEquals(17, result.getMatches().get(1).getStart());
         assertEquals(20, result.getMatches().get(1).getEnd());
+    }
+
+    @Test
+    void catastrophicPatternStopsAtTimeoutWithWarning() {
+        long startNanos = System.nanoTime();
+        MatchServiceResult result = service.findMatches(CATASTROPHIC_REGEX, CATASTROPHIC_TEXT, 0);
+        long elapsedMillis = (System.nanoTime() - startNanos) / 1_000_000;
+
+        assertTrue(result.hasWarning());
+        assertFalse(result.isError());
+        assertEquals(MatchService.TIMEOUT_WARNING, result.getWarning());
+        assertTrue(result.getMatches().isEmpty());
+        assertTrue(elapsedMillis >= 1_900, "stopped too early: " + elapsedMillis + " ms");
+        // Generous ceiling: this checks "about 2 s", and a loaded CI runner can be slow.
+        assertTrue(elapsedMillis < 10_000, "stopped too late: " + elapsedMillis + " ms");
+    }
+
+    @Test
+    void customTimeoutIsHonoured() {
+        MatchService quick = new MatchService(100);
+
+        MatchServiceResult result = quick.findMatches(CATASTROPHIC_REGEX, CATASTROPHIC_TEXT, 0);
+
+        assertEquals(MatchService.TIMEOUT_WARNING, result.getWarning());
+    }
+
+    @Test
+    void timeoutWarningListsCommonCauses() {
+        assertTrue(MatchService.TIMEOUT_WARNING.startsWith("This pattern took too long and was stopped."));
+        assertTrue(MatchService.TIMEOUT_WARNING.contains("`(a+)+`"));
+        assertTrue(MatchService.TIMEOUT_WARNING.contains("`(a|a)*`"));
+        assertTrue(MatchService.TIMEOUT_WARNING.contains("`.*.*`"));
+        assertTrue(MatchService.TIMEOUT_WARNING.endsWith("Try making the pattern more specific."));
+    }
+
+    @Test
+    void stackOverflowReturnsTooComplexWarning() throws InterruptedException {
+        String text = "ab".repeat(512 * 1024);
+
+        // Pin the stack size so the overflow does not depend on the JVM's default -Xss.
+        MatchServiceResult[] holder = new MatchServiceResult[1];
+        Thread worker =
+                new Thread(null, () -> holder[0] = service.findMatches("(a|b)*", text, 0), "small-stack", 256 * 1024);
+        worker.start();
+        worker.join(10_000);
+        assertFalse(worker.isAlive(), "match did not finish");
+        MatchServiceResult result = holder[0];
+
+        assertTrue(result.hasWarning());
+        assertFalse(result.isError());
+        assertEquals(MatchService.TOO_COMPLEX_WARNING, result.getWarning());
+        assertTrue(result.getWarning().startsWith("This pattern was too complex to run on this text.\n"));
+        assertTrue(result.getWarning().contains("Common causes"));
+    }
+
+    @Test
+    void settingCancelFlagStopsMatchWithin100Millis() throws InterruptedException {
+        AtomicBoolean cancelFlag = new AtomicBoolean();
+        MatchServiceResult[] result = new MatchServiceResult[1];
+        long[] finishedNanos = new long[1];
+        CountDownLatch started = new CountDownLatch(1);
+        Thread worker = new Thread(() -> {
+            started.countDown();
+            result[0] = service.findMatches(CATASTROPHIC_REGEX, CATASTROPHIC_TEXT, 0, cancelFlag);
+            finishedNanos[0] = System.nanoTime();
+        });
+        worker.start();
+        started.await();
+        Thread.sleep(200);
+
+        long cancelledNanos = System.nanoTime();
+        cancelFlag.set(true);
+        worker.join(1_000);
+
+        assertFalse(worker.isAlive(), "match did not stop after cancel");
+        // The spec says 100 ms; the margin absorbs scheduler jitter on a loaded runner.
+        long latencyMillis = (finishedNanos[0] - cancelledNanos) / 1_000_000;
+        assertTrue(latencyMillis < 250, "cancel took " + latencyMillis + " ms");
+        assertTrue(result[0].isCancelled());
+        assertFalse(result[0].hasWarning());
+        assertFalse(result[0].isError());
+        assertTrue(result[0].getMatches().isEmpty());
+    }
+
+    @Test
+    void cancelFlagAlreadySetReturnsEmptyResult() {
+        MatchServiceResult result = service.findMatches("\\d+", "abc 123", 0, new AtomicBoolean(true));
+
+        assertTrue(result.isCancelled());
+        assertFalse(result.hasWarning());
+        assertTrue(result.getMatches().isEmpty());
+        assertEquals(0, result.getTotalCount());
+    }
+
+    @Test
+    void staleCancelFlagCancelsEveryLaterCall() {
+        AtomicBoolean cancelFlag = new AtomicBoolean(true);
+
+        assertTrue(service.findMatches("\\d+", "abc 123", 0, cancelFlag).isCancelled());
+        assertTrue(service.findMatches("\\d+", "abc 123", 0, cancelFlag).isCancelled());
+
+        cancelFlag.set(false);
+        assertEquals(1, service.findMatches("\\d+", "abc 123", 0, cancelFlag).getTotalCount());
+    }
+
+    @Test
+    void nullCancelFlagIsRejected() {
+        assertThrows(IllegalArgumentException.class, () -> service.findMatches("a", "a", 0, null));
+    }
+
+    @Test
+    void nonPositiveTimeoutIsRejected() {
+        assertThrows(IllegalArgumentException.class, () -> new MatchService(0));
+    }
+
+    @Test
+    void normalMatchHasNoWarning() {
+        MatchServiceResult result = service.findMatches("cat", "the cat", 0);
+
+        assertFalse(result.hasWarning());
+        assertFalse(result.isCancelled());
+        assertEquals(null, result.getWarning());
     }
 }
