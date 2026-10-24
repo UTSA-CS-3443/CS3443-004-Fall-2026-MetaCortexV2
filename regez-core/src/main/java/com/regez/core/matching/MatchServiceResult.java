@@ -195,4 +195,16 @@ public class MatchServiceResult {
     public boolean isCancelled() {
         return cancelled;
     }
+
+    /**
+     * Returns whether the match ran to completion without an error,
+     * a warning, or a cancel. Prefer this over checking {@link #isError()}
+     * alone: warning and cancelled results have no error but also have
+     * no usable matches.
+     *
+     * @return true if the matches and total count are complete
+     */
+    public boolean isSuccess() {
+        return errorDescription == null && warning == null && !cancelled;
+    }
 }
