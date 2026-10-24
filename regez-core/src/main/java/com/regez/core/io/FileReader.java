@@ -45,7 +45,7 @@ public class FileReader {
         try {
             size = Files.size(path);
         } catch (IOException e) {
-            return FileReadResult.error("Cannot read file: " + path);
+            return FileReadResult.error("Cannot read file: " + path + " (" + e.getMessage() + ")");
         }
         if (size > MAX_FILE_SIZE) {
             return FileReadResult.error("File exceeds the 2 MB size limit");
@@ -55,7 +55,11 @@ public class FileReader {
         try {
             raw = Files.readAllBytes(path);
         } catch (IOException e) {
-            return FileReadResult.error("Cannot read file: " + path);
+            return FileReadResult.error("Cannot read file: " + path + " (" + e.getMessage() + ")");
+        }
+
+        if (raw.length > MAX_FILE_SIZE) {
+            return FileReadResult.error("File exceeds the 2 MB size limit");
         }
 
         if (containsNul(raw)) {
