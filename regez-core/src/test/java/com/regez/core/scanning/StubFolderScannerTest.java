@@ -8,6 +8,10 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
+/**
+ * Purpose: Tests for StubFolderScanner verifying canned
+ *          data and progress reporting.
+ */
 class StubFolderScannerTest {
 
     @Test

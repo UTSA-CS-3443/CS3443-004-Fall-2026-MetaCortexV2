@@ -15,18 +15,7 @@ public class ScannedFile {
     private final SkipReason skipReason;
     private final String content;
 
-    /**
-     * Constructs a ScannedFile entry.
-     *
-     * @param relativePath path relative to the scanned root folder
-     * @param directory true if this entry is a directory
-     * @param skipReason the reason this entry was skipped, or null
-     *                   if it was read successfully
-     * @param content the cached file content, or null if skipped,
-     *                a directory, or past the cache cap
-     * @throws IllegalArgumentException if relativePath is null
-     */
-    public ScannedFile(Path relativePath, boolean directory, SkipReason skipReason, String content) {
+    private ScannedFile(Path relativePath, boolean directory, SkipReason skipReason, String content) {
         if (relativePath == null) {
             throw new IllegalArgumentException("Relative path must not be null");
         }
@@ -34,6 +23,44 @@ public class ScannedFile {
         this.directory = directory;
         this.skipReason = skipReason;
         this.content = content;
+    }
+
+    /**
+     * Creates a directory entry.
+     *
+     * @param relativePath path relative to the scanned root
+     * @return a directory entry with no content
+     */
+    public static ScannedFile directory(Path relativePath) {
+        return new ScannedFile(relativePath, true, null, null);
+    }
+
+    /**
+     * Creates a readable file entry with cached content.
+     *
+     * @param relativePath path relative to the scanned root
+     * @param content the cached file content, or null if past
+     *                the cache cap
+     * @return a readable file entry
+     */
+    public static ScannedFile file(Path relativePath, String content) {
+        return new ScannedFile(relativePath, false, null, content);
+    }
+
+    /**
+     * Creates a skipped entry with the given reason.
+     *
+     * @param relativePath path relative to the scanned root
+     * @param directory true if this entry is a directory
+     * @param reason the reason this entry was skipped
+     * @return a skipped entry
+     * @throws IllegalArgumentException if reason is null
+     */
+    public static ScannedFile skipped(Path relativePath, boolean directory, SkipReason reason) {
+        if (reason == null) {
+            throw new IllegalArgumentException("Skip reason must not be null");
+        }
+        return new ScannedFile(relativePath, directory, reason, null);
     }
 
     /**

@@ -18,7 +18,7 @@ public class StubFolderScanner implements FolderScanner {
             listener.onProgress(10, 10);
         }
 
-        ScannedFile file = new ScannedFile(Path.of("example.txt"), false, null, "hello world");
+        ScannedFile file = ScannedFile.file(Path.of("example.txt"), "hello world");
         return new ScanResult(List.of(file), 10, 2, false);
     }
 

@@ -195,6 +195,49 @@ class DefaultFolderScannerTest {
     }
 
     @Test
+    void scanEnforcesFileCapWithSmallCap() throws IOException {
+        DefaultFolderScanner capped = new DefaultFolderScanner(fileReader, matchService, 3, DEFAULT_CACHE_BYTES);
+
+        for (int i = 0; i < 5; i++) {
+            Files.writeString(tempDir.resolve("file" + i + ".txt"), "content");
+        }
+
+        ScanResult result = capped.scan(tempDir, null);
+
+        assertEquals(3, result.getFilesScanned());
+        assertTrue(result.isFileCapReached());
+
+        long capSkipped = result.getEntries().stream()
+                .filter(e -> e.getSkipReason() == SkipReason.FILE_CAP_REACHED)
+                .count();
+        assertEquals(2, capSkipped);
+    }
+
+    @Test
+    void scanEvictsFromCacheWhenCapExceeded() throws IOException {
+        long smallCache = 40;
+        DefaultFolderScanner capped = new DefaultFolderScanner(fileReader, matchService, 100, smallCache);
+
+        Files.writeString(tempDir.resolve("a.txt"), "aaaaaaaaaa");
+        Files.writeString(tempDir.resolve("b.txt"), "bbbbbbbbbb");
+        Files.writeString(tempDir.resolve("c.txt"), "cccccccccc");
+
+        ScanResult result = capped.scan(tempDir, null);
+
+        assertEquals(3, result.getFilesScanned());
+
+        long cachedCount = result.getEntries().stream()
+                .filter(e -> !e.isDirectory() && !e.isSkipped() && e.getContent() != null)
+                .count();
+        long uncachedCount = result.getEntries().stream()
+                .filter(e -> !e.isDirectory() && !e.isSkipped() && e.getContent() == null)
+                .count();
+
+        assertTrue(cachedCount >= 1);
+        assertTrue(uncachedCount >= 1);
+    }
+
+    @Test
     void matchFindsPatternInCachedContent() throws IOException {
         Files.writeString(tempDir.resolve("hello.txt"), "hello world");
         Files.writeString(tempDir.resolve("bye.txt"), "goodbye world");
@@ -217,6 +260,40 @@ class DefaultFolderScannerTest {
 
         FolderMatchResult second = scanner.match("[a-z]+", 0, null);
         assertEquals(2, second.getTotalMatches());
+    }
+
+    @Test
+    void matchIncludesErrorResultsForInvalidRegex() throws IOException {
+        Files.writeString(tempDir.resolve("file.txt"), "hello");
+        scanner.scan(tempDir, null);
+
+        FolderMatchResult result = scanner.match("[invalid", 0, null);
+
+        assertEquals(0, result.getFilesMatched());
+        assertEquals(1, result.getFileResults().size());
+        assertTrue(result.getFileResults().get(0).getMatchResult().isError());
+    }
+
+    @Test
+    void matchReportsRereadFailure() throws IOException {
+        long tinyCache = 2;
+        DefaultFolderScanner capped = new DefaultFolderScanner(fileReader, matchService, 100, tinyCache);
+
+        Files.writeString(tempDir.resolve("a.txt"), "hello world");
+
+        capped.scan(tempDir, null);
+
+        ScannedFile entry = capped.scan(tempDir, null).getEntries().stream()
+                .filter(e -> !e.isDirectory())
+                .findFirst()
+                .orElseThrow();
+        assertEquals(null, entry.getContent());
+
+        Files.delete(tempDir.resolve("a.txt"));
+
+        FolderMatchResult result = capped.match("hello", 0, null);
+
+        assertTrue(result.getFileResults().get(0).getMatchResult().isError());
     }
 
     @Test
@@ -335,4 +412,6 @@ class DefaultFolderScannerTest {
                 .toList();
         assertEquals(List.of("apple.txt", "mango.txt", "zebra.txt"), names);
     }
+
+    private static final long DEFAULT_CACHE_BYTES = DefaultFolderScanner.DEFAULT_CACHE_CAP_BYTES;
 }
