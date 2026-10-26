@@ -1,26 +1,30 @@
+/* *************************************************
+ *  Purpose: Defines operations for loading tutorial
+ *           lessons and regex reference content.
+ ************************************************* */
 package com.regez.core.content;
 
 import java.util.List;
 
 /**
- * Defines operations for loading tutorial lessons and regex reference content.
+ * Loads tutorial lessons and reference content.
  *
- * <p>Implementations may load content from application resources,
- * external files, or temporary in-memory data.
+ * <p>Implementations may load from application resources,
+ * external files, or in-memory data.
  */
 public interface ContentLoader {
 
     /**
      * Loads the lessons available in the tutorial.
      *
-     * @return a list of available lessons, or an empty list if none exist
+     * @return a list of lessons in display order
      */
     List<Lesson> loadLessons();
 
     /**
-     * Loads the regular expression tokens used by the reference screen.
+     * Loads the reference token categories.
      *
-     * @return a list of reference tokens, or an empty list if none exist
+     * @return a list of reference categories in display order
      */
-    List<ReferenceToken> loadReferenceTokens();
+    List<ReferenceCategory> loadReferenceCategories();
 }
