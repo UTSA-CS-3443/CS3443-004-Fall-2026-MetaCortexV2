@@ -63,8 +63,14 @@ public class Grader {
         String firstFailure = null;
 
         for (GradeTestCase testCase : testCases) {
-            boolean matched = runMatch(pattern, testCase.input(), mode);
-            boolean pass = matched == testCase.expectedMatch();
+            MatchOutcome matched = runMatch(pattern, testCase.input(), mode);
+
+            if (matched == MatchOutcome.TIMED_OUT) {
+                results.add(new GradeTestCaseResult(testCase, TestCaseOutcome.NEUTRAL, null));
+                continue;
+            }
+
+            boolean pass = (matched == MatchOutcome.MATCHED) == testCase.expectedMatch();
 
             if (pass) {
                 results.add(new GradeTestCaseResult(testCase, TestCaseOutcome.PASS, null));
@@ -80,14 +86,21 @@ public class Grader {
         return new GradeResult(List.copyOf(results), firstFailure, null);
     }
 
+    private enum MatchOutcome {
+        MATCHED,
+        NOT_MATCHED,
+        TIMED_OUT
+    }
+
     @SuppressWarnings("java:S1181")
-    private boolean runMatch(Pattern pattern, String input, MatchMode mode) {
+    private MatchOutcome runMatch(Pattern pattern, String input, MatchMode mode) {
         try {
             CharSequence wrapped = new TimeoutCharSequence(input, timeoutMillis, new AtomicBoolean());
             Matcher matcher = pattern.matcher(wrapped);
-            return mode == MatchMode.FULL_MATCH ? matcher.matches() : matcher.find();
+            boolean found = mode == MatchMode.FULL_MATCH ? matcher.matches() : matcher.find();
+            return found ? MatchOutcome.MATCHED : MatchOutcome.NOT_MATCHED;
         } catch (MatchTimeoutException | StackOverflowError e) {
-            return false;
+            return MatchOutcome.TIMED_OUT;
         }
     }
 

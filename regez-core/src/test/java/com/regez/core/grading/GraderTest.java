@@ -131,13 +131,30 @@ class GraderTest {
     // --- Timeout ---
 
     @Test
-    void timeoutPatternTreatsAsNoMatch() {
+    void timeoutReturnsNeutralNotFail() {
         Grader shortTimeout = new Grader(new MatchService(), 100);
 
         GradeResult result = shortTimeout.grade(
-                "(a+)+$", 0, List.of(new GradeTestCase("aaaaaaaaaaaaaaaaaaaaaaaaaaaaab", true)), MatchMode.FIND);
+                "(a+)+\\1$",
+                0,
+                List.of(new GradeTestCase("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab", true)),
+                MatchMode.FIND);
 
-        assertEquals(TestCaseOutcome.FAIL, result.results().get(0).outcome());
+        assertEquals(TestCaseOutcome.NEUTRAL, result.results().get(0).outcome());
+    }
+
+    @Test
+    void timeoutDoesNotAwardFalsePass() {
+        Grader shortTimeout = new Grader(new MatchService(), 100);
+
+        GradeResult result = shortTimeout.grade(
+                "(a+)+\\1$",
+                0,
+                List.of(new GradeTestCase("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab", false)),
+                MatchMode.FIND);
+
+        assertEquals(TestCaseOutcome.NEUTRAL, result.results().get(0).outcome());
+        assertFalse(result.passed());
     }
 
     // --- Flags ---
