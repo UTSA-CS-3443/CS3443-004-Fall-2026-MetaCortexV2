@@ -30,20 +30,10 @@ import org.junit.jupiter.api.TestFactory;
 
 class ContentValidationTest {
 
-    private static final String CONTENT_ROOT = "/com/regez/core/content/";
+    private static final String CONTENT_ROOT = ContentFiles.CONTENT_ROOT;
+    private static final List<String> LESSON_FILES = ContentFiles.LESSON_FILES;
     private static final Pattern LESSON_FILE_PATTERN = Pattern.compile("lesson-(\\d{2})-[a-z-]+\\.json");
     private static final Pattern EXERCISE_ID_PATTERN = Pattern.compile("\\d+\\.\\d+");
-
-    private static final List<String> LESSON_FILES = List.of(
-            "lesson-01-literals.json",
-            "lesson-02-character-classes.json",
-            "lesson-03-escaping.json",
-            "lesson-04-quantifiers.json",
-            "lesson-05-anchors.json",
-            "lesson-06-flags.json",
-            "lesson-07-groups-and-backreferences.json",
-            "lesson-08-alternation.json",
-            "lesson-09-lookarounds.json");
 
     /* **************************
      * Load and parse a JSON resource from the content directory.

@@ -20,18 +20,8 @@ import java.util.List;
  */
 public class JsonContentLoader implements ContentLoader {
 
-    private static final String CONTENT_ROOT = "/com/regez/core/content/";
-
-    private static final List<String> LESSON_FILES = List.of(
-            "lesson-01-literals.json",
-            "lesson-02-character-classes.json",
-            "lesson-03-escaping.json",
-            "lesson-04-quantifiers.json",
-            "lesson-05-anchors.json",
-            "lesson-06-flags.json",
-            "lesson-07-groups-and-backreferences.json",
-            "lesson-08-alternation.json",
-            "lesson-09-lookarounds.json");
+    private static final String CONTENT_ROOT = ContentFiles.CONTENT_ROOT;
+    private static final List<String> LESSON_FILES = ContentFiles.LESSON_FILES;
 
     @Override
     public List<Lesson> loadLessons() {
