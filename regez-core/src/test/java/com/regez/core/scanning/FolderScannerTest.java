@@ -19,23 +19,23 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * Purpose: Tests for DefaultFolderScanner covering scan rules,
+ * Purpose: Tests for FolderScanner covering scan rules,
  *          caching, matching, skip reasons, and cancel support.
  */
-class DefaultFolderScannerTest {
+class FolderScannerTest {
 
     @TempDir
     Path tempDir;
 
     private FileReader fileReader;
     private MatchService matchService;
-    private DefaultFolderScanner scanner;
+    private FolderScanner scanner;
 
     @BeforeEach
     void setUp() {
         fileReader = new FileReader();
         matchService = new MatchService();
-        scanner = new DefaultFolderScanner(fileReader, matchService);
+        scanner = new FolderScanner(fileReader, matchService);
     }
 
     @Test
@@ -196,7 +196,7 @@ class DefaultFolderScannerTest {
 
     @Test
     void scanEnforcesFileCapWithSmallCap() throws IOException {
-        DefaultFolderScanner capped = new DefaultFolderScanner(fileReader, matchService, 3, DEFAULT_CACHE_BYTES);
+        FolderScanner capped = new FolderScanner(fileReader, matchService, 3, DEFAULT_CACHE_BYTES);
 
         for (int i = 0; i < 5; i++) {
             Files.writeString(tempDir.resolve("file" + i + ".txt"), "content");
@@ -216,7 +216,7 @@ class DefaultFolderScannerTest {
     @Test
     void scanEvictsFromCacheWhenCapExceeded() throws IOException {
         long smallCache = 40;
-        DefaultFolderScanner capped = new DefaultFolderScanner(fileReader, matchService, 100, smallCache);
+        FolderScanner capped = new FolderScanner(fileReader, matchService, 100, smallCache);
 
         Files.writeString(tempDir.resolve("a.txt"), "aaaaaaaaaa");
         Files.writeString(tempDir.resolve("b.txt"), "bbbbbbbbbb");
@@ -277,7 +277,7 @@ class DefaultFolderScannerTest {
     @Test
     void matchReportsRereadFailure() throws IOException {
         long tinyCache = 2;
-        DefaultFolderScanner capped = new DefaultFolderScanner(fileReader, matchService, 100, tinyCache);
+        FolderScanner capped = new FolderScanner(fileReader, matchService, 100, tinyCache);
 
         Files.writeString(tempDir.resolve("a.txt"), "hello world");
 
@@ -390,12 +390,12 @@ class DefaultFolderScannerTest {
 
     @Test
     void constructorRejectsNullFileReader() {
-        assertThrows(IllegalArgumentException.class, () -> new DefaultFolderScanner(null, matchService));
+        assertThrows(IllegalArgumentException.class, () -> new FolderScanner(null, matchService));
     }
 
     @Test
     void constructorRejectsNullMatchService() {
-        assertThrows(IllegalArgumentException.class, () -> new DefaultFolderScanner(fileReader, null));
+        assertThrows(IllegalArgumentException.class, () -> new FolderScanner(fileReader, null));
     }
 
     @Test
@@ -427,5 +427,5 @@ class DefaultFolderScannerTest {
         assertEquals(List.of("apple.txt", "mango.txt", "zebra.txt"), names);
     }
 
-    private static final long DEFAULT_CACHE_BYTES = DefaultFolderScanner.DEFAULT_CACHE_CAP_BYTES;
+    private static final long DEFAULT_CACHE_BYTES = FolderScanner.DEFAULT_CACHE_CAP_BYTES;
 }

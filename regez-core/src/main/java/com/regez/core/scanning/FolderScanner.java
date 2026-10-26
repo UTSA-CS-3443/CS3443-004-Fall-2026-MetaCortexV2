@@ -1,44 +1,284 @@
 package com.regez.core.scanning;
 
+import com.regez.core.io.FileReadErrorKind;
+import com.regez.core.io.FileReadResult;
+import com.regez.core.io.FileReader;
+import com.regez.core.matching.MatchService;
+import com.regez.core.matching.MatchServiceResult;
+import java.io.IOException;
+import java.nio.file.DirectoryStream;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Purpose: Defines operations for scanning a folder tree and
- *          matching a pattern against cached file contents.
- *          The two-stage design enumerates and reads files once,
- *          then reruns matching on cached content when the
- *          pattern changes.
+ * Purpose: Scans a folder tree recursively, caches file
+ *          contents, and matches a pattern against them.
+ *          Implements the two-stage design from WS-6: scan
+ *          once per folder, match per pattern change.
  */
-public interface FolderScanner {
+public class FolderScanner {
+
+    static final int DEFAULT_FILE_CAP = 10_000;
+    static final long DEFAULT_CACHE_CAP_BYTES = 256L * 1024 * 1024;
+    private static final Set<String> EXCLUDED_FOLDERS = Set.of(".git", "node_modules", "target", "build");
+    private static final int BYTES_PER_CHAR = 2;
+
+    private final FileReader fileReader;
+    private final MatchService matchService;
+    private final int fileCap;
+    private final long cacheCapBytes;
+    private final AtomicBoolean cancelled = new AtomicBoolean(false);
+
+    private Path rootFolder;
+    private List<ScannedFile> scannedFiles;
+    private long cacheSizeBytes;
 
     /**
-     * Scans the specified folder: enumerates files recursively,
-     * reads their contents, and caches them. Skipped files carry
-     * a reason. Reports progress through the listener.
+     * Constructs a FolderScanner with default caps.
      *
-     * @param folder the root folder to scan
-     * @param listener the callback for scan progress
-     * @return a ScanResult with all entries and summary counts
-     * @throws IllegalArgumentException if folder is null
+     * @param fileReader the file reader for reading file contents
+     * @param matchService the match service for pattern matching
+     * @throws IllegalArgumentException if either argument is null
      */
-    ScanResult scan(Path folder, ScanProgressListener listener);
+    public FolderScanner(FileReader fileReader, MatchService matchService) {
+        this(fileReader, matchService, DEFAULT_FILE_CAP, DEFAULT_CACHE_CAP_BYTES);
+    }
 
     /**
-     * Runs the given pattern against cached file contents from
-     * the last scan. Files not in the cache are re-read from
-     * disk. Reports progress through the listener.
+     * Constructs a FolderScanner with configurable caps
+     * for testing.
      *
-     * @param regex the regular expression to match
-     * @param flags bitwise OR of Pattern flag constants
-     * @param listener the callback for match progress
-     * @return a FolderMatchResult with per-file results
-     * @throws IllegalStateException if no scan has been run
+     * @param fileReader the file reader for reading file contents
+     * @param matchService the match service for pattern matching
+     * @param fileCap maximum number of files to read
+     * @param cacheCapBytes maximum cache size in bytes
+     * @throws IllegalArgumentException if fileReader or
+     *         matchService is null, or caps are not positive
      */
-    FolderMatchResult match(String regex, int flags, ScanProgressListener listener);
+    FolderScanner(FileReader fileReader, MatchService matchService, int fileCap, long cacheCapBytes) {
+        if (fileReader == null) {
+            throw new IllegalArgumentException("FileReader must not be null");
+        }
+        if (matchService == null) {
+            throw new IllegalArgumentException("MatchService must not be null");
+        }
+        if (fileCap <= 0) {
+            throw new IllegalArgumentException("File cap must be positive");
+        }
+        if (cacheCapBytes <= 0) {
+            throw new IllegalArgumentException("Cache cap must be positive");
+        }
+        this.fileReader = fileReader;
+        this.matchService = matchService;
+        this.fileCap = fileCap;
+        this.cacheCapBytes = cacheCapBytes;
+    }
+
+    public ScanResult scan(Path folder, ScanProgressListener listener) {
+        if (folder == null) {
+            throw new IllegalArgumentException("Folder must not be null");
+        }
+        cancelled.set(false);
+        rootFolder = folder;
+        scannedFiles = new ArrayList<>();
+        cacheSizeBytes = 0;
+
+        int[] fileCount = {0};
+
+        walkFolder(folder, folder, fileCount, listener);
+
+        return new ScanResult(scannedFiles);
+    }
+
+    public FolderMatchResult match(String regex, int flags, ScanProgressListener listener) {
+        if (scannedFiles == null) {
+            throw new IllegalStateException("No scan has been run");
+        }
+        cancelled.set(false);
+
+        List<ScannedFile> readableFiles = new ArrayList<>();
+        for (ScannedFile entry : scannedFiles) {
+            if (!entry.isDirectory() && !entry.isSkipped()) {
+                readableFiles.add(entry);
+            }
+        }
+
+        List<FileMatchResult> results = new ArrayList<>();
+
+        for (int i = 0; i < readableFiles.size(); i++) {
+            if (cancelled.get()) {
+                break;
+            }
+
+            ScannedFile entry = readableFiles.get(i);
+            String content = entry.getContent();
+
+            if (content == null) {
+                FileReadResult rereadResult = rereadFromDisk(entry);
+                if (rereadResult.isError()) {
+                    results.add(new FileMatchResult(
+                            entry.getRelativePath(),
+                            MatchServiceResult.error("Re-read failed: " + rereadResult.getErrorMessage(), -1)));
+                    continue;
+                }
+                content = rereadResult.getContent();
+            }
+
+            MatchServiceResult matchResult = matchService.findMatches(regex, content, flags);
+
+            results.add(new FileMatchResult(entry.getRelativePath(), matchResult));
+
+            if (listener != null) {
+                listener.onProgress(i + 1, readableFiles.size());
+            }
+        }
+
+        return new FolderMatchResult(results);
+    }
+
+    public void cancel() {
+        cancelled.set(true);
+    }
 
     /**
-     * Cancels the current scan or match operation. The cancelled
-     * operation returns its partial results.
+     * Recursively walks the folder tree, reading files and
+     * applying skip rules.
+     *
+     * @param current the current directory being walked
+     * @param root the root folder for relative path computation
+     * @param fileCount mutable counter for files read
+     * @param listener the progress callback
      */
-    void cancel();
+    private void walkFolder(Path current, Path root, int[] fileCount, ScanProgressListener listener) {
+        if (cancelled.get()) {
+            return;
+        }
+
+        List<Path> children;
+        try (DirectoryStream<Path> stream = Files.newDirectoryStream(current)) {
+            children = new ArrayList<>();
+            for (Path child : stream) {
+                children.add(child);
+            }
+        } catch (IOException e) {
+            Path relativePath = root.relativize(current);
+            scannedFiles.add(ScannedFile.skipped(relativePath, true, SkipReason.READ_ERROR));
+            return;
+        }
+
+        children.sort((a, b) ->
+                a.getFileName().toString().compareToIgnoreCase(b.getFileName().toString()));
+
+        for (Path child : children) {
+            if (cancelled.get()) {
+                return;
+            }
+
+            Path relativePath = root.relativize(child);
+            String fileName = child.getFileName().toString();
+
+            if (Files.isSymbolicLink(child)) {
+                scannedFiles.add(ScannedFile.skipped(relativePath, false, SkipReason.SYMLINK));
+                continue;
+            }
+
+            if (isHidden(child, fileName)) {
+                boolean isDir = Files.isDirectory(child, LinkOption.NOFOLLOW_LINKS);
+                scannedFiles.add(ScannedFile.skipped(relativePath, isDir, SkipReason.HIDDEN));
+                continue;
+            }
+
+            if (Files.isDirectory(child, LinkOption.NOFOLLOW_LINKS)) {
+                if (EXCLUDED_FOLDERS.contains(fileName)) {
+                    scannedFiles.add(ScannedFile.skipped(relativePath, true, SkipReason.EXCLUDED_FOLDER));
+                    continue;
+                }
+                scannedFiles.add(ScannedFile.directory(relativePath));
+                walkFolder(child, root, fileCount, listener);
+                continue;
+            }
+
+            if (fileCount[0] >= fileCap) {
+                scannedFiles.add(ScannedFile.skipped(relativePath, false, SkipReason.FILE_CAP_REACHED));
+                continue;
+            }
+
+            FileReadResult readResult = fileReader.readFile(child);
+
+            if (readResult.isError()) {
+                SkipReason reason = toSkipReason(readResult.getErrorKind());
+                scannedFiles.add(ScannedFile.skipped(relativePath, false, reason));
+                continue;
+            }
+
+            String content = readResult.getContent();
+            long contentBytes = (long) content.length() * BYTES_PER_CHAR;
+            String cached;
+
+            if (cacheSizeBytes + contentBytes <= cacheCapBytes) {
+                cached = content;
+                cacheSizeBytes += contentBytes;
+            } else {
+                cached = null;
+            }
+
+            scannedFiles.add(ScannedFile.file(relativePath, cached));
+            fileCount[0]++;
+
+            if (listener != null) {
+                listener.onProgress(fileCount[0], fileCap);
+            }
+        }
+    }
+
+    /**
+     * Maps a FileReadErrorKind to a SkipReason.
+     *
+     * @param kind the error kind from FileReader
+     * @return the corresponding SkipReason
+     */
+    private SkipReason toSkipReason(FileReadErrorKind kind) {
+        if (kind == null) {
+            return SkipReason.READ_ERROR;
+        }
+        return switch (kind) {
+            case BINARY -> SkipReason.BINARY;
+            case OVER_SIZE_LIMIT -> SkipReason.OVER_SIZE_LIMIT;
+            default -> SkipReason.READ_ERROR;
+        };
+    }
+
+    /**
+     * Checks whether a file or directory is hidden.
+     *
+     * @param path the path to check
+     * @param fileName the file name
+     * @return true if hidden
+     */
+    private boolean isHidden(Path path, String fileName) {
+        if (fileName.startsWith(".")) {
+            return true;
+        }
+        try {
+            return Files.isHidden(path);
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    /**
+     * Re-reads a file from disk when its content was not cached.
+     *
+     * @param entry the scanned file entry
+     * @return the read result
+     */
+    private FileReadResult rereadFromDisk(ScannedFile entry) {
+        Path fullPath = rootFolder.resolve(entry.getRelativePath());
+        return fileReader.readFile(fullPath);
+    }
 }
