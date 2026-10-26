@@ -323,12 +323,18 @@ class DefaultFolderScannerTest {
         List<Integer> progress = new ArrayList<>();
         AtomicBoolean scanDone = new AtomicBoolean(false);
         CountDownLatch started = new CountDownLatch(1);
+        CountDownLatch cancelCalled = new CountDownLatch(1);
 
         Thread scanThread = new Thread(() -> {
             scanner.scan(tempDir, (scanned, total) -> {
                 progress.add(scanned);
                 if (scanned == 1) {
                     started.countDown();
+                    try {
+                        cancelCalled.await();
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
                 }
             });
             scanDone.set(true);
@@ -337,6 +343,7 @@ class DefaultFolderScannerTest {
         scanThread.start();
         started.await();
         scanner.cancel();
+        cancelCalled.countDown();
         scanThread.join(5000);
 
         assertTrue(scanDone.get());
@@ -354,12 +361,18 @@ class DefaultFolderScannerTest {
         List<Integer> progress = new ArrayList<>();
         AtomicBoolean matchDone = new AtomicBoolean(false);
         CountDownLatch started = new CountDownLatch(1);
+        CountDownLatch cancelCalled = new CountDownLatch(1);
 
         Thread matchThread = new Thread(() -> {
             scanner.match("content", 0, (scanned, total) -> {
                 progress.add(scanned);
                 if (scanned == 1) {
                     started.countDown();
+                    try {
+                        cancelCalled.await();
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
                 }
             });
             matchDone.set(true);
@@ -368,6 +381,7 @@ class DefaultFolderScannerTest {
         matchThread.start();
         started.await();
         scanner.cancel();
+        cancelCalled.countDown();
         matchThread.join(5000);
 
         assertTrue(matchDone.get());
