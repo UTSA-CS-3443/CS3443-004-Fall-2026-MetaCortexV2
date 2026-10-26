@@ -4,7 +4,8 @@ import java.util.List;
 
 /**
  * Purpose: Holds the result of the match stage, containing
- *          per-file match results and aggregate counts.
+ *          per-file match results and aggregate counts derived
+ *          from the results list.
  */
 public class FolderMatchResult {
 
@@ -13,20 +14,30 @@ public class FolderMatchResult {
     private final long totalMatches;
 
     /**
-     * Constructs a FolderMatchResult.
+     * Constructs a FolderMatchResult. Summary counts are derived
+     * from the file results list.
      *
      * @param fileResults per-file match results
-     * @param filesMatched count of files with at least one match
-     * @param totalMatches total matches across all files
      * @throws IllegalArgumentException if fileResults is null
      */
-    public FolderMatchResult(List<FileMatchResult> fileResults, int filesMatched, long totalMatches) {
+    public FolderMatchResult(List<FileMatchResult> fileResults) {
         if (fileResults == null) {
             throw new IllegalArgumentException("File results must not be null");
         }
         this.fileResults = List.copyOf(fileResults);
-        this.filesMatched = filesMatched;
-        this.totalMatches = totalMatches;
+
+        int matched = 0;
+        long total = 0;
+
+        for (FileMatchResult result : this.fileResults) {
+            if (!result.getMatchResult().isError() && result.getMatchResult().getTotalCount() > 0) {
+                matched++;
+                total += result.getMatchResult().getTotalCount();
+            }
+        }
+
+        this.filesMatched = matched;
+        this.totalMatches = total;
     }
 
     /**

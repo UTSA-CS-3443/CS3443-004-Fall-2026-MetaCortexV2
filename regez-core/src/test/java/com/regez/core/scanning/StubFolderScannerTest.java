@@ -20,8 +20,8 @@ class StubFolderScannerTest {
 
         ScanResult result = scanner.scan(Path.of("."), (filesScanned, totalFiles) -> {});
 
-        assertEquals(10, result.getFilesScanned());
-        assertEquals(2, result.getFilesSkipped());
+        assertEquals(1, result.getFilesScanned());
+        assertEquals(0, result.getFilesSkipped());
         assertFalse(result.isFileCapReached());
         assertEquals(1, result.getEntries().size());
     }

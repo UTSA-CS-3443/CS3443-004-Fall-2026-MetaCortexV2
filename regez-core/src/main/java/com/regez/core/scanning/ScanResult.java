@@ -6,7 +6,7 @@ import java.util.List;
  * Purpose: Holds the result of the scan stage (enumerate and
  *          read). Contains every file and directory encountered,
  *          with skip reasons for rejected entries, and summary
- *          counts.
+ *          counts derived from the entries list.
  */
 public class ScanResult {
 
@@ -16,23 +16,39 @@ public class ScanResult {
     private final boolean fileCapReached;
 
     /**
-     * Constructs a ScanResult.
+     * Constructs a ScanResult. Summary counts are derived from
+     * the entries list.
      *
      * @param entries every file and directory encountered
-     * @param filesScanned count of files successfully read
-     * @param filesSkipped count of files or folders skipped
-     * @param fileCapReached true if the 10,000-file cap stopped
-     *                       the walk
      * @throws IllegalArgumentException if entries is null
      */
-    public ScanResult(List<ScannedFile> entries, int filesScanned, int filesSkipped, boolean fileCapReached) {
+    public ScanResult(List<ScannedFile> entries) {
         if (entries == null) {
             throw new IllegalArgumentException("Entries must not be null");
         }
         this.entries = List.copyOf(entries);
-        this.filesScanned = filesScanned;
-        this.filesSkipped = filesSkipped;
-        this.fileCapReached = fileCapReached;
+
+        int scanned = 0;
+        int skipped = 0;
+        boolean capHit = false;
+
+        for (ScannedFile entry : this.entries) {
+            if (entry.isDirectory()) {
+                continue;
+            }
+            if (entry.isSkipped()) {
+                skipped++;
+                if (entry.getSkipReason() == SkipReason.FILE_CAP_REACHED) {
+                    capHit = true;
+                }
+            } else {
+                scanned++;
+            }
+        }
+
+        this.filesScanned = scanned;
+        this.filesSkipped = skipped;
+        this.fileCapReached = capHit;
     }
 
     /**
@@ -63,7 +79,7 @@ public class ScanResult {
     }
 
     /**
-     * Returns whether the 10,000-file cap was reached.
+     * Returns whether the file cap was reached.
      *
      * @return true if the walk was stopped by the cap
      */

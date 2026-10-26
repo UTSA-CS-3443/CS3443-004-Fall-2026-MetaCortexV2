@@ -249,4 +249,48 @@ class FileReaderTest {
     void errorBlankMessageThrows() {
         assertThrows(IllegalArgumentException.class, () -> FileReadResult.error("   "));
     }
+
+    @Test
+    void errorWithNullKindThrows() {
+        assertThrows(IllegalArgumentException.class, () -> FileReadResult.error("something failed", null));
+    }
+
+    @Test
+    void errorWithNullMessageAndKindThrows() {
+        assertThrows(IllegalArgumentException.class, () -> FileReadResult.error(null, FileReadErrorKind.IO_ERROR));
+    }
+
+    @Test
+    void binaryFileHasBinaryErrorKind() throws IOException {
+        Path file = tempDir.resolve("bin.dat");
+        Files.write(file, new byte[] {0x48, 0x00, 0x6C});
+
+        FileReadResult result = reader.readFile(file);
+
+        assertTrue(result.isError());
+        assertEquals(FileReadErrorKind.BINARY, result.getErrorKind());
+    }
+
+    @Test
+    void missingFileHasNotFoundErrorKind() {
+        Path missing = tempDir.resolve("gone.txt");
+
+        FileReadResult result = reader.readFile(missing);
+
+        assertTrue(result.isError());
+        assertEquals(FileReadErrorKind.NOT_FOUND, result.getErrorKind());
+    }
+
+    @Test
+    void oversizedFileHasOverSizeLimitErrorKind() throws IOException {
+        Path file = tempDir.resolve("huge.txt");
+        byte[] data = new byte[2 * 1024 * 1024 + 1];
+        java.util.Arrays.fill(data, (byte) 'a');
+        Files.write(file, data);
+
+        FileReadResult result = reader.readFile(file);
+
+        assertTrue(result.isError());
+        assertEquals(FileReadErrorKind.OVER_SIZE_LIMIT, result.getErrorKind());
+    }
 }

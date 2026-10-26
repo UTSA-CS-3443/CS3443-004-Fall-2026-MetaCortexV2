@@ -19,12 +19,12 @@ public class StubFolderScanner implements FolderScanner {
         }
 
         ScannedFile file = ScannedFile.file(Path.of("example.txt"), "hello world");
-        return new ScanResult(List.of(file), 10, 2, false);
+        return new ScanResult(List.of(file));
     }
 
     @Override
     public FolderMatchResult match(String regex, int flags, ScanProgressListener listener) {
-        return new FolderMatchResult(Collections.emptyList(), 0, 0);
+        return new FolderMatchResult(Collections.emptyList());
     }
 
     @Override
