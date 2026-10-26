@@ -14,9 +14,14 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -24,6 +29,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
@@ -291,6 +297,32 @@ class ContentValidationTest {
                 .get("string")
                 .getAsString();
         assertFalse(pattern.matcher(shouldNotMatch).matches(), "\\d{4} should not full-match '1234x'");
+    }
+
+    @Test
+    void lessonFilesListMatchesDisk() throws URISyntaxException, IOException {
+        /* **************************
+         * Verify ContentFiles.LESSON_FILES lists exactly the
+         * lesson JSON files on disk, so a new file cannot be
+         * added without updating the registry.
+         ************************** */
+        Path lessonsDir = Paths.get(getClass()
+                        .getResource(CONTENT_ROOT + "lessons/lesson-01-literals.json")
+                        .toURI())
+                .getParent();
+        List<String> onDisk;
+        try (Stream<Path> files = Files.list(lessonsDir)) {
+            onDisk = files.map(p -> p.getFileName().toString())
+                    .filter(n -> LESSON_FILE_PATTERN.matcher(n).matches())
+                    .sorted()
+                    .collect(Collectors.toList());
+        }
+        List<String> registered = LESSON_FILES.stream().sorted().collect(Collectors.toList());
+        assertEquals(
+                onDisk,
+                registered,
+                "Lesson files on disk do not match ContentFiles.LESSON_FILES. "
+                        + "Did you add or remove a lesson JSON file without updating ContentFiles?");
     }
 
     @Test
