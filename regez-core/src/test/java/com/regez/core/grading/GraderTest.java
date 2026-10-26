@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.regez.core.matching.MatchService;
+import com.regez.core.testing.CatastrophicPattern;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -135,9 +136,9 @@ class GraderTest {
         Grader shortTimeout = new Grader(new MatchService(), 100);
 
         GradeResult result = shortTimeout.grade(
-                "(a+)+\\1$",
+                CatastrophicPattern.REGEX,
                 0,
-                List.of(new GradeTestCase("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab", true)),
+                List.of(new GradeTestCase(CatastrophicPattern.TEXT, true)),
                 MatchMode.FIND);
 
         assertEquals(TestCaseOutcome.NEUTRAL, result.results().get(0).outcome());
@@ -148,9 +149,9 @@ class GraderTest {
         Grader shortTimeout = new Grader(new MatchService(), 100);
 
         GradeResult result = shortTimeout.grade(
-                "(a+)+\\1$",
+                CatastrophicPattern.REGEX,
                 0,
-                List.of(new GradeTestCase("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab", false)),
+                List.of(new GradeTestCase(CatastrophicPattern.TEXT, false)),
                 MatchMode.FIND);
 
         assertEquals(TestCaseOutcome.NEUTRAL, result.results().get(0).outcome());

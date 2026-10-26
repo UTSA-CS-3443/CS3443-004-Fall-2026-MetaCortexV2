@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.regez.core.testing.CatastrophicPattern;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Matcher;
@@ -21,10 +22,8 @@ import org.junit.jupiter.api.Test;
  */
 class MatchServiceTest {
 
-    // Plain (a+)+$ no longer blows up: JDK 20+ memoizes simple nested loops.
-    // The backreference defeats that, so this is still exponential on JDK 21.
-    private static final String CATASTROPHIC_REGEX = "(a+)+\\1$";
-    private static final String CATASTROPHIC_TEXT = "a".repeat(30) + "b";
+    private static final String CATASTROPHIC_REGEX = CatastrophicPattern.REGEX;
+    private static final String CATASTROPHIC_TEXT = CatastrophicPattern.TEXT;
 
     private MatchService service;
 
