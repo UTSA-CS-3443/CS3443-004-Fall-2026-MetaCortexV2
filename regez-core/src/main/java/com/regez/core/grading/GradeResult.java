@@ -7,10 +7,19 @@ import java.util.List;
  *          in an exercise.
  *
  * @param results per-test-case outcomes
- * @param firstFailureMessage feedback for the first failing case, or null
  * @param patternError the syntax error description if the pattern is invalid, or null
  */
-public record GradeResult(List<GradeTestCaseResult> results, String firstFailureMessage, String patternError) {
+public record GradeResult(List<GradeTestCaseResult> results, String patternError) {
+
+    /**
+     * Validates and defensively copies the results list.
+     */
+    public GradeResult {
+        if (results == null) {
+            throw new IllegalArgumentException("Results must not be null");
+        }
+        results = List.copyOf(results);
+    }
 
     /**
      * Returns the total number of test cases.
@@ -40,5 +49,19 @@ public record GradeResult(List<GradeTestCaseResult> results, String firstFailure
      */
     public boolean passed() {
         return patternError == null && !results.isEmpty() && passedTests() == totalTests();
+    }
+
+    /**
+     * Returns the feedback message for the first failing test case,
+     * or null if all cases passed or the pattern is invalid.
+     *
+     * @return the first failure message, or null
+     */
+    public String firstFailureMessage() {
+        return results.stream()
+                .filter(r -> r.outcome() == TestCaseOutcome.FAIL)
+                .map(GradeTestCaseResult::message)
+                .findFirst()
+                .orElse(null);
     }
 }

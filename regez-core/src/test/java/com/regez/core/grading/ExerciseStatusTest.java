@@ -9,9 +9,7 @@ class ExerciseStatusTest {
 
     private static GradeResult allPassing() {
         return new GradeResult(
-                List.of(new GradeTestCaseResult(new GradeTestCase("abc", true), TestCaseOutcome.PASS, null)),
-                null,
-                null);
+                List.of(new GradeTestCaseResult(new GradeTestCase("abc", true), TestCaseOutcome.PASS, null)), null);
     }
 
     private static GradeResult someFailing() {
@@ -22,7 +20,6 @@ class ExerciseStatusTest {
                                 new GradeTestCase("xyz", true),
                                 TestCaseOutcome.FAIL,
                                 "'xyz' should match but does not")),
-                "'xyz' should match but does not",
                 null);
     }
 
@@ -52,6 +49,12 @@ class ExerciseStatusTest {
     void inProgressStaysOnSubmitWithFailures() {
         assertEquals(
                 ExerciseStatus.IN_PROGRESS, ExerciseStatus.derive(ExerciseStatus.IN_PROGRESS, true, someFailing()));
+    }
+
+    @Test
+    void inProgressStaysOnNonSubmit() {
+        assertEquals(
+                ExerciseStatus.IN_PROGRESS, ExerciseStatus.derive(ExerciseStatus.IN_PROGRESS, false, allPassing()));
     }
 
     @Test

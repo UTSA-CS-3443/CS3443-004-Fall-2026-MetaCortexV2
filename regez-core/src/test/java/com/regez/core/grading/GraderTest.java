@@ -112,6 +112,21 @@ class GraderTest {
     }
 
     @Test
+    void firstFailureMessagePicksFirstAmongMultipleFailures() {
+        GradeResult result = grader.grade(
+                "abc",
+                0,
+                List.of(
+                        new GradeTestCase("abc", true),
+                        new GradeTestCase("xyz", true, "First custom"),
+                        new GradeTestCase("123", true, "Second custom")),
+                MatchMode.FIND);
+
+        assertEquals("First custom", result.firstFailureMessage());
+        assertEquals(2, result.totalTests() - result.passedTests());
+    }
+
+    @Test
     void noFailureMessageWhenAllPass() {
         GradeResult result = grader.grade("abc", 0, List.of(new GradeTestCase("abc", true)), MatchMode.FIND);
 

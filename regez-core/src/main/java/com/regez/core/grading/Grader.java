@@ -38,6 +38,12 @@ public class Grader {
      * @param timeoutMillis the time limit per test case in milliseconds
      */
     public Grader(MatchService matchService, long timeoutMillis) {
+        if (matchService == null) {
+            throw new IllegalArgumentException("Match service must not be null");
+        }
+        if (timeoutMillis <= 0) {
+            throw new IllegalArgumentException("Timeout must be positive: " + timeoutMillis);
+        }
         this.matchService = matchService;
         this.timeoutMillis = timeoutMillis;
     }
@@ -57,10 +63,11 @@ public class Grader {
             pattern = matchService.compilePattern(regex, flags);
         } catch (PatternSyntaxException e) {
             return buildNeutralResult(testCases, e.getDescription());
+        } catch (IllegalArgumentException e) {
+            return buildNeutralResult(testCases, e.getMessage());
         }
 
         List<GradeTestCaseResult> results = new ArrayList<>();
-        String firstFailure = null;
 
         for (GradeTestCase testCase : testCases) {
             MatchOutcome matched = runMatch(pattern, testCase.input(), mode);
@@ -75,15 +82,11 @@ public class Grader {
             if (pass) {
                 results.add(new GradeTestCaseResult(testCase, TestCaseOutcome.PASS, null));
             } else {
-                String message = buildFailureMessage(testCase);
-                if (firstFailure == null) {
-                    firstFailure = message;
-                }
-                results.add(new GradeTestCaseResult(testCase, TestCaseOutcome.FAIL, message));
+                results.add(new GradeTestCaseResult(testCase, TestCaseOutcome.FAIL, buildFailureMessage(testCase)));
             }
         }
 
-        return new GradeResult(List.copyOf(results), firstFailure, null);
+        return new GradeResult(results, null);
     }
 
     private enum MatchOutcome {
@@ -108,7 +111,7 @@ public class Grader {
         List<GradeTestCaseResult> results = testCases.stream()
                 .map(tc -> new GradeTestCaseResult(tc, TestCaseOutcome.NEUTRAL, null))
                 .toList();
-        return new GradeResult(results, null, error);
+        return new GradeResult(results, error);
     }
 
     private static String buildFailureMessage(GradeTestCase testCase) {
