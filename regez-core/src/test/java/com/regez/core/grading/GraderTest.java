@@ -132,7 +132,7 @@ class GraderTest {
 
     @Test
     void timeoutPatternTreatsAsNoMatch() {
-        Grader shortTimeout = new Grader(new MatchService(100));
+        Grader shortTimeout = new Grader(new MatchService(), 100);
 
         GradeResult result = shortTimeout.grade(
                 "(a+)+$", 0, List.of(new GradeTestCase("aaaaaaaaaaaaaaaaaaaaaaaaaaaaab", true)), MatchMode.FIND);

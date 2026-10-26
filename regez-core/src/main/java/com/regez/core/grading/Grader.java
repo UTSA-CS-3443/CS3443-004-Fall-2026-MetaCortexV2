@@ -5,6 +5,7 @@ import com.regez.core.matching.MatchTimeoutException;
 import com.regez.core.matching.TimeoutCharSequence;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
@@ -18,15 +19,27 @@ import java.util.regex.PatternSyntaxException;
 public class Grader {
 
     private final MatchService matchService;
+    private final long timeoutMillis;
 
     /**
-     * Constructs a Grader that delegates pattern compilation
-     * and timeout behaviour to the given MatchService.
+     * Constructs a Grader with the default 2 second timeout.
      *
-     * @param matchService the match service to use
+     * @param matchService the match service for pattern compilation
      */
     public Grader(MatchService matchService) {
+        this(matchService, TimeoutCharSequence.DEFAULT_TIMEOUT_MILLIS);
+    }
+
+    /**
+     * Constructs a Grader with a custom timeout for each test
+     * case match.
+     *
+     * @param matchService the match service for pattern compilation
+     * @param timeoutMillis the time limit per test case in milliseconds
+     */
+    public Grader(MatchService matchService, long timeoutMillis) {
         this.matchService = matchService;
+        this.timeoutMillis = timeoutMillis;
     }
 
     /**
@@ -70,7 +83,7 @@ public class Grader {
     @SuppressWarnings("java:S1181")
     private boolean runMatch(Pattern pattern, String input, MatchMode mode) {
         try {
-            CharSequence wrapped = new TimeoutCharSequence(input);
+            CharSequence wrapped = new TimeoutCharSequence(input, timeoutMillis, new AtomicBoolean());
             Matcher matcher = pattern.matcher(wrapped);
             return mode == MatchMode.FULL_MATCH ? matcher.matches() : matcher.find();
         } catch (MatchTimeoutException | StackOverflowError e) {
