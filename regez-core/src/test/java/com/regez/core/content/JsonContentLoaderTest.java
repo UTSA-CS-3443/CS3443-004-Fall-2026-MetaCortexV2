@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 
 class JsonContentLoaderTest {
 
-    private final ContentLoader loader = new JsonContentLoader();
+    private final JsonContentLoader loader = new JsonContentLoader();
 
     @Test
     void loadsAllNineLessons() {

@@ -18,12 +18,11 @@ import java.util.List;
 /**
  * Loads content from JSON files bundled as classpath resources.
  */
-public class JsonContentLoader implements ContentLoader {
+public class JsonContentLoader {
 
     private static final String CONTENT_ROOT = ContentFiles.CONTENT_ROOT;
     private static final List<String> LESSON_FILES = ContentFiles.LESSON_FILES;
 
-    @Override
     public List<Lesson> loadLessons() {
         List<Lesson> lessons = new ArrayList<>();
         for (String file : LESSON_FILES) {
@@ -33,7 +32,6 @@ public class JsonContentLoader implements ContentLoader {
         return List.copyOf(lessons);
     }
 
-    @Override
     public List<ReferenceCategory> loadReferenceCategories() {
         JsonObject json = loadResource("reference.json");
         JsonArray categories = json.getAsJsonArray("categories");
