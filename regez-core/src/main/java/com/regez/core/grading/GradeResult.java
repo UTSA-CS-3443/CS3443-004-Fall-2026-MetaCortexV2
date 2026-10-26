@@ -39,8 +39,6 @@ public record GradeResult(List<GradeTestCaseResult> results, String firstFailure
      * @return true if every case passed
      */
     public boolean passed() {
-        return patternError == null
-                && !results.isEmpty()
-                && results.stream().allMatch(r -> r.outcome() == TestCaseOutcome.PASS);
+        return patternError == null && !results.isEmpty() && passedTests() == totalTests();
     }
 }
