@@ -22,10 +22,12 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Pattern;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
+import javafx.css.PseudoClass;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
+import javafx.scene.layout.HBox;
 import javafx.util.Duration;
 
 /**
@@ -36,6 +38,10 @@ import javafx.util.Duration;
 public class WorkspaceController implements WorkspaceContract {
 
     private static final Duration DEBOUNCE_DELAY = Duration.millis(150);
+    private static final PseudoClass ERROR_CLASS = PseudoClass.getPseudoClass("error");
+
+    @FXML
+    private HBox patternFrame;
 
     @FXML
     private TextField patternInput;
@@ -54,6 +60,9 @@ public class WorkspaceController implements WorkspaceContract {
 
     @FXML
     private Label summaryLabel;
+
+    @FXML
+    private HBox errorBox;
 
     @FXML
     private Label errorLabel;
@@ -122,21 +131,20 @@ public class WorkspaceController implements WorkspaceContract {
     private void displayResult(String regex, MatchServiceResult result) {
         summaryLabel.setVisible(false);
         summaryLabel.setManaged(false);
-        errorLabel.setVisible(false);
-        errorLabel.setManaged(false);
+        errorBox.setVisible(false);
+        errorBox.setManaged(false);
         caretLabel.setVisible(false);
         caretLabel.setManaged(false);
+        patternFrame.pseudoClassStateChanged(ERROR_CLASS, false);
 
         if (regex == null || regex.isEmpty()) {
             return;
         }
 
         if (result.isError()) {
-            showError(regex, result.getErrorDescription(), result.getErrorIndex());
+            showError(result.getErrorDescription(), result.getErrorIndex());
         } else if (result.hasWarning()) {
-            errorLabel.setText(result.getWarning());
-            errorLabel.setVisible(true);
-            errorLabel.setManaged(true);
+            showError(result.getWarning(), -1);
         } else if (result.isSuccess()) {
             showSummary(result.getTotalCount());
         }
@@ -154,22 +162,20 @@ public class WorkspaceController implements WorkspaceContract {
         summaryLabel.setManaged(true);
     }
 
-    private void showError(String regex, String description, int index) {
-        errorLabel.setText(description);
-        errorLabel.setVisible(true);
-        errorLabel.setManaged(true);
+    private void showError(String description, int index) {
+        patternFrame.pseudoClassStateChanged(ERROR_CLASS, true);
 
         if (index >= 0) {
-            StringBuilder caret = new StringBuilder();
-            int offset = index + 2;
-            for (int i = 0; i < offset; i++) {
-                caret.append(' ');
-            }
-            caret.append('^');
-            caretLabel.setText(caret.toString());
+            errorLabel.setText(description + " (position " + index + ")");
+            caretLabel.setText("Position " + index + " in pattern");
             caretLabel.setVisible(true);
             caretLabel.setManaged(true);
+        } else {
+            errorLabel.setText(description);
         }
+
+        errorBox.setVisible(true);
+        errorBox.setManaged(true);
     }
 
     private int currentFlagBitmask() {

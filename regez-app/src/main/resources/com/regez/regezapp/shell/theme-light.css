@@ -202,16 +202,40 @@
 
 /* ── Error display ──────────────────────────────── */
 
-.pattern-error {
-    -fx-text-fill: -rz-error;
-    -fx-font-size: 13px;
-    -fx-padding: 2 0 0 0;
+.pattern-frame:error {
+    -fx-border-color: -rz-error;
 }
 
-.pattern-caret {
+.error-box {
+    -fx-background-color: -rz-error-bg;
+    -fx-background-radius: 6;
+    -fx-padding: 8 12;
+    -fx-spacing: 8;
+    -fx-alignment: center-left;
+}
+
+.error-badge {
+    -fx-text-fill: -rz-on-accent;
+    -fx-background-color: -rz-error;
+    -fx-background-radius: 10;
+    -fx-min-width: 20;
+    -fx-min-height: 20;
+    -fx-max-width: 20;
+    -fx-max-height: 20;
+    -fx-alignment: center;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+.error-description {
     -fx-text-fill: -rz-error;
     -fx-font-size: 13px;
-    -fx-padding: 0;
+    -fx-font-weight: bold;
+}
+
+.error-position {
+    -fx-text-fill: -rz-text-muted;
+    -fx-font-size: 12px;
 }
 
 .content-placeholder {

@@ -28,7 +28,7 @@
       <Label text="REGULAR EXPRESSION" styleClass="workspace-section-heading"/>
 
       <!-- /pattern/flags frame -->
-      <HBox styleClass="pattern-frame" alignment="CENTER_LEFT">
+      <HBox fx:id="patternFrame" styleClass="pattern-frame" alignment="CENTER_LEFT">
         <Label text="/" styleClass="pattern-delimiter, mono"/>
         <TextField fx:id="patternInput" styleClass="pattern-field, mono"
                    promptText="type a pattern" HBox.hgrow="ALWAYS"/>
@@ -51,10 +51,17 @@
         </HBox>
       </HBox>
 
-      <!-- Match summary / error display -->
+      <!-- Match summary -->
       <Label fx:id="summaryLabel" styleClass="match-summary" managed="false" visible="false"/>
-      <Label fx:id="errorLabel" styleClass="pattern-error" managed="false" visible="false" wrapText="true"/>
-      <Label fx:id="caretLabel" styleClass="pattern-caret, mono" managed="false" visible="false"/>
+
+      <!-- Error display -->
+      <HBox fx:id="errorBox" styleClass="error-box" managed="false" visible="false"
+            alignment="CENTER_LEFT" spacing="8">
+        <Label text="!" styleClass="error-badge"/>
+        <VBox spacing="2" alignment="CENTER_LEFT">
+          <Label fx:id="errorLabel" styleClass="error-description" wrapText="true"/>
+          <Label fx:id="caretLabel" styleClass="error-position" managed="false" visible="false"/></VBox>
+      </HBox>
     </VBox>
 
     <!-- Content area — placeholder for W-2 -->
