@@ -3,6 +3,7 @@ package com.regez.core.storage;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -12,6 +13,7 @@ import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.time.format.DateTimeParseException;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -60,9 +62,15 @@ final class JsonFileStore {
             return replaceCorrupt(file, defaults);
         } catch (IOException e) {
             throw new UncheckedIOException("Could not read " + file, e);
-        } catch (RuntimeException e) {
-            // Malformed JSON surfaces as many unrelated runtime types
-            // (parse, state, number format, validation); all mean "corrupt".
+        } catch (JsonParseException
+                | IllegalStateException
+                | UnsupportedOperationException
+                | IllegalArgumentException
+                | DateTimeParseException e) {
+            // Exactly the ways bad content surfaces: malformed JSON, a wrong
+            // JSON shape (getAsJsonObject / getAsInt), a bad number, or a
+            // failed validator. Anything else (an NPE, say) is our bug and
+            // must propagate rather than destroy the user's data.
             return replaceCorrupt(file, defaults);
         }
     }

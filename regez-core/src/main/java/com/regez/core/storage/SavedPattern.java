@@ -1,6 +1,7 @@
 package com.regez.core.storage;
 
 import java.time.Instant;
+import java.util.Objects;
 import java.util.regex.Pattern;
 
 /**
@@ -18,11 +19,11 @@ public final class SavedPattern {
     private final boolean warning;
 
     SavedPattern(String name, String pattern, int flags, Instant created, Instant updated) {
-        this.name = name;
-        this.pattern = pattern;
+        this.name = Objects.requireNonNull(name, "name");
+        this.pattern = Objects.requireNonNull(pattern, "pattern");
         this.flags = flags;
-        this.created = created;
-        this.updated = updated;
+        this.created = Objects.requireNonNull(created, "created");
+        this.updated = Objects.requireNonNull(updated, "updated");
         this.warning = !compiles(pattern, flags);
     }
 

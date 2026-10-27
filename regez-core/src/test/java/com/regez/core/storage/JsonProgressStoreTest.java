@@ -3,6 +3,9 @@ package com.regez.core.storage;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -44,6 +47,24 @@ class JsonProgressStoreTest {
         assertEquals("Not started", ExerciseStatus.NOT_STARTED.getLabel());
         assertEquals("In progress", ExerciseStatus.IN_PROGRESS.getLabel());
         assertEquals("Solved", ExerciseStatus.SOLVED.getLabel());
+    }
+
+    @Test
+    void failedWriteLeavesTheStoreUnchanged() throws IOException {
+        Path file = tempDir.resolve("progress.json");
+        JsonProgressStore store = new JsonProgressStore(file);
+        store.save("ex-1", ExerciseStatus.IN_PROGRESS, "\\d+");
+        // Replace the file with a non-empty directory so the rename fails.
+        Files.delete(file);
+        Files.createDirectory(file);
+        Files.createFile(file.resolve("blocker"));
+
+        // A brand-new id is rolled back out, an existing one is restored.
+        assertThrows(UncheckedIOException.class, () -> store.save("ex-2", ExerciseStatus.SOLVED, "x"));
+        assertThrows(UncheckedIOException.class, () -> store.save("ex-1", ExerciseStatus.SOLVED, "y"));
+
+        assertEquals(ExerciseStatus.NOT_STARTED, store.get("ex-2").status());
+        assertEquals(new ExerciseProgress(ExerciseStatus.IN_PROGRESS, "\\d+"), store.get("ex-1"));
     }
 
     @Test
