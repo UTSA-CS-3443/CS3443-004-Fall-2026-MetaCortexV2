@@ -7,6 +7,7 @@
 
 package com.regez.regezapp.workspace;
 
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
@@ -26,11 +27,12 @@ public final class RegexFlags {
     public static final Map<String, Integer> FLAG_MAP;
 
     static {
-        FLAG_MAP = new LinkedHashMap<>();
-        FLAG_MAP.put("i", Pattern.CASE_INSENSITIVE);
-        FLAG_MAP.put("m", Pattern.MULTILINE);
-        FLAG_MAP.put("s", Pattern.DOTALL);
-        FLAG_MAP.put("x", Pattern.COMMENTS);
+        LinkedHashMap<String, Integer> map = new LinkedHashMap<>();
+        map.put("i", Pattern.CASE_INSENSITIVE);
+        map.put("m", Pattern.MULTILINE);
+        map.put("s", Pattern.DOTALL);
+        map.put("x", Pattern.COMMENTS);
+        FLAG_MAP = Collections.unmodifiableMap(map);
     }
 
     private RegexFlags() {}

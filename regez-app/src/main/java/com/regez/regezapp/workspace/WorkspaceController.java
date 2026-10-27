@@ -84,6 +84,10 @@ public class WorkspaceController implements WorkspaceContract {
     private String textContent = "";
     private int lastCursorPosition = -1;
 
+    /**
+     * Wire FXML bindings, restore persisted flag state,
+     * and configure the debounce listener chain.
+     */
     @FXML
     private void initialize() {
         flagButtons.put(flagI, Pattern.CASE_INSENSITIVE);
@@ -105,10 +109,16 @@ public class WorkspaceController implements WorkspaceContract {
         }
     }
 
+    /** Restart the debounce timer so runMatch fires after the delay. */
     private void scheduleMatch() {
         debounce.playFromStart();
     }
 
+    /**
+     * Cancel any in-flight match and submit a new one on
+     * the background executor. Results are posted back to
+     * the FX thread via Platform.runLater.
+     */
     private void runMatch() {
         String regex = patternInput.getText();
         int flags = currentFlagBitmask();
@@ -119,15 +129,30 @@ public class WorkspaceController implements WorkspaceContract {
         AtomicBoolean currentCancel = cancelFlag;
 
         executor.submit(() -> {
-            MatchServiceResult result = matchService.findMatches(regex, text, flags, currentCancel);
-            Platform.runLater(() -> {
-                if (!currentCancel.get()) {
-                    displayResult(regex, result);
-                }
-            });
+            try {
+                MatchServiceResult result = matchService.findMatches(regex, text, flags, currentCancel);
+                Platform.runLater(() -> {
+                    if (!currentCancel.get()) {
+                        displayResult(regex, result);
+                    }
+                });
+            } catch (Exception e) {
+                Platform.runLater(() -> {
+                    if (!currentCancel.get()) {
+                        showError("Unexpected error: " + e.getMessage(), -1);
+                    }
+                });
+            }
         });
     }
 
+    /**
+     * Route a match result to the appropriate UI display.
+     * Priority: error > warning > success. Empty regex clears all.
+     *
+     * @param regex  the pattern that produced the result
+     * @param result the result from MatchService
+     */
     private void displayResult(String regex, MatchServiceResult result) {
         summaryLabel.setVisible(false);
         summaryLabel.setManaged(false);
@@ -150,6 +175,11 @@ public class WorkspaceController implements WorkspaceContract {
         }
     }
 
+    /**
+     * Display the match count summary label.
+     *
+     * @param count number of matches found
+     */
     private void showSummary(long count) {
         String text;
         if (count == 1) {
@@ -162,6 +192,12 @@ public class WorkspaceController implements WorkspaceContract {
         summaryLabel.setManaged(true);
     }
 
+    /**
+     * Display the error box with description and optional caret position.
+     *
+     * @param description error message text
+     * @param index       error position in the pattern, or -1 if none
+     */
     private void showError(String description, int index) {
         patternFrame.pseudoClassStateChanged(ERROR_CLASS, true);
 
@@ -178,6 +214,11 @@ public class WorkspaceController implements WorkspaceContract {
         errorBox.setManaged(true);
     }
 
+    /**
+     * Build a Pattern bitmask from the currently selected toggle buttons.
+     *
+     * @return bitwise OR of the selected flag constants
+     */
     private int currentFlagBitmask() {
         int mask = 0;
         for (Map.Entry<ToggleButton, Integer> entry : flagButtons.entrySet()) {
@@ -188,6 +229,7 @@ public class WorkspaceController implements WorkspaceContract {
         return mask;
     }
 
+    /** Restore flag toggle state from persisted settings. */
     private void restoreFlags() {
         int saved = settings.getLastFlags();
         for (Map.Entry<ToggleButton, Integer> entry : flagButtons.entrySet()) {
@@ -195,6 +237,7 @@ public class WorkspaceController implements WorkspaceContract {
         }
     }
 
+    /** Persist the current flag toggle state to settings. */
     private void saveFlags() {
         settings.setLastFlags(currentFlagBitmask());
     }
@@ -239,6 +282,11 @@ public class WorkspaceController implements WorkspaceContract {
         patternInput.insertText(pos, token);
     }
 
+    /**
+     * Set toggle button state from a set of flag characters.
+     *
+     * @param flags flag characters to enable (e.g. {"i", "m"})
+     */
     private void applyStringFlags(Set<String> flags) {
         if (flags == null) {
             return;
