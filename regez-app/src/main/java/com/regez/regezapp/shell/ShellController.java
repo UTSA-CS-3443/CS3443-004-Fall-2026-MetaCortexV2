@@ -6,8 +6,8 @@
 
 package com.regez.regezapp.shell;
 
-import com.regez.regezapp.workspace.StubWorkspaceContract;
 import com.regez.regezapp.workspace.WorkspaceContract;
+import com.regez.regezapp.workspace.WorkspaceController;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.List;
@@ -45,10 +45,18 @@ public class ShellController {
 
     @FXML
     private void initialize() {
-        workspaceContract = new StubWorkspaceContract();
-
         welcome = load("/com/regez/regezapp/welcome/welcome.fxml");
-        workspace = load("/com/regez/regezapp/workspace/workspace.fxml");
+
+        FXMLLoader workspaceLoader =
+                new FXMLLoader(ShellController.class.getResource("/com/regez/regezapp/workspace/workspace.fxml"));
+        try {
+            workspace = workspaceLoader.load();
+        } catch (IOException e) {
+            throw new UncheckedIOException("Could not load workspace.fxml", e);
+        }
+        WorkspaceController controller = workspaceLoader.getController();
+        workspaceContract = controller;
+
         tutorial = load("/com/regez/regezapp/tutorial/tutorial.fxml");
         reference = load("/com/regez/regezapp/reference/reference.fxml");
         showHome();

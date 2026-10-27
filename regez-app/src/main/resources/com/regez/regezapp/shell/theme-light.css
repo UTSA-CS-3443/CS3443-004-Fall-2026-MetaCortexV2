@@ -8,6 +8,12 @@
     -rz-hover: #ebe9e4;
     -rz-accent: #1f1e1b;
     -rz-on-accent: #ffffff;
+    -rz-success: #2d7d46;
+    -rz-error: #c4320a;
+    -rz-error-bg: #fff5f3;
+    -rz-flag-off: #a8a6a0;
+    -rz-flag-on: #1f1e1b;
+    -rz-highlight: #fde68a;
 
     -fx-font-family: "Inter";
     -fx-font-size: 14px;
@@ -81,4 +87,133 @@
 
 .screen-note {
     -fx-text-fill: -rz-text-muted;
+}
+
+/* ── Workspace layout ───────────────────────────── */
+
+.workspace-root {
+    -fx-background-color: -rz-bg;
+}
+
+.workspace-left,
+.workspace-right {
+    -fx-background-color: -rz-surface;
+    -fx-border-color: transparent -rz-divider transparent transparent;
+    -fx-padding: 24 20;
+    -fx-spacing: 12;
+}
+
+.workspace-right {
+    -fx-border-color: transparent transparent transparent -rz-divider;
+}
+
+.workspace-center {
+    -fx-padding: 24 32;
+    -fx-spacing: 0;
+}
+
+.workspace-section-heading {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -rz-text-muted;
+    -fx-letter-spacing: 0.5;
+}
+
+/* ── Pattern input ──────────────────────────────── */
+
+.pattern-section {
+    -fx-spacing: 6;
+}
+
+.pattern-frame {
+    -fx-background-color: -rz-surface;
+    -fx-border-color: -rz-border;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-padding: 8 12;
+    -fx-spacing: 0;
+    -fx-alignment: center-left;
+}
+
+.pattern-frame:focused-within {
+    -fx-border-color: -rz-accent;
+}
+
+.pattern-delimiter {
+    -fx-text-fill: -rz-text-muted;
+    -fx-font-size: 16px;
+    -fx-padding: 0 4 0 0;
+}
+
+.pattern-field {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 2 4;
+    -fx-font-size: 16px;
+    -fx-text-fill: -rz-text;
+    -fx-prompt-text-fill: -rz-text-muted;
+}
+
+.pattern-field:focused {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+
+/* ── Flag toggles ───────────────────────────────── */
+
+.flag-toggles {
+    -fx-padding: 0 0 0 2;
+}
+
+.flag-toggle {
+    -fx-background-color: transparent;
+    -fx-text-fill: -rz-flag-off;
+    -fx-font-size: 16px;
+    -fx-padding: 2 3;
+    -fx-cursor: hand;
+    -fx-min-width: 20;
+    -fx-background-radius: 3;
+}
+
+.flag-toggle:hover {
+    -fx-background-color: -rz-hover;
+}
+
+.flag-toggle:selected {
+    -fx-text-fill: -rz-flag-on;
+    -fx-font-weight: bold;
+}
+
+.flag-toggle:focused {
+    -fx-background-color: transparent;
+}
+
+.flag-toggle:selected:focused {
+    -fx-background-color: transparent;
+}
+
+/* ── Match summary ──────────────────────────────── */
+
+.match-summary {
+    -fx-text-fill: -rz-success;
+    -fx-font-size: 13px;
+    -fx-padding: 2 0 0 0;
+}
+
+/* ── Error display ──────────────────────────────── */
+
+.pattern-error {
+    -fx-text-fill: -rz-error;
+    -fx-font-size: 13px;
+    -fx-padding: 2 0 0 0;
+}
+
+.pattern-caret {
+    -fx-text-fill: -rz-error;
+    -fx-font-size: 13px;
+    -fx-padding: 0;
+}
+
+.content-placeholder {
+    -fx-alignment: center;
 }

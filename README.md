@@ -65,7 +65,11 @@ mvn spotless:check
 ```
 
 ## Run Commands
-To spin up the JavaFX application window directly from the command line:
+Build once from the root so both modules are compiled, then launch the app:
 ```bash
+mvn compile
 mvn javafx:run -pl regez-app
 ```
+
+After changing only `regez-app` code you can re-run without rebuilding core.
+After changing `regez-core` code, run `mvn compile` from the root again before launching.
