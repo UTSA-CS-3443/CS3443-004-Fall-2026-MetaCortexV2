@@ -2,7 +2,7 @@
   "schema-version": 1,
   "id": "lesson-01",
   "title": "Literals",
-  "explanation": "Most characters in a pattern match themselves, so the pattern cat finds the exact sequence c, a, t wherever it appears in the text. Matching is case-sensitive by default, so cat does not find Cat. A match can occur in the middle of a word, which is why cat also matches inside concatenate.",
+  "explanation": "Most characters in a pattern match themselves, so the pattern `cat` finds the exact sequence c, a, t wherever it appears in the text. Matching is case-sensitive by default, so `cat` does not find `Cat`. A match can occur in the middle of a word, which is why `cat` also matches inside `concatenate`.",
   "exercises": [
     {
       "id": "1.1",

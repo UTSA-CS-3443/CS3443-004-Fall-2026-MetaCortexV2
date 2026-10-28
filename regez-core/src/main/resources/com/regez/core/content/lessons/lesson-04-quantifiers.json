@@ -2,7 +2,7 @@
   "schema-version": 1,
   "id": "lesson-04",
   "title": "Quantifiers",
-  "explanation": "A quantifier says how many times the thing before it may repeat: * means zero or more, + means one or more, and ? means zero or one. Braces give exact counts: \\d{4} is exactly four digits, \\d{8,} is at least eight, \\d{3,12} is three to twelve, and \\d{0,2} is at most two. Quantifiers are greedy, so .*= on key=val=more runs to the last = and gives back only what the rest of the pattern needs; use a class that cannot cross the delimiter, [^=]*=, to stop at the first one, or add ? after the quantifier to make it lazy, as in .*?=. Because * can match zero characters, a* finds an empty match at every position, which the Workspace lists as \"(empty match)\"; when you mean one or more, say +.",
+  "explanation": "A quantifier says how many times the thing before it may repeat: `*` means zero or more, `+` means one or more, and `?` means zero or one. Braces give exact counts: `\\d{4}` is exactly four digits, `\\d{8,}` is at least eight, `\\d{3,12}` is three to twelve, and `\\d{0,2}` is at most two. Quantifiers are greedy, so `.*=` on `key=val=more` runs to the last `=` and gives back only what the rest of the pattern needs; use `[^=]*=` to stop at the first one, or add `?` after the quantifier to make it lazy, as in `.*?=`. Because `*` can match zero characters, `a*` finds an empty match at every position, which the Workspace lists as \"(empty match)\"; when you mean one or more, use `+`.",
   "exercises": [
     {
       "id": "4.1",
@@ -20,7 +20,9 @@
         { "string": "colouur", "failure-message": "At most one u is allowed." },
         { "string": "kolor", "failure-message": "The word must start with c, not k." }
       ],
-      "solution": "colou?r"
+      "hint": "Use ? immediately after the letter that can appear zero or one time.",
+      "solution": "colou?r",
+      "solution-note": "colou?r makes the letter u optional, matching both color and colour."
     },
     {
       "id": "4.2",
@@ -37,7 +39,9 @@
         { "string": "12345", "failure-message": "Five digits is too many." },
         { "string": "12a4", "failure-message": "Letters are not digits." }
       ],
-      "solution": "\\d{4}"
+      "hint": "Use \\d to match a digit, followed by {4} to require exactly four.",
+      "solution": "\\d{4}",
+      "solution-note": "\\d{4} matches exactly four consecutive digits."
     },
     {
       "id": "4.3",
@@ -54,7 +58,9 @@
         { "string": "short", "failure-message": "Five characters is too few." },
         { "string": "pass word", "failure-message": "A space is not a word character." }
       ],
-      "solution": "\\w{8,}"
+      "hint": "Use \\w for word characters and {8,} for eight or more repetitions.",
+      "solution": "\\w{8,}",
+      "solution-note": "\\w{8,} matches at least eight word characters."
     },
     {
       "id": "4.4",
@@ -72,7 +78,9 @@
         { "string": "Bob", "failure-message": "Uppercase letters are not allowed." },
         { "string": "bob1", "failure-message": "Digits are not lowercase letters." }
       ],
-      "solution": "[a-z]{3,12}"
+      "hint": "Combine the lowercase letter range [a-z] with {3,12}.",
+      "solution": "[a-z]{3,12}",
+      "solution-note": "[a-z]{3,12} matches between three and twelve lowercase letters."
     },
     {
       "id": "4.5",
@@ -89,7 +97,9 @@
         { "string": "rcx", "failure-message": "Letters after rc are not allowed, only digits." },
         { "string": "r", "failure-message": "The tag must start with rc, not just r." }
       ],
-      "solution": "rc\\d{0,2}"
+      "hint": "Start with the literal rc, then use \\d{0,2} to allow zero, one, or two digits.",
+      "solution": "rc\\d{0,2}",
+      "solution-note": "rc\\d{0,2} matches rc followed by no more than two digits."
     },
     {
       "id": "4.6",
@@ -107,7 +117,8 @@
         { "string": "key", "failure-message": "The trailing = is required." }
       ],
       "hint": "Use a negated class [^=] so the key cannot contain an equals sign.",
-      "solution": "[^=]+="
+      "solution": "[^=]+=",
+      "solution-note": "[^=]+= matches one or more non-equals characters followed by a single equals sign."
     },
     {
       "id": "4.7",
@@ -124,7 +135,9 @@
         { "string": "b", "failure-message": "The angle brackets are missing." },
         { "string": "< b>", "failure-message": "A space is not a word character." }
       ],
-      "solution": "<\\w+>"
+      "hint": "Match the literal angle brackets and place \\w+ between them.",
+      "solution": "<\\w+>",
+      "solution-note": "\u003c\\w+\u003e matches an opening tag containing one or more word characters."
     }
   ]
 }
