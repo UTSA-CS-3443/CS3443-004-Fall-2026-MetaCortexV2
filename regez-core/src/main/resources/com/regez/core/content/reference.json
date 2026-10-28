@@ -1,3 +1,4 @@
+
 {
   "schema-version": 1,
   "categories": [
@@ -43,6 +44,18 @@
         {
           "token": "\\S",
           "meaning": "A non-whitespace character"
+        },
+        {
+          "token": "\\h",
+          "meaning": "A horizontal whitespace character, such as a space or tab"
+        },
+        {
+          "token": "\\R",
+          "meaning": "A Unicode line-break sequence"
+        },
+        {
+          "token": "\\p{L}",
+          "meaning": "Any Unicode letter"
         }
       ]
     },
@@ -92,6 +105,10 @@
           "token": "{n,m}?",
           "meaning": "Between n and m repetitions (lazy)",
           "insert": "{2,4}?"
+        },
+        {
+          "token": "++",
+          "meaning": "One or more repetitions (possessive); does not backtrack"
         }
       ]
     },
@@ -170,6 +187,10 @@
           "token": "(?:...)",
           "meaning": "Non-capturing group; groups without saving the match",
           "insert": "(?:abc)"
+        },
+        {
+          "token": "(?<name>abc)",
+          "meaning": "Named capturing group; captures abc under the name 'name'"
         },
         {
           "token": "\\1",
