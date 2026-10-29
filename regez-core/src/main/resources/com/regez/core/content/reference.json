@@ -1,65 +1,246 @@
+
 {
   "schema-version": 1,
   "categories": [
     {
-      "category": "Literals & Escaping",
+      "category": "Character classes",
       "tokens": [
-        { "token": "abc", "meaning": "The literal characters a, b, c" },
-        { "token": "\\.", "meaning": "A literal period (escaped)" },
-        { "token": "\\\\", "meaning": "A literal backslash" },
-        { "token": "\\Q...\\E", "meaning": "Treat everything between \\Q and \\E as literal", "insert": "\\Qtext\\E" }
-      ]
-    },
-    {
-      "category": "Character Classes",
-      "tokens": [
-        { "token": "[abc]", "meaning": "One character: a, b, or c" },
-        { "token": "[^abc]", "meaning": "One character that is not a, b, or c", "insert": "[^abc]" },
-        { "token": "[a-z]", "meaning": "One character in the range a to z", "insert": "[a-z]" },
-        { "token": ".", "meaning": "Any character except a line break" },
-        { "token": "\\d", "meaning": "A digit (same as [0-9])" },
-        { "token": "\\w", "meaning": "A word character (letter, digit, or underscore)" },
-        { "token": "\\s", "meaning": "A whitespace character (space, tab, line break)" }
+        {
+          "token": ".",
+          "meaning": "Any character except a line break, unless (?s) is on"
+        },
+        {
+          "token": "[abc]",
+          "meaning": "Any one of a, b, or c"
+        },
+        {
+          "token": "[^abc]",
+          "meaning": "Any character except a, b, or c"
+        },
+        {
+          "token": "[a-z]",
+          "meaning": "One lowercase letter from a through z"
+        },
+        {
+          "token": "\\d",
+          "meaning": "A digit (0–9 by default)"
+        },
+        {
+          "token": "\\D",
+          "meaning": "A non-digit"
+        },
+        {
+          "token": "\\w",
+          "meaning": "A word character (letter, digit, or underscore)"
+        },
+        {
+          "token": "\\W",
+          "meaning": "A non-word character"
+        },
+        {
+          "token": "\\s",
+          "meaning": "A whitespace character"
+        },
+        {
+          "token": "\\S",
+          "meaning": "A non-whitespace character"
+        },
+        {
+          "token": "\\h",
+          "meaning": "A horizontal whitespace character, such as a space or tab"
+        },
+        {
+          "token": "\\R",
+          "meaning": "A Unicode line-break sequence"
+        },
+        {
+          "token": "\\p{L}",
+          "meaning": "Any Unicode letter"
+        }
       ]
     },
     {
       "category": "Quantifiers",
       "tokens": [
-        { "token": "*", "meaning": "Zero or more of the previous item" },
-        { "token": "+", "meaning": "One or more of the previous item" },
-        { "token": "?", "meaning": "Zero or one of the previous item" },
-        { "token": "{n}", "meaning": "Exactly n of the previous item", "insert": "{3}" },
-        { "token": "{n,}", "meaning": "At least n of the previous item", "insert": "{3,}" },
-        { "token": "{n,m}", "meaning": "Between n and m of the previous item", "insert": "{3,5}" },
-        { "token": "*?", "meaning": "Zero or more (lazy)" },
-        { "token": "+?", "meaning": "One or more (lazy)" }
+        {
+          "token": "*",
+          "meaning": "Zero or more repetitions of the preceding item (greedy)"
+        },
+        {
+          "token": "+",
+          "meaning": "One or more repetitions of the preceding item (greedy)"
+        },
+        {
+          "token": "?",
+          "meaning": "Zero or one of the preceding item (greedy)"
+        },
+        {
+          "token": "{n}",
+          "meaning": "Exactly n repetitions of the preceding item",
+          "insert": "{3}"
+        },
+        {
+          "token": "{n,}",
+          "meaning": "At least n repetitions of the preceding item",
+          "insert": "{3,}"
+        },
+        {
+          "token": "{n,m}",
+          "meaning": "Between n and m repetitions of the preceding item",
+          "insert": "{2,4}"
+        },
+        {
+          "token": "*?",
+          "meaning": "Zero or more repetitions (lazy)"
+        },
+        {
+          "token": "+?",
+          "meaning": "One or more repetitions (lazy)"
+        },
+        {
+          "token": "??",
+          "meaning": "Zero or one repetition (lazy)"
+        },
+        {
+          "token": "{n,m}?",
+          "meaning": "Between n and m repetitions (lazy)",
+          "insert": "{2,4}?"
+        },
+        {
+          "token": "++",
+          "meaning": "One or more repetitions (possessive); does not backtrack"
+        }
       ]
     },
     {
       "category": "Anchors",
       "tokens": [
-        { "token": "^", "meaning": "Start of input (or line, with (?m))" },
-        { "token": "$", "meaning": "End of input (or line, with (?m))" },
-        { "token": "\\b", "meaning": "Word boundary" },
-        { "token": "\\B", "meaning": "Not a word boundary" }
+        {
+          "token": "^",
+          "meaning": "Start of input (each line with (?m))"
+        },
+        {
+          "token": "$",
+          "meaning": "End of input, or before a final line break (each line with (?m))"
+        },
+        {
+          "token": "\\b",
+          "meaning": "Word boundary"
+        },
+        {
+          "token": "\\B",
+          "meaning": "Not a word boundary"
+        },
+        {
+          "token": "\\A",
+          "meaning": "Absolute start of input"
+        },
+        {
+          "token": "\\z",
+          "meaning": "Absolute end of input"
+        },
+        {
+          "token": "\\Z",
+          "meaning": "End of input, ignoring a final line break"
+        }
       ]
     },
     {
-      "category": "Groups & Alternation",
+      "category": "Escapes",
       "tokens": [
-        { "token": "(...)", "meaning": "Capturing group", "insert": "(abc)" },
-        { "token": "(?:...)", "meaning": "Non-capturing group", "insert": "(?:abc)" },
-        { "token": "\\1", "meaning": "Backreference to group 1" },
-        { "token": "|", "meaning": "Alternation (or)" }
+        {
+          "token": "\\.",
+          "meaning": "A literal period"
+        },
+        {
+          "token": "\\\\",
+          "meaning": "A literal backslash"
+        },
+        {
+          "token": "\\n",
+          "meaning": "A line-feed character"
+        },
+        {
+          "token": "\\r",
+          "meaning": "A carriage-return character"
+        },
+        {
+          "token": "\\t",
+          "meaning": "A tab character"
+        },
+        {
+          "token": "\\Q...\\E",
+          "meaning": "Treat all characters between \\Q and \\E literally",
+          "insert": "\\Q.\\E"
+        }
       ]
     },
     {
-      "category": "Lookarounds",
+      "category": "Groups and lookaround",
       "tokens": [
-        { "token": "(?=...)", "meaning": "Positive lookahead", "insert": "(?=abc)" },
-        { "token": "(?!...)", "meaning": "Negative lookahead", "insert": "(?!abc)" },
-        { "token": "(?<=...)", "meaning": "Positive lookbehind", "insert": "(?<=abc)" },
-        { "token": "(?<!...)", "meaning": "Negative lookbehind", "insert": "(?<!abc)" }
+        {
+          "token": "(...)",
+          "meaning": "Capturing group; stores matched text for reuse",
+          "insert": "(abc)"
+        },
+        {
+          "token": "(?:...)",
+          "meaning": "Non-capturing group; groups without saving the match",
+          "insert": "(?:abc)"
+        },
+        {
+          "token": "(?<name>abc)",
+          "meaning": "Named capturing group; captures abc under the name 'name'"
+        },
+        {
+          "token": "\\1",
+          "meaning": "Backreference to the text captured by group 1"
+        },
+        {
+          "token": "|",
+          "meaning": "Alternation: match the expression on either side"
+        },
+        {
+          "token": "(?=...)",
+          "meaning": "Positive lookahead: the following text must match, without consuming it",
+          "insert": "(?=abc)"
+        },
+        {
+          "token": "(?!...)",
+          "meaning": "Negative lookahead: the following text must not match",
+          "insert": "(?!abc)"
+        },
+        {
+          "token": "(?<=...)",
+          "meaning": "Positive lookbehind: the preceding text must match",
+          "insert": "(?<=abc)"
+        },
+        {
+          "token": "(?<!...)",
+          "meaning": "Negative lookbehind: the preceding text must not match",
+          "insert": "(?<!abc)"
+        }
+      ]
+    },
+    {
+      "category": "Flags",
+      "tokens": [
+        {
+          "token": "(?i)",
+          "meaning": "Enable case-insensitive matching"
+        },
+        {
+          "token": "(?m)",
+          "meaning": "Enable multiline mode: ^ and $ match at line boundaries"
+        },
+        {
+          "token": "(?s)",
+          "meaning": "Enable dotall mode: . can match line breaks"
+        },
+        {
+          "token": "(?x)",
+          "meaning": "Enable comments mode: ignore unescaped pattern whitespace and allow # comments"
+        }
       ]
     }
   ]
