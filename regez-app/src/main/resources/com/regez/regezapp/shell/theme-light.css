@@ -135,7 +135,7 @@
     -fx-alignment: center-left;
 }
 
-.pattern-frame:focused-within {
+.pattern-frame:focus-within {
     -fx-border-color: -rz-accent;
 }
 
