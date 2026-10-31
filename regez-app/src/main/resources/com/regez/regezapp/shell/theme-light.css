@@ -233,9 +233,9 @@
     -fx-font-weight: bold;
 }
 
-.error-position {
-    -fx-text-fill: -rz-text-muted;
-    -fx-font-size: 12px;
+.error-caret {
+    -fx-text-fill: -rz-error;
+    -fx-font-size: 16px;
 }
 
 .content-placeholder {

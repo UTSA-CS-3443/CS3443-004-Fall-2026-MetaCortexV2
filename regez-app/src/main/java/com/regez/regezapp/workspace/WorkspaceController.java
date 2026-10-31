@@ -23,10 +23,14 @@ import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.css.PseudoClass;
 import javafx.fxml.FXML;
+import javafx.geometry.Bounds;
+import javafx.geometry.Insets;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.layout.HBox;
+import javafx.scene.text.Font;
+import javafx.scene.text.Text;
 import javafx.util.Duration;
 
 /**
@@ -202,24 +206,50 @@ public class WorkspaceController implements WorkspaceContract {
 
     /**
      * Display the error box with description and optional caret position.
+     * When index is non-negative, a ^ marker appears below the pattern
+     * frame aligned to the error character in the pattern text.
      *
      * @param description error message text
      * @param index       error position in the pattern, or -1 if none
      */
     private void showError(String description, int index) {
         patternFrame.pseudoClassStateChanged(ERROR_CLASS, true);
+        errorLabel.setText(description);
 
         if (index >= 0) {
-            errorLabel.setText(description + " (position " + index + ")");
-            caretLabel.setText("Position " + index + " in pattern");
-            caretLabel.setVisible(true);
-            caretLabel.setManaged(true);
-        } else {
-            errorLabel.setText(description);
+            positionCaret(index);
         }
 
         errorBox.setVisible(true);
         errorBox.setManaged(true);
+    }
+
+    /**
+     * Position the caret label so the ^ character sits directly
+     * below the error character in the pattern input field.
+     *
+     * @param index the character index in the pattern
+     */
+    private void positionCaret(int index) {
+        String prefix = patternInput
+                .getText()
+                .substring(0, Math.min(index, patternInput.getText().length()));
+        Font font = patternInput.getFont();
+        Text measure = new Text(prefix);
+        measure.setFont(font);
+        double textOffset = measure.getLayoutBounds().getWidth();
+
+        Bounds inputInSection = patternInput.localToScene(patternInput.getBoundsInLocal());
+        Bounds sectionInScene =
+                caretLabel.getParent().localToScene(caretLabel.getParent().getBoundsInLocal());
+        double leftPad = (inputInSection.getMinX() - sectionInScene.getMinX())
+                + patternInput.getPadding().getLeft()
+                + textOffset;
+
+        caretLabel.setText("^");
+        caretLabel.setPadding(new Insets(0, 0, 0, leftPad));
+        caretLabel.setVisible(true);
+        caretLabel.setManaged(true);
     }
 
     /**

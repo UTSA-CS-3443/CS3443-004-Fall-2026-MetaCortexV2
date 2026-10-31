@@ -51,6 +51,9 @@
         </HBox>
       </HBox>
 
+      <!-- Error caret — positioned between pattern frame and error box -->
+      <Label fx:id="caretLabel" styleClass="error-caret, mono" managed="false" visible="false"/>
+
       <!-- Match summary -->
       <Label fx:id="summaryLabel" styleClass="match-summary" managed="false" visible="false"/>
 
@@ -58,9 +61,7 @@
       <HBox fx:id="errorBox" styleClass="error-box" managed="false" visible="false"
             alignment="CENTER_LEFT" spacing="8">
         <Label text="!" styleClass="error-badge"/>
-        <VBox spacing="2" alignment="CENTER_LEFT">
-          <Label fx:id="errorLabel" styleClass="error-description" wrapText="true"/>
-          <Label fx:id="caretLabel" styleClass="error-position" managed="false" visible="false"/></VBox>
+        <Label fx:id="errorLabel" styleClass="error-description" wrapText="true"/>
       </HBox>
     </VBox>
 
