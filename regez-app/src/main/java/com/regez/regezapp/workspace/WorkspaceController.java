@@ -11,7 +11,6 @@ package com.regez.regezapp.workspace;
 import com.regez.core.matching.MatchService;
 import com.regez.core.matching.MatchServiceResult;
 import com.regez.core.storage.Settings;
-import com.regez.core.storage.StubSettings;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -71,7 +70,6 @@ public class WorkspaceController implements WorkspaceContract {
     private Label caretLabel;
 
     private final MatchService matchService = new MatchService();
-    private final Settings settings = new StubSettings();
     private final PauseTransition debounce = new PauseTransition(DEBOUNCE_DELAY);
     private final ExecutorService executor = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "regez-match");
@@ -80,13 +78,25 @@ public class WorkspaceController implements WorkspaceContract {
     });
 
     private final Map<ToggleButton, Integer> flagButtons = new LinkedHashMap<>();
+    private Settings settings;
     private AtomicBoolean cancelFlag = new AtomicBoolean();
     private String textContent = "";
     private int lastCursorPosition = -1;
 
     /**
-     * Wire FXML bindings, restore persisted flag state,
-     * and configure the debounce listener chain.
+     * Provide the Settings implementation used to persist flags.
+     * Must be called before the controller is displayed.
+     *
+     * @param settings the settings store to use
+     */
+    public void setSettings(Settings settings) {
+        this.settings = settings;
+        restoreFlags();
+    }
+
+    /**
+     * Wire FXML bindings and configure the debounce listener chain.
+     * Flag restore is deferred until setSettings is called.
      */
     @FXML
     private void initialize() {
@@ -94,8 +104,6 @@ public class WorkspaceController implements WorkspaceContract {
         flagButtons.put(flagM, Pattern.MULTILINE);
         flagButtons.put(flagS, Pattern.DOTALL);
         flagButtons.put(flagX, Pattern.COMMENTS);
-
-        restoreFlags();
 
         debounce.setOnFinished(e -> runMatch());
         patternInput.textProperty().addListener((obs, old, val) -> scheduleMatch());
@@ -231,6 +239,9 @@ public class WorkspaceController implements WorkspaceContract {
 
     /** Restore flag toggle state from persisted settings. */
     private void restoreFlags() {
+        if (settings == null) {
+            return;
+        }
         int saved = settings.getLastFlags();
         for (Map.Entry<ToggleButton, Integer> entry : flagButtons.entrySet()) {
             entry.getKey().setSelected((saved & entry.getValue()) != 0);
@@ -239,6 +250,9 @@ public class WorkspaceController implements WorkspaceContract {
 
     /** Persist the current flag toggle state to settings. */
     private void saveFlags() {
+        if (settings == null) {
+            return;
+        }
         settings.setLastFlags(currentFlagBitmask());
     }
 
