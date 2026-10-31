@@ -151,11 +151,26 @@ public class WorkspaceController implements WorkspaceContract {
             } catch (Exception e) {
                 Platform.runLater(() -> {
                     if (!currentCancel.get()) {
+                        clearState();
                         showError("Unexpected error: " + e.getMessage(), -1);
                     }
                 });
             }
         });
+    }
+
+    /**
+     * Hide summary, error, and caret displays and remove the
+     * error pseudo-class from the pattern frame.
+     */
+    private void clearState() {
+        summaryLabel.setVisible(false);
+        summaryLabel.setManaged(false);
+        errorBox.setVisible(false);
+        errorBox.setManaged(false);
+        caretLabel.setVisible(false);
+        caretLabel.setManaged(false);
+        patternFrame.pseudoClassStateChanged(ERROR_CLASS, false);
     }
 
     /**
@@ -166,13 +181,7 @@ public class WorkspaceController implements WorkspaceContract {
      * @param result the result from MatchService
      */
     private void displayResult(String regex, MatchServiceResult result) {
-        summaryLabel.setVisible(false);
-        summaryLabel.setManaged(false);
-        errorBox.setVisible(false);
-        errorBox.setManaged(false);
-        caretLabel.setVisible(false);
-        caretLabel.setManaged(false);
-        patternFrame.pseudoClassStateChanged(ERROR_CLASS, false);
+        clearState();
 
         if (regex == null || regex.isEmpty()) {
             return;
