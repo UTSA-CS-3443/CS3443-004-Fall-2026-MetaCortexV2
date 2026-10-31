@@ -83,8 +83,8 @@ public class WorkspaceController implements WorkspaceContract {
 
     private final Map<ToggleButton, Integer> flagButtons = new LinkedHashMap<>();
     private Settings settings;
-    private AtomicBoolean cancelFlag = new AtomicBoolean();
-    private String textContent = "";
+    private volatile AtomicBoolean cancelFlag = new AtomicBoolean();
+    private volatile String textContent = "";
     private int lastCursorPosition = -1;
 
     /**
@@ -149,10 +149,11 @@ public class WorkspaceController implements WorkspaceContract {
                     }
                 });
             } catch (Exception e) {
+                e.printStackTrace();
                 Platform.runLater(() -> {
                     if (!currentCancel.get()) {
                         clearState();
-                        showError("Unexpected error: " + e.getMessage(), -1);
+                        showError("Unexpected error: " + e, -1);
                     }
                 });
             }
@@ -281,9 +282,13 @@ public class WorkspaceController implements WorkspaceContract {
         if (settings == null) {
             return;
         }
-        int saved = settings.getLastFlags();
-        for (Map.Entry<ToggleButton, Integer> entry : flagButtons.entrySet()) {
-            entry.getKey().setSelected((saved & entry.getValue()) != 0);
+        try {
+            int saved = settings.getLastFlags();
+            for (Map.Entry<ToggleButton, Integer> entry : flagButtons.entrySet()) {
+                entry.getKey().setSelected((saved & entry.getValue()) != 0);
+            }
+        } catch (RuntimeException e) {
+            System.err.println("Could not restore flags: " + e.getMessage());
         }
     }
 
@@ -292,7 +297,11 @@ public class WorkspaceController implements WorkspaceContract {
         if (settings == null) {
             return;
         }
-        settings.setLastFlags(currentFlagBitmask());
+        try {
+            settings.setLastFlags(currentFlagBitmask());
+        } catch (RuntimeException e) {
+            System.err.println("Could not save flags: " + e.getMessage());
+        }
     }
 
     /**
@@ -333,6 +342,7 @@ public class WorkspaceController implements WorkspaceContract {
         }
         int pos = lastCursorPosition >= 0 ? lastCursorPosition : patternInput.getLength();
         patternInput.insertText(pos, token);
+        lastCursorPosition = pos + token.length();
     }
 
     /**
