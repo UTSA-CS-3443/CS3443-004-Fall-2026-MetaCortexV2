@@ -6,7 +6,8 @@
 
 package com.regez.regezapp.shell;
 
-import com.regez.core.storage.StubSettings;
+import com.regez.core.storage.JsonSettings;
+import com.regez.core.storage.StorageLocation;
 import com.regez.regezapp.workspace.WorkspaceContract;
 import com.regez.regezapp.workspace.WorkspaceController;
 import java.io.IOException;
@@ -56,7 +57,8 @@ public class ShellController {
             throw new UncheckedIOException("Could not load workspace.fxml", e);
         }
         WorkspaceController controller = workspaceLoader.getController();
-        controller.setSettings(new StubSettings());
+        controller.setSettings(
+                new JsonSettings(StorageLocation.defaultDirectory().resolve(StorageLocation.SETTINGS_FILE)));
         workspaceContract = controller;
 
         tutorial = load("/com/regez/regezapp/tutorial/tutorial.fxml");
