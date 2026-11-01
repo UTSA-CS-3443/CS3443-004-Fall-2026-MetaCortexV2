@@ -129,7 +129,7 @@ public class FolderScanner {
                 content = rereadResult.getContent();
             }
 
-            MatchServiceResult matchResult = matchService.findMatches(regex, content, flags);
+            MatchServiceResult matchResult = matchService.findMatches(regex, content, flags, cancelled);
 
             results.add(new FileMatchResult(entry.getRelativePath(), matchResult));
 
