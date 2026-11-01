@@ -9,7 +9,10 @@ import com.regez.core.io.FileReader;
 import com.regez.core.matching.MatchService;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.nio.file.attribute.FileTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -425,6 +428,94 @@ class FolderScannerTest {
                 .map(e -> e.getRelativePath().getFileName().toString())
                 .toList();
         assertEquals(List.of("apple.txt", "mango.txt", "zebra.txt"), names);
+    }
+
+    @Test
+    void scanSkipsJunctionReportedAsOther() throws IOException {
+        Path junctionTarget = tempDir.resolve("junction_target");
+        Files.createDirectory(junctionTarget);
+        Files.writeString(junctionTarget.resolve("inside.txt"), "looped");
+        Files.writeString(tempDir.resolve("normal.txt"), "hello");
+
+        FileAttributeReader fakeReader = path -> {
+            BasicFileAttributes real = Files.readAttributes(path, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
+            if (path.getFileName().toString().equals("junction_target")) {
+                return junctionAttributes(real);
+            }
+            return real;
+        };
+
+        FolderScanner junctionScanner = new FolderScanner(
+                fileReader, matchService, FolderScanner.DEFAULT_FILE_CAP, DEFAULT_CACHE_BYTES, fakeReader);
+
+        ScanResult result = junctionScanner.scan(tempDir, null);
+
+        ScannedFile junction = result.getEntries().stream()
+                .filter(e -> e.getRelativePath().toString().contains("junction_target"))
+                .findFirst()
+                .orElseThrow();
+        assertEquals(SkipReason.SYMLINK, junction.getSkipReason());
+        assertTrue(junction.isSkipped());
+
+        boolean walkedInside = result.getEntries().stream()
+                .anyMatch(e -> e.getRelativePath().toString().contains("inside.txt"));
+        assertFalse(walkedInside);
+    }
+
+    /**
+     * Returns attributes mimicking a Windows NTFS junction:
+     * isSymbolicLink=false, isOther=true, isDirectory=true.
+     *
+     * @param real the real attributes to delegate size/time to
+     * @return fake junction attributes
+     */
+    private static BasicFileAttributes junctionAttributes(BasicFileAttributes real) {
+        return new BasicFileAttributes() {
+            @Override
+            public FileTime lastModifiedTime() {
+                return real.lastModifiedTime();
+            }
+
+            @Override
+            public FileTime lastAccessTime() {
+                return real.lastAccessTime();
+            }
+
+            @Override
+            public FileTime creationTime() {
+                return real.creationTime();
+            }
+
+            @Override
+            public boolean isRegularFile() {
+                return false;
+            }
+
+            @Override
+            public boolean isDirectory() {
+                return true;
+            }
+
+            @Override
+            public boolean isSymbolicLink() {
+                return false;
+            }
+
+            @Override
+            public boolean isOther() {
+                return true;
+            }
+
+            @Override
+            public long size() {
+                return real.size();
+            }
+
+            @Override
+            public Object fileKey() {
+                return real.fileKey();
+            }
+        };
     }
 
     private static final long DEFAULT_CACHE_BYTES = FolderScanner.DEFAULT_CACHE_CAP_BYTES;

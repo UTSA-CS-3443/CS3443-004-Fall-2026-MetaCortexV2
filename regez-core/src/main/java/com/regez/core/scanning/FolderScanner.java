@@ -10,6 +10,7 @@ import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -30,10 +31,14 @@ public class FolderScanner {
     private static final Set<String> EXCLUDED_FOLDERS = Set.of(".git", "node_modules", "target", "build");
     private static final int BYTES_PER_CHAR = 2;
 
+    private static final FileAttributeReader DEFAULT_ATTRIBUTE_READER =
+            path -> Files.readAttributes(path, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
+
     private final FileReader fileReader;
     private final MatchService matchService;
     private final int fileCap;
     private final long cacheCapBytes;
+    private final FileAttributeReader attributeReader;
     private final AtomicBoolean cancelled = new AtomicBoolean(false);
 
     private Path rootFolder;
@@ -63,6 +68,15 @@ public class FolderScanner {
      *         matchService is null, or caps are not positive
      */
     FolderScanner(FileReader fileReader, MatchService matchService, int fileCap, long cacheCapBytes) {
+        this(fileReader, matchService, fileCap, cacheCapBytes, DEFAULT_ATTRIBUTE_READER);
+    }
+
+    FolderScanner(
+            FileReader fileReader,
+            MatchService matchService,
+            int fileCap,
+            long cacheCapBytes,
+            FileAttributeReader attributeReader) {
         if (fileReader == null) {
             throw new IllegalArgumentException("FileReader must not be null");
         }
@@ -79,6 +93,7 @@ public class FolderScanner {
         this.matchService = matchService;
         this.fileCap = fileCap;
         this.cacheCapBytes = cacheCapBytes;
+        this.attributeReader = attributeReader;
     }
 
     public ScanResult scan(Path folder, ScanProgressListener listener) {
@@ -199,18 +214,25 @@ public class FolderScanner {
             Path relativePath = root.relativize(child);
             String fileName = child.getFileName().toString();
 
-            if (Files.isSymbolicLink(child)) {
+            BasicFileAttributes attrs;
+            try {
+                attrs = attributeReader.readAttributes(child);
+            } catch (IOException e) {
+                scannedFiles.add(ScannedFile.skipped(relativePath, false, SkipReason.READ_ERROR));
+                continue;
+            }
+
+            if (attrs.isSymbolicLink() || attrs.isOther()) {
                 scannedFiles.add(ScannedFile.skipped(relativePath, false, SkipReason.SYMLINK));
                 continue;
             }
 
             if (isHidden(child, fileName)) {
-                boolean isDir = Files.isDirectory(child, LinkOption.NOFOLLOW_LINKS);
-                scannedFiles.add(ScannedFile.skipped(relativePath, isDir, SkipReason.HIDDEN));
+                scannedFiles.add(ScannedFile.skipped(relativePath, attrs.isDirectory(), SkipReason.HIDDEN));
                 continue;
             }
 
-            if (Files.isDirectory(child, LinkOption.NOFOLLOW_LINKS)) {
+            if (attrs.isDirectory()) {
                 if (EXCLUDED_FOLDERS.contains(fileName)) {
                     scannedFiles.add(ScannedFile.skipped(relativePath, true, SkipReason.EXCLUDED_FOLDER));
                     continue;
