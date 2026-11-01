@@ -14,6 +14,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
 
 /**
  * Purpose: Scans a folder tree recursively, caches file
@@ -101,6 +103,21 @@ public class FolderScanner {
         }
         cancelled.set(false);
 
+        if (regex == null || regex.isEmpty()) {
+            return new FolderMatchResult(List.of());
+        }
+
+        Pattern pattern;
+        try {
+            pattern = matchService.compilePattern(regex, flags);
+        } catch (PatternSyntaxException e) {
+            return new FolderMatchResult(List.of(
+                    new FileMatchResult(Path.of(""), MatchServiceResult.error(e.getDescription(), e.getIndex()))));
+        } catch (IllegalArgumentException e) {
+            return new FolderMatchResult(
+                    List.of(new FileMatchResult(Path.of(""), MatchServiceResult.error(e.getMessage(), -1))));
+        }
+
         List<ScannedFile> readableFiles = new ArrayList<>();
         for (ScannedFile entry : scannedFiles) {
             if (!entry.isDirectory() && !entry.isSkipped()) {
@@ -129,7 +146,7 @@ public class FolderScanner {
                 content = rereadResult.getContent();
             }
 
-            MatchServiceResult matchResult = matchService.findMatches(regex, content, flags, cancelled);
+            MatchServiceResult matchResult = matchService.findMatches(pattern, content, cancelled);
 
             results.add(new FileMatchResult(entry.getRelativePath(), matchResult));
 

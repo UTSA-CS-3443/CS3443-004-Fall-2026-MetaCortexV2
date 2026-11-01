@@ -337,7 +337,8 @@ class MatchServiceTest {
         CountDownLatch started = new CountDownLatch(1);
         Thread worker = new Thread(() -> {
             started.countDown();
-            result[0] = service.findMatches(CATASTROPHIC_REGEX, CATASTROPHIC_TEXT, 0, cancelFlag);
+            result[0] =
+                    service.findMatches(service.compilePattern(CATASTROPHIC_REGEX, 0), CATASTROPHIC_TEXT, cancelFlag);
             finishedNanos[0] = System.nanoTime();
         });
         worker.start();
@@ -360,7 +361,8 @@ class MatchServiceTest {
 
     @Test
     void cancelFlagAlreadySetReturnsEmptyResult() {
-        MatchServiceResult result = service.findMatches("\\d+", "abc 123", 0, new AtomicBoolean(true));
+        MatchServiceResult result =
+                service.findMatches(service.compilePattern("\\d+", 0), "abc 123", new AtomicBoolean(true));
 
         assertTrue(result.isCancelled());
         assertFalse(result.hasWarning());
@@ -372,16 +374,18 @@ class MatchServiceTest {
     void staleCancelFlagCancelsEveryLaterCall() {
         AtomicBoolean cancelFlag = new AtomicBoolean(true);
 
-        assertTrue(service.findMatches("\\d+", "abc 123", 0, cancelFlag).isCancelled());
-        assertTrue(service.findMatches("\\d+", "abc 123", 0, cancelFlag).isCancelled());
+        Pattern digits = service.compilePattern("\\d+", 0);
+        assertTrue(service.findMatches(digits, "abc 123", cancelFlag).isCancelled());
+        assertTrue(service.findMatches(digits, "abc 123", cancelFlag).isCancelled());
 
         cancelFlag.set(false);
-        assertEquals(1, service.findMatches("\\d+", "abc 123", 0, cancelFlag).getTotalCount());
+        assertEquals(1, service.findMatches(digits, "abc 123", cancelFlag).getTotalCount());
     }
 
     @Test
     void nullCancelFlagIsRejected() {
-        assertThrows(IllegalArgumentException.class, () -> service.findMatches("a", "a", 0, null));
+        assertThrows(
+                IllegalArgumentException.class, () -> service.findMatches(service.compilePattern("a", 0), "a", null));
     }
 
     @Test
