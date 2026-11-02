@@ -102,14 +102,19 @@ public class FolderScanner {
         }
         cancelled.set(false);
         rootFolder = folder;
-        scannedFiles = new ArrayList<>();
-        cacheSizeBytes = 0;
 
+        List<ScannedFile> pending = new ArrayList<>();
+        long[] pendingCacheSize = {0};
         int[] fileCount = {0};
 
-        walkFolder(folder, folder, fileCount, listener);
+        walkFolder(folder, folder, pending, pendingCacheSize, fileCount, listener);
 
-        return new ScanResult(scannedFiles, fileCount[0] >= fileCap);
+        if (!cancelled.get()) {
+            scannedFiles = pending;
+            cacheSizeBytes = pendingCacheSize[0];
+        }
+
+        return new ScanResult(cancelled.get() ? List.of() : scannedFiles, fileCount[0] >= fileCap);
     }
 
     public FolderMatchResult match(String regex, int flags, ScanProgressListener listener) {
@@ -181,10 +186,18 @@ public class FolderScanner {
      *
      * @param current the current directory being walked
      * @param root the root folder for relative path computation
+     * @param pending accumulator for scanned entries
+     * @param pendingCacheSize mutable cache size counter
      * @param fileCount mutable counter for files read
      * @param listener the progress callback
      */
-    private void walkFolder(Path current, Path root, int[] fileCount, ScanProgressListener listener) {
+    private void walkFolder(
+            Path current,
+            Path root,
+            List<ScannedFile> pending,
+            long[] pendingCacheSize,
+            int[] fileCount,
+            ScanProgressListener listener) {
         if (cancelled.get()) {
             return;
         }
@@ -197,7 +210,7 @@ public class FolderScanner {
             }
         } catch (IOException e) {
             Path relativePath = root.relativize(current);
-            scannedFiles.add(ScannedFile.skipped(relativePath, true, SkipReason.READ_ERROR));
+            pending.add(ScannedFile.skipped(relativePath, true, SkipReason.READ_ERROR));
             return;
         }
 
@@ -216,27 +229,27 @@ public class FolderScanner {
             try {
                 attrs = attributeReader.readAttributes(child);
             } catch (IOException e) {
-                scannedFiles.add(ScannedFile.skipped(relativePath, false, SkipReason.READ_ERROR));
+                pending.add(ScannedFile.skipped(relativePath, false, SkipReason.READ_ERROR));
                 continue;
             }
 
             if (attrs.isSymbolicLink() || attrs.isOther()) {
-                scannedFiles.add(ScannedFile.skipped(relativePath, false, SkipReason.SYMLINK));
+                pending.add(ScannedFile.skipped(relativePath, false, SkipReason.SYMLINK));
                 continue;
             }
 
             if (isHidden(child, fileName)) {
-                scannedFiles.add(ScannedFile.skipped(relativePath, attrs.isDirectory(), SkipReason.HIDDEN));
+                pending.add(ScannedFile.skipped(relativePath, attrs.isDirectory(), SkipReason.HIDDEN));
                 continue;
             }
 
             if (attrs.isDirectory()) {
                 if (EXCLUDED_FOLDERS.contains(fileName)) {
-                    scannedFiles.add(ScannedFile.skipped(relativePath, true, SkipReason.EXCLUDED_FOLDER));
+                    pending.add(ScannedFile.skipped(relativePath, true, SkipReason.EXCLUDED_FOLDER));
                     continue;
                 }
-                scannedFiles.add(ScannedFile.directory(relativePath));
-                walkFolder(child, root, fileCount, listener);
+                pending.add(ScannedFile.directory(relativePath));
+                walkFolder(child, root, pending, pendingCacheSize, fileCount, listener);
                 continue;
             }
 
@@ -248,7 +261,7 @@ public class FolderScanner {
 
             if (readResult.isError()) {
                 SkipReason reason = toSkipReason(readResult.getErrorKind());
-                scannedFiles.add(ScannedFile.skipped(relativePath, false, reason));
+                pending.add(ScannedFile.skipped(relativePath, false, reason));
                 continue;
             }
 
@@ -256,14 +269,14 @@ public class FolderScanner {
             long contentBytes = (long) content.length() * BYTES_PER_CHAR;
             String cached;
 
-            if (cacheSizeBytes + contentBytes <= cacheCapBytes) {
+            if (pendingCacheSize[0] + contentBytes <= cacheCapBytes) {
                 cached = content;
-                cacheSizeBytes += contentBytes;
+                pendingCacheSize[0] += contentBytes;
             } else {
                 cached = null;
             }
 
-            scannedFiles.add(ScannedFile.file(relativePath, cached));
+            pending.add(ScannedFile.file(relativePath, cached));
             fileCount[0]++;
 
             // TODO WS-6: total is unknown during scan; switch to indeterminate progress
