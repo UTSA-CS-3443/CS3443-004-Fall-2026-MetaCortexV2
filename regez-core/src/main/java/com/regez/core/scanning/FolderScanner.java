@@ -109,7 +109,7 @@ public class FolderScanner {
 
         walkFolder(folder, folder, fileCount, listener);
 
-        return new ScanResult(scannedFiles);
+        return new ScanResult(scannedFiles, fileCount[0] >= fileCap);
     }
 
     public FolderMatchResult match(String regex, int flags, ScanProgressListener listener) {
@@ -243,8 +243,7 @@ public class FolderScanner {
             }
 
             if (fileCount[0] >= fileCap) {
-                scannedFiles.add(ScannedFile.skipped(relativePath, false, SkipReason.FILE_CAP_REACHED));
-                continue;
+                return;
             }
 
             FileReadResult readResult = fileReader.readFile(child);

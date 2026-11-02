@@ -20,9 +20,11 @@ public class ScanResult {
      * the entries list.
      *
      * @param entries every file and directory encountered
+     * @param fileCapReached true if the scan stopped early
+     *        because the file cap was hit
      * @throws IllegalArgumentException if entries is null
      */
-    public ScanResult(List<ScannedFile> entries) {
+    public ScanResult(List<ScannedFile> entries, boolean fileCapReached) {
         if (entries == null) {
             throw new IllegalArgumentException("Entries must not be null");
         }
@@ -30,7 +32,6 @@ public class ScanResult {
 
         int scanned = 0;
         int skipped = 0;
-        boolean capHit = false;
 
         for (ScannedFile entry : this.entries) {
             if (entry.isDirectory()) {
@@ -38,9 +39,6 @@ public class ScanResult {
             }
             if (entry.isSkipped()) {
                 skipped++;
-                if (entry.getSkipReason() == SkipReason.FILE_CAP_REACHED) {
-                    capHit = true;
-                }
             } else {
                 scanned++;
             }
@@ -48,7 +46,7 @@ public class ScanResult {
 
         this.filesScanned = scanned;
         this.filesSkipped = skipped;
-        this.fileCapReached = capHit;
+        this.fileCapReached = fileCapReached;
     }
 
     /**

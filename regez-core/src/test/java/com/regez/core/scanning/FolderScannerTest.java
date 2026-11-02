@@ -209,11 +209,6 @@ class FolderScannerTest {
 
         assertEquals(3, result.getFilesScanned());
         assertTrue(result.isFileCapReached());
-
-        long capSkipped = result.getEntries().stream()
-                .filter(e -> e.getSkipReason() == SkipReason.FILE_CAP_REACHED)
-                .count();
-        assertEquals(2, capSkipped);
     }
 
     @Test

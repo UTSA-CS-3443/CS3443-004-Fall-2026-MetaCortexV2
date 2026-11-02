@@ -10,7 +10,6 @@ public enum SkipReason {
     SYMLINK("symlink"),
     OVER_SIZE_LIMIT("over 2 MB"),
     BINARY("binary"),
-    FILE_CAP_REACHED("file cap reached"),
     READ_ERROR("read error");
 
     private final String displayText;
