@@ -153,9 +153,7 @@ public class FolderScanner {
             if (content == null) {
                 FileReadResult rereadResult = rereadFromDisk(entry);
                 if (rereadResult.isError()) {
-                    results.add(new FileMatchResult(
-                            entry.getRelativePath(),
-                            MatchServiceResult.error("Re-read failed: " + rereadResult.getErrorMessage(), -1)));
+                    results.add(new FileMatchResult(entry.getRelativePath(), rereadResult.getErrorMessage()));
                     continue;
                 }
                 content = rereadResult.getContent();

@@ -291,7 +291,7 @@ class FolderScannerTest {
 
         FolderMatchResult result = capped.match("hello", 0, null);
 
-        assertTrue(result.getFileResults().get(0).getMatchResult().isError());
+        assertTrue(result.getFileResults().get(0).isReadError());
     }
 
     @Test

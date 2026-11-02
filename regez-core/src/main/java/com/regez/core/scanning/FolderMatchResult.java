@@ -30,6 +30,9 @@ public class FolderMatchResult {
         long total = 0;
 
         for (FileMatchResult result : this.fileResults) {
+            if (result.isReadError()) {
+                continue;
+            }
             if (!result.getMatchResult().isError() && result.getMatchResult().getTotalCount() > 0) {
                 matched++;
                 total += result.getMatchResult().getTotalCount();

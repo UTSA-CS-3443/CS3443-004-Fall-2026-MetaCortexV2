@@ -11,6 +11,7 @@ public class FileMatchResult {
 
     private final Path relativePath;
     private final MatchServiceResult matchResult;
+    private final String readError;
 
     /**
      * Constructs a FileMatchResult.
@@ -20,14 +21,27 @@ public class FileMatchResult {
      * @throws IllegalArgumentException if either argument is null
      */
     public FileMatchResult(Path relativePath, MatchServiceResult matchResult) {
+        this(relativePath, matchResult, null);
+    }
+
+    /**
+     * Constructs a FileMatchResult with a read error.
+     *
+     * @param relativePath path relative to the scanned root
+     * @param readError description of the read failure
+     * @throws IllegalArgumentException if relativePath is null
+     */
+    public FileMatchResult(Path relativePath, String readError) {
+        this(relativePath, null, readError);
+    }
+
+    private FileMatchResult(Path relativePath, MatchServiceResult matchResult, String readError) {
         if (relativePath == null) {
             throw new IllegalArgumentException("Relative path must not be null");
         }
-        if (matchResult == null) {
-            throw new IllegalArgumentException("Match result must not be null");
-        }
         this.relativePath = relativePath;
         this.matchResult = matchResult;
+        this.readError = readError;
     }
 
     /**
@@ -46,5 +60,24 @@ public class FileMatchResult {
      */
     public MatchServiceResult getMatchResult() {
         return matchResult;
+    }
+
+    /**
+     * Returns the read error message, or null if the file
+     * was read successfully.
+     *
+     * @return the read error message, or null
+     */
+    public String getReadError() {
+        return readError;
+    }
+
+    /**
+     * Returns whether this result represents a read failure.
+     *
+     * @return true if the file could not be read
+     */
+    public boolean isReadError() {
+        return readError != null;
     }
 }
