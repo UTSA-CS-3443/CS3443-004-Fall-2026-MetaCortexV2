@@ -81,6 +81,7 @@ public class ScanResult {
      *
      * @return true if the walk was stopped by the cap
      */
+    // TODO WS-6: wire this into the UI to show "10,000 file limit reached"
     public boolean isFileCapReached() {
         return fileCapReached;
     }
