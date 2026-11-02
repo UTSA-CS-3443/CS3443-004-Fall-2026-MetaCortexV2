@@ -268,6 +268,7 @@ public class FolderScanner {
             scannedFiles.add(ScannedFile.file(relativePath, cached));
             fileCount[0]++;
 
+            // TODO WS-6: total is unknown during scan; switch to indeterminate progress
             if (listener != null) {
                 listener.onProgress(fileCount[0], fileCap);
             }
