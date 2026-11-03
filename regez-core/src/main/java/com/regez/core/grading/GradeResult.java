@@ -11,12 +11,15 @@ import java.util.List;
  */
 public record GradeResult(List<GradeTestCaseResult> results, String patternError) {
 
-    /**
-     * Validates and defensively copies the results list.
-     */
     public GradeResult {
         if (results == null) {
             throw new IllegalArgumentException("Results must not be null");
+        }
+        if (patternError != null) {
+            boolean allNeutral = results.stream().allMatch(r -> r.outcome() == TestCaseOutcome.NEUTRAL);
+            if (!allNeutral) {
+                throw new IllegalArgumentException("All outcomes must be NEUTRAL when patternError is set");
+            }
         }
         results = List.copyOf(results);
     }
@@ -53,7 +56,7 @@ public record GradeResult(List<GradeTestCaseResult> results, String patternError
 
     /**
      * Returns the feedback message for the first failing test case,
-     * or null if all cases passed or the pattern is invalid.
+     * or null if no test case failed.
      *
      * @return the first failure message, or null
      */

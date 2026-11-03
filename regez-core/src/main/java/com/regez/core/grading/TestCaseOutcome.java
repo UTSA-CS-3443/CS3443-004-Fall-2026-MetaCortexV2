@@ -11,6 +11,6 @@ public enum TestCaseOutcome {
     /** The test string did not match expectations. */
     FAIL,
 
-    /** The pattern is invalid; no grading was possible. */
+    /** Grading was not possible — the pattern is invalid or a match timed out. */
     NEUTRAL
 }

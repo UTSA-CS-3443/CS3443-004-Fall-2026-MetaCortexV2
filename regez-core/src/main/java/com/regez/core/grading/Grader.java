@@ -73,7 +73,8 @@ public class Grader {
             MatchOutcome matched = runMatch(pattern, testCase.input(), mode);
 
             if (matched == MatchOutcome.TIMED_OUT) {
-                results.add(new GradeTestCaseResult(testCase, TestCaseOutcome.NEUTRAL, null));
+                results.add(new GradeTestCaseResult(
+                        testCase, TestCaseOutcome.NEUTRAL, "Pattern took too long on this input and was stopped"));
                 continue;
             }
 
