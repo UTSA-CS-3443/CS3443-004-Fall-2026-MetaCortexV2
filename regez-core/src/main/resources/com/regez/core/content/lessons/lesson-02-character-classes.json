@@ -1,3 +1,4 @@
+
 {
   "schema-version": 1,
   "id": "lesson-02",
@@ -58,7 +59,7 @@
         { "string": "Web-01", "failure-message": "Uppercase letters are not allowed." },
         { "string": "web 01", "failure-message": "Spaces are not in the allowed set." }
       ],
-      "hint": "A dash placed between two characters in a class becomes a range. Put it first or last to match it literally.",
+      "hint": "A dash placed between two characters in a class becomes a range. Put it first or last to match it literally. The + symbol means one or more repetitions of the preceding character class.",
       "solution": "[a-z0-9-]+",
       "solution-note": "[a-z0-9-]+ matches one or more lowercase letters, digits, or dashes."
     },
