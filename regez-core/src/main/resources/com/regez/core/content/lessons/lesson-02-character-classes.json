@@ -47,7 +47,7 @@
     {
       "id": "2.3",
       "title": "A hostname with dashes",
-      "prompt": "Write a pattern that matches a string made only of lowercase letters, digits, and dashes, like web-01. Watch where the dash goes in the class.",
+      "prompt": "Write a pattern that matches a string made only of lowercase letters, digits, and dashes, like web-01. Watch where the dash goes in the class. Hint: The + symbol means one or more repetitions of the preceding character class. For example, [0-9]+ matches one or more digits.",
       "match-mode": "full",
       "should-match": [
         { "string": "web-01", "failure-message": "This hostname uses lowercase letters, digits, and a dash." },
@@ -59,7 +59,7 @@
         { "string": "Web-01", "failure-message": "Uppercase letters are not allowed." },
         { "string": "web 01", "failure-message": "Spaces are not in the allowed set." }
       ],
-      "hint": "A dash placed between two characters in a class becomes a range. Put it first or last to match it literally. The + symbol means one or more repetitions of the preceding character class.",
+      "hint": "A dash placed between two characters in a class becomes a range. Put it first or last to match it literally.",
       "solution": "[a-z0-9-]+",
       "solution-note": "[a-z0-9-]+ matches one or more lowercase letters, digits, or dashes."
     },
