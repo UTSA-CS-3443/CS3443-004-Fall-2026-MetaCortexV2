@@ -12,11 +12,13 @@ public class FileReadResult {
     private final String content;
     private final int[] lineStarts;
     private final String errorMessage;
+    private final FileReadErrorKind errorKind;
 
-    private FileReadResult(String content, int[] lineStarts, String errorMessage) {
+    private FileReadResult(String content, int[] lineStarts, String errorMessage, FileReadErrorKind errorKind) {
         this.content = content;
         this.lineStarts = lineStarts;
         this.errorMessage = errorMessage;
+        this.errorKind = errorKind;
     }
 
     /**
@@ -38,7 +40,7 @@ public class FileReadResult {
         if (lineStarts[0] != 0) {
             throw new IllegalArgumentException("First line must start at offset 0");
         }
-        return new FileReadResult(content, Arrays.copyOf(lineStarts, lineStarts.length), null);
+        return new FileReadResult(content, Arrays.copyOf(lineStarts, lineStarts.length), null, null);
     }
 
     /**
@@ -52,7 +54,26 @@ public class FileReadResult {
         if (errorMessage == null || errorMessage.isBlank()) {
             throw new IllegalArgumentException("Error message must not be null or blank");
         }
-        return new FileReadResult(null, null, errorMessage);
+        return new FileReadResult(null, null, errorMessage, FileReadErrorKind.IO_ERROR);
+    }
+
+    /**
+     * Creates an error result with the given message and kind.
+     *
+     * @param errorMessage description of the failure
+     * @param kind the structured error category
+     * @return an error result
+     * @throws IllegalArgumentException if errorMessage is null or blank,
+     *         or kind is null
+     */
+    public static FileReadResult error(String errorMessage, FileReadErrorKind kind) {
+        if (errorMessage == null || errorMessage.isBlank()) {
+            throw new IllegalArgumentException("Error message must not be null or blank");
+        }
+        if (kind == null) {
+            throw new IllegalArgumentException("Error kind must not be null");
+        }
+        return new FileReadResult(null, null, errorMessage, kind);
     }
 
     /**
@@ -98,5 +119,15 @@ public class FileReadResult {
      */
     public String getErrorMessage() {
         return errorMessage;
+    }
+
+    /**
+     * Returns the structured error category, or null if this is
+     * a success result.
+     *
+     * @return the error kind
+     */
+    public FileReadErrorKind getErrorKind() {
+        return errorKind;
     }
 }

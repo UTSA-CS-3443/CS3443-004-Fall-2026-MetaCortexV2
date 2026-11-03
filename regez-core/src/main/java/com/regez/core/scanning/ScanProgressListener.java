@@ -1,6 +1,16 @@
 package com.regez.core.scanning;
 
+/**
+ * Purpose: Callback interface for reporting progress during
+ *          folder scanning and matching operations.
+ */
 public interface ScanProgressListener {
 
-    void onProgress(int filesScanned, int totalFiles);
+    /**
+     * Called when progress advances during a scan or match.
+     *
+     * @param filesProcessed number of files processed so far
+     * @param totalFiles total number of files to process
+     */
+    void onProgress(int filesProcessed, int totalFiles);
 }

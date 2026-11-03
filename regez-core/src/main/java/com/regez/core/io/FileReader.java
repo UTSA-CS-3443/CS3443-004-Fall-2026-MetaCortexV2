@@ -38,7 +38,7 @@ public class FileReader {
             throw new IllegalArgumentException("Path must not be null");
         }
         if (!Files.exists(path) || !Files.isRegularFile(path)) {
-            return FileReadResult.error("File not found: " + path);
+            return FileReadResult.error("File not found: " + path, FileReadErrorKind.NOT_FOUND);
         }
 
         long size;
@@ -48,7 +48,7 @@ public class FileReader {
             return FileReadResult.error("Cannot read file: " + path + " (" + e.getMessage() + ")");
         }
         if (size > MAX_FILE_SIZE) {
-            return FileReadResult.error("File exceeds the 2 MB size limit");
+            return FileReadResult.error("File exceeds the 2 MB size limit", FileReadErrorKind.OVER_SIZE_LIMIT);
         }
 
         byte[] raw;
@@ -59,11 +59,11 @@ public class FileReader {
         }
 
         if (raw.length > MAX_FILE_SIZE) {
-            return FileReadResult.error("File exceeds the 2 MB size limit");
+            return FileReadResult.error("File exceeds the 2 MB size limit", FileReadErrorKind.OVER_SIZE_LIMIT);
         }
 
         if (containsNul(raw)) {
-            return FileReadResult.error("File appears to be binary");
+            return FileReadResult.error("File appears to be binary", FileReadErrorKind.BINARY);
         }
 
         byte[] decoded = stripBom(raw);

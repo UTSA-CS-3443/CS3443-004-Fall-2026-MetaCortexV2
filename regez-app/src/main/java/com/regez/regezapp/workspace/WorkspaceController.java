@@ -142,7 +142,8 @@ public class WorkspaceController implements WorkspaceContract {
 
         executor.submit(() -> {
             try {
-                MatchServiceResult result = matchService.findMatches(regex, text, flags, currentCancel);
+                Pattern pattern = Pattern.compile(regex, flags);
+                MatchServiceResult result = matchService.findMatches(pattern, text, currentCancel);
                 Platform.runLater(() -> {
                     if (!currentCancel.get()) {
                         displayResult(regex, result);
