@@ -101,34 +101,7 @@ public class MatchService {
      *         error or warning
      */
     public MatchServiceResult findMatches(String regex, String text, int flags) {
-        return findMatches(regex, text, flags, new AtomicBoolean());
-    }
-
-    /**
-     * Same as {@link #findMatches(String, String, int)}, but the caller can
-     * set {@code cancelFlag} from any thread to stop the match in progress.
-     * A cancelled match returns a result whose
-     * {@link MatchServiceResult#isCancelled()} is true, with no matches.
-     * The flag is never reset here: once set, every call that shares it
-     * is cancelled, so callers should use a fresh flag for each match.
-     *
-     * @param regex the regular expression to search for
-     * @param text the text to search
-     * @param flags bitwise OR of {@link java.util.regex.Pattern} flag
-     *              constants, or {@code 0} for defaults
-     * @param cancelFlag set to true to cancel the match
-     * @return a MatchServiceResult containing matches, count, and any
-     *         error or warning
-     * @throws IllegalArgumentException if cancelFlag is null
-     */
-    public MatchServiceResult findMatches(String regex, String text, int flags, AtomicBoolean cancelFlag) {
-        if (cancelFlag == null) {
-            throw new IllegalArgumentException("Cancel flag must not be null");
-        }
         if (regex == null || regex.isEmpty()) {
-            return MatchServiceResult.empty();
-        }
-        if (text == null) {
             return MatchServiceResult.empty();
         }
 
@@ -139,6 +112,33 @@ public class MatchService {
             return MatchServiceResult.error(e.getDescription(), e.getIndex());
         } catch (IllegalArgumentException e) {
             return MatchServiceResult.error(e.getMessage(), -1);
+        }
+
+        return findMatches(pattern, text, new AtomicBoolean());
+    }
+
+    /**
+     * Finds all matches of a pre-compiled pattern within the provided
+     * text. Use this overload when the same pattern is applied to
+     * many texts in a loop to avoid redundant compilation.
+     *
+     * @param pattern the compiled regular expression
+     * @param text the text to search
+     * @param cancelFlag set to true to cancel the match
+     * @return a MatchServiceResult containing matches, count, and
+     *         any error or warning
+     * @throws IllegalArgumentException if pattern or cancelFlag is
+     *         null
+     */
+    public MatchServiceResult findMatches(Pattern pattern, String text, AtomicBoolean cancelFlag) {
+        if (pattern == null) {
+            throw new IllegalArgumentException("Pattern must not be null");
+        }
+        if (cancelFlag == null) {
+            throw new IllegalArgumentException("Cancel flag must not be null");
+        }
+        if (text == null) {
+            return MatchServiceResult.empty();
         }
 
         Matcher matcher = pattern.matcher(new TimeoutCharSequence(text, timeoutMillis, cancelFlag));

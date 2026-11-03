@@ -1,11 +1,78 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.ToggleButton?>
+<?import javafx.scene.control.Tooltip?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Priority?>
+<?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<VBox styleClass="screen" xmlns:fx="http://javafx.com/fxml">
-  <Label text="Workspace" styleClass="screen-title"/>
-  <Label text="Placeholder. Built in W-1 to W-6." styleClass="screen-note"/>
-  <TextField promptText="Type here, switch screens, and come back" maxWidth="480"/>
-</VBox>
+<HBox xmlns:fx="http://javafx.com/fxml"
+      fx:controller="com.regez.regezapp.workspace.WorkspaceController"
+      spacing="0" styleClass="workspace-root">
+
+  <!-- Left column (SOURCE) — placeholder for W-2/W-3 -->
+  <VBox styleClass="workspace-left" prefWidth="240" minWidth="240" maxWidth="240">
+    <Label text="SOURCE" styleClass="workspace-section-heading"/>
+  </VBox>
+
+  <!-- Center column -->
+  <VBox styleClass="workspace-center" HBox.hgrow="ALWAYS">
+
+    <!-- Pattern input section -->
+    <VBox spacing="6" styleClass="pattern-section">
+
+      <Label text="REGULAR EXPRESSION" styleClass="workspace-section-heading"/>
+
+      <!-- /pattern/flags frame -->
+      <HBox fx:id="patternFrame" styleClass="pattern-frame" alignment="CENTER_LEFT">
+        <Label text="/" styleClass="pattern-delimiter, mono"/>
+        <TextField fx:id="patternInput" styleClass="pattern-field, mono"
+                   promptText="type a pattern" HBox.hgrow="ALWAYS"/>
+        <Label text="/" styleClass="pattern-delimiter, mono"/>
+
+        <!-- Flag toggles -->
+        <HBox styleClass="flag-toggles" spacing="0" alignment="CENTER_LEFT">
+          <ToggleButton fx:id="flagI" text="i" styleClass="flag-toggle, mono">
+            <tooltip><Tooltip text="Case insensitive" /></tooltip>
+          </ToggleButton>
+          <ToggleButton fx:id="flagM" text="m" styleClass="flag-toggle, mono">
+            <tooltip><Tooltip text="Multiline: ^ and $ match each line" /></tooltip>
+          </ToggleButton>
+          <ToggleButton fx:id="flagS" text="s" styleClass="flag-toggle, mono">
+            <tooltip><Tooltip text="Dotall: . matches line breaks" /></tooltip>
+          </ToggleButton>
+          <ToggleButton fx:id="flagX" text="x" styleClass="flag-toggle, mono">
+            <tooltip><Tooltip text="Comments: spaces ignored, # starts a comment" /></tooltip>
+          </ToggleButton>
+        </HBox>
+      </HBox>
+
+      <!-- Error caret — positioned between pattern frame and error box -->
+      <Label fx:id="caretLabel" styleClass="error-caret, mono" managed="false" visible="false"/>
+
+      <!-- Match summary -->
+      <Label fx:id="summaryLabel" styleClass="match-summary" managed="false" visible="false"/>
+
+      <!-- Error display -->
+      <HBox fx:id="errorBox" styleClass="error-box" managed="false" visible="false"
+            alignment="CENTER_LEFT" spacing="8">
+        <Label text="!" styleClass="error-badge"/>
+        <Label fx:id="errorLabel" styleClass="error-description" wrapText="true"/>
+      </HBox>
+    </VBox>
+
+    <!-- Content area — placeholder for W-2 -->
+    <StackPane VBox.vgrow="ALWAYS" styleClass="content-placeholder">
+      <Label text="Content view (W-2)" styleClass="screen-note"/>
+    </StackPane>
+  </VBox>
+
+  <!-- Right column (MATCHES) — placeholder for W-4 -->
+  <VBox styleClass="workspace-right" prefWidth="260" minWidth="260" maxWidth="260">
+    <Label text="MATCHES" styleClass="workspace-section-heading"/>
+  </VBox>
+</HBox>

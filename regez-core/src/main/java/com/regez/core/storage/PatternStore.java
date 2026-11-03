@@ -1,42 +1,68 @@
 package com.regez.core.storage;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
- * Defines operations for storing and managing named regular expression patterns.
+ * Defines operations for storing and managing named, saved patterns.
  *
- * <p>Implementations may store patterns in memory or persist them to a file
- * or database.
+ * <p>Names are trimmed and compared case-insensitively, so "Email" and
+ * "email" are the same entry. A pattern with a syntax error is stored like
+ * any other and flagged through {@link SavedPattern#hasWarning()}.
  */
 public interface PatternStore {
 
     /**
-     * Saves a regular expression under the specified name.
+     * Returns every saved pattern, in the order they were first saved.
      *
-     * @param name the name used to identify the pattern
-     * @param regex the regular expression to store
+     * @return an unmodifiable list of saved patterns
      */
-    void savePattern(String name, String regex);
+    List<SavedPattern> getAll();
 
     /**
-     * Retrieves the regular expression associated with a name.
+     * Finds a saved pattern by name.
      *
-     * @param name the name of the saved pattern
-     * @return the saved regular expression, or null if no pattern exists
+     * @param name the name to look up
+     * @return the saved pattern, or empty if none has that name
      */
-    String getPattern(String name);
+    Optional<SavedPattern> find(String name);
 
     /**
-     * Returns the names of all saved patterns.
+     * Checks whether a name is already taken, for the overwrite check.
      *
-     * @return a list containing the saved pattern names
+     * @param name the name to check
+     * @return true if a saved pattern has that name
      */
-    List<String> getSavedPatternNames();
+    boolean exists(String name);
 
     /**
-     * Deletes the pattern associated with the specified name.
+     * Saves a new pattern.
      *
-     * @param name the name of the pattern to delete
+     * @param name the name to save it under
+     * @param pattern the regular expression text
+     * @param flags the Java Pattern flags
+     * @return the stored entry
+     * @throws DuplicatePatternNameException if the name is already taken
+     * @throws IllegalArgumentException if name is null or blank, or pattern is null
      */
-    void deletePattern(String name);
+    SavedPattern create(String name, String pattern, int flags);
+
+    /**
+     * Overwrites an existing pattern, keeping its name and created time.
+     *
+     * @param name the name of the entry to overwrite
+     * @param pattern the new regular expression text
+     * @param flags the new Java Pattern flags
+     * @return the stored entry
+     * @throws IllegalArgumentException if no pattern has that name, or pattern is null
+     */
+    SavedPattern update(String name, String pattern, int flags);
+
+    /**
+     * Deletes a saved pattern.
+     *
+     * @param name the name of the entry to delete
+     * @return true if an entry was removed
+     */
+    boolean delete(String name);
 }
