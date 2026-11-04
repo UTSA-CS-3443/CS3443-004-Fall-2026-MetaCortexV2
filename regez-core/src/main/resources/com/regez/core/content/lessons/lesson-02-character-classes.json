@@ -1,8 +1,9 @@
+
 {
   "schema-version": 1,
   "id": "lesson-02",
   "title": "Character Classes",
-  "explanation": "A character class matches one character from a set: [abc] matches a, b, or c, and [a-z] matches any lowercase letter. Put ^ first to invert the set, so [^0-9] matches anything that is not a digit. A dash between two characters makes a range, so to match a literal dash put it first or last, as in [0-9-]. Shorthands cover the common sets: \\d for digits, \\w for letters, digits, and underscore, \\s for whitespace, and . for any character except a line break; the uppercase forms \\D, \\W, and \\S match the opposite.",
+  "explanation": "A character class matches one character from a set: `[abc]` matches a, b, or c, and `[a-z]` matches any lowercase letter. Put `^` first inside a class to invert the set, so `[^0-9]` matches anything that is not a digit. A dash between two characters makes a range, so to match a literal dash put it first or last, as in `[0-9-]`. Shorthands cover common sets: `\\d` for digits, `\\w` for letters, digits, and underscore, `\\s` for whitespace, and `.` for any character except a line break; the uppercase forms `\\D`, `\\W`, and `\\S` match the opposite.",
   "exercises": [
     {
       "id": "2.1",
@@ -20,7 +21,9 @@
         { "string": "F", "failure-message": "Uppercase F is not in the range a to f." },
         { "string": "xyz", "failure-message": "None of x, y, or z are hex digits." }
       ],
-      "solution": "[0-9a-f]"
+      "hint": "Use a character class with two ranges: one for digits and one for lowercase letters a through f.",
+      "solution": "[0-9a-f]",
+      "solution-note": "[0-9a-f] matches one digit from 0-9 or one lowercase letter from a-f."
     },
     {
       "id": "2.2",
@@ -37,12 +40,14 @@
         { "string": "0", "failure-message": "Zero is a digit." },
         { "string": "9876", "failure-message": "Every character here is a digit." }
       ],
-      "solution": "[^0-9]"
+      "hint": "Put ^ at the beginning of a character class to exclude a range.",
+      "solution": "[^0-9]",
+      "solution-note": "[^0-9] matches one character that is not a digit."
     },
     {
       "id": "2.3",
       "title": "A hostname with dashes",
-      "prompt": "Write a pattern that matches a string made only of lowercase letters, digits, and dashes, like web-01. Watch where the dash goes in the class.",
+      "prompt": "Write a pattern that matches a string made only of lowercase letters, digits, and dashes, like web-01. Watch where the dash goes in the class. Hint: The + symbol means one or more repetitions of the preceding character class. For example, [0-9]+ matches one or more digits.",
       "match-mode": "full",
       "should-match": [
         { "string": "web-01", "failure-message": "This hostname uses lowercase letters, digits, and a dash." },
@@ -55,7 +60,8 @@
         { "string": "web 01", "failure-message": "Spaces are not in the allowed set." }
       ],
       "hint": "A dash placed between two characters in a class becomes a range. Put it first or last to match it literally.",
-      "solution": "[a-z0-9-]+"
+      "solution": "[a-z0-9-]+",
+      "solution-note": "[a-z0-9-]+ matches one or more lowercase letters, digits, or dashes."
     },
     {
       "id": "2.4",
@@ -73,7 +79,9 @@
         { "string": "a_b", "failure-message": "An underscore is a word character, not whitespace." },
         { "string": " a", "failure-message": "The space comes before the word character, not after." }
       ],
-      "solution": "\\w\\s"
+      "hint": "Think about which shorthand matches a word character and which matches whitespace.",
+      "solution": "\\w\\s",
+      "solution-note": "\\w\\s matches a word character immediately followed by whitespace."
     },
     {
       "id": "2.5",
@@ -91,7 +99,9 @@
         { "string": "caat", "failure-message": "Two characters between c and t is too many." },
         { "string": "cart", "failure-message": "Two characters between c and t is too many." }
       ],
-      "solution": "c.t"
+      "hint": "The dot metacharacter matches any single character except a line terminator by default.",
+      "solution": "c.t",
+      "solution-note": "c.t matches c, any single character, and then t."
     }
   ]
 }

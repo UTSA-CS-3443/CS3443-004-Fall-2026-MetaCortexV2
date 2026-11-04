@@ -2,7 +2,7 @@
   "schema-version": 1,
   "id": "lesson-05",
   "title": "Anchors",
-  "explanation": "Anchors match a position instead of a character. ^ matches the start of the input and $ the end, so ^\\d+$ only passes when the whole string is digits; $ also matches just before a final line break, and \\z is the true end of input and \\A the true start. \\b matches a word boundary, the point between a word character and a non-word character, so \\bcat\\b finds cat as a whole word but not inside concatenate. \\B is the opposite, a position that is not a word boundary, so \\Bcat\\B finds cat only when it is buried inside a longer word.",
+  "explanation": "Anchors match a position instead of a character. `^` matches the start of the input and `$` the end, so `^\\d+$` only passes when the whole string is digits; `$` also matches just before a final line break, and `\\z` is the true end of input and `\\A` the true start. `\\b` matches a word boundary, so `\\bcat\\b` finds `cat` as a whole word but not inside `concatenate`. `\\B` is the opposite, a position that is not a word boundary, so `\\Bcat\\B` finds `cat` only when it is buried inside a longer word.",
   "exercises": [
     {
       "id": "5.1",
@@ -17,7 +17,9 @@
         { "string": "WARN then ERROR", "failure-message": "ERROR is not at the start; WARN comes first." },
         { "string": " ERROR", "failure-message": "A leading space means ERROR is not at position zero." }
       ],
-      "solution": "^ERROR"
+      "hint": "Use ^ immediately before ERROR to require the text to start with those letters.",
+      "solution": "^ERROR",
+      "solution-note": "^ERROR matches ERROR only at the beginning of the input."
     },
     {
       "id": "5.2",
@@ -34,7 +36,9 @@
         { "string": "island", "failure-message": "The letters i and s are at the start of island, not a separate word." },
         { "string": "crisis", "failure-message": "The letters i and s are inside crisis, not a separate word." }
       ],
-      "solution": "\\bis\\b"
+      "hint": "Place \\b before and after is to require word boundaries on both sides.",
+      "solution": "\\bis\\b",
+      "solution-note": "\\bis\\b matches is as a complete word rather than part of a longer word."
     },
     {
       "id": "5.3",
@@ -53,7 +57,8 @@
         { "string": "abcde", "failure-message": "Letters are not digits." }
       ],
       "hint": "Use ^ and $ to require the pattern covers the entire input.",
-      "solution": "^\\d{5}$"
+      "solution": "^\\d{5}$",
+      "solution-note": "^\\d{5}$ matches exactly five digits between the start and end anchors."
     },
     {
       "id": "5.4",
@@ -70,7 +75,9 @@
         { "string": "logger", "failure-message": "log is not at the end; ger follows." },
         { "string": "catalog of logs", "failure-message": "The text ends with logs, not log; the s makes it different." }
       ],
-      "solution": "log$"
+      "hint": "Place $ after log to require the text to end with those letters.",
+      "solution": "log$",
+      "solution-note": "log$ matches log only when it appears at the end of the input."
     },
     {
       "id": "5.5",
@@ -88,7 +95,9 @@
         { "string": "andy", "failure-message": "The letters and are at the start of andy, not inside it." },
         { "string": "sand", "failure-message": "The letters and are at the end of sand, not inside it." }
       ],
-      "solution": "\\Band\\B"
+      "hint": "Use \\B on both sides of and to require non-word-boundary positions.",
+      "solution": "\\Band\\B",
+      "solution-note": "\\Band\\B matches and only when word characters surround it."
     }
   ]
 }
