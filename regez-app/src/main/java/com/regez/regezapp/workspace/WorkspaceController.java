@@ -1,7 +1,8 @@
 /* *************************************************
  *  Purpose: Controls the Workspace screen's pattern
  *           input, flag toggles, debounce, match
- *           summary, and error display. Implements
+ *           summary, error display, and the Text /
+ *           Folder source toggle. Implements
  *           WorkspaceContract so other screens can
  *           push work into the Workspace.
  ************************************************* */
@@ -11,6 +12,8 @@ package com.regez.regezapp.workspace;
 import com.regez.core.matching.MatchService;
 import com.regez.core.matching.MatchServiceResult;
 import com.regez.core.storage.Settings;
+import com.regez.regezapp.workspace.folder.FileViewPane;
+import com.regez.regezapp.workspace.folder.FolderModePane;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -28,7 +31,11 @@ import javafx.geometry.Insets;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
+import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.scene.text.Font;
 import javafx.scene.text.Text;
 import javafx.util.Duration;
@@ -73,6 +80,24 @@ public class WorkspaceController implements WorkspaceContract {
     @FXML
     private Label caretLabel;
 
+    @FXML
+    private VBox sourceColumn;
+
+    @FXML
+    private StackPane contentArea;
+
+    @FXML
+    private Label contentPlaceholder;
+
+    @FXML
+    private ToggleGroup modeGroup;
+
+    @FXML
+    private ToggleButton modeText;
+
+    @FXML
+    private ToggleButton modeFolder;
+
     private final MatchService matchService = new MatchService();
     private final PauseTransition debounce = new PauseTransition(DEBOUNCE_DELAY);
     private final ExecutorService executor = Executors.newSingleThreadExecutor(r -> {
@@ -86,6 +111,11 @@ public class WorkspaceController implements WorkspaceContract {
     private volatile AtomicBoolean cancelFlag = new AtomicBoolean();
     private volatile String textContent = "";
     private int lastCursorPosition = -1;
+
+    private final FolderModePane folderPane = new FolderModePane();
+    private final FileViewPane fileView = new FileViewPane();
+    private boolean folderMode;
+    private String folderSummary;
 
     /**
      * Provide the Settings implementation used to persist flags.
@@ -119,6 +149,71 @@ public class WorkspaceController implements WorkspaceContract {
                 scheduleMatch();
             });
         }
+
+        sourceColumn.getChildren().add(folderPane);
+        VBox.setVgrow(folderPane, Priority.ALWAYS);
+        contentArea.getChildren().add(fileView);
+        folderPane.setOnFileSelected((path, content) -> {
+            if (path == null) {
+                fileView.clear();
+            } else {
+                fileView.show(path, content);
+            }
+        });
+        folderPane.setOnTotalsChanged(this::showFolderTotals);
+
+        // One of the two modes is always on: clicking the selected one does nothing.
+        modeGroup.selectedToggleProperty().addListener((obs, old, val) -> {
+            if (val == null) {
+                old.setSelected(true);
+            } else {
+                setFolderMode(val == modeFolder);
+            }
+        });
+        modeText.setSelected(true);
+        setFolderMode(false);
+    }
+
+    /**
+     * Switch between Text and Folder mode. Entering Folder mode hands the
+     * current pattern to the folder pane, which has not been following it.
+     *
+     * @param folder true for Folder mode, false for Text mode
+     */
+    private void setFolderMode(boolean folder) {
+        folderMode = folder;
+        folderPane.setVisible(folder);
+        folderPane.setManaged(folder);
+        fileView.setVisible(folder);
+        fileView.setManaged(folder);
+        contentPlaceholder.setVisible(!folder);
+        contentPlaceholder.setManaged(!folder);
+        if (folder) {
+            folderPane.setPattern(patternInput.getText(), currentFlagBitmask());
+        }
+        scheduleMatch();
+    }
+
+    /**
+     * Show the folder-wide match totals under the pattern, unless the
+     * pattern is currently showing an error.
+     *
+     * @param totals e.g. "12 matches in 3 files", or null to hide
+     */
+    private void showFolderTotals(String totals) {
+        folderSummary = totals;
+        if (folderMode && !errorBox.isVisible()) {
+            applyFolderSummary();
+        }
+    }
+
+    private void applyFolderSummary() {
+        if (folderSummary == null) {
+            summaryLabel.setVisible(false);
+            summaryLabel.setManaged(false);
+        } else {
+            showSummaryText(folderSummary);
+        }
     }
 
     /** Restart the debounce timer so runMatch fires after the delay. */
@@ -134,7 +229,13 @@ public class WorkspaceController implements WorkspaceContract {
     private void runMatch() {
         String regex = patternInput.getText();
         int flags = currentFlagBitmask();
-        String text = textContent;
+        // Folder mode only needs the pattern checked here; matching against
+        // the files is the folder pane's job.
+        boolean inFolderMode = folderMode;
+        String text = inFolderMode ? "" : textContent;
+        if (inFolderMode) {
+            folderPane.setPattern(regex, flags);
+        }
 
         cancelFlag.set(true);
         cancelFlag = new AtomicBoolean();
@@ -146,7 +247,7 @@ public class WorkspaceController implements WorkspaceContract {
                 MatchServiceResult result = matchService.findMatches(pattern, text, currentCancel);
                 Platform.runLater(() -> {
                     if (!currentCancel.get()) {
-                        displayResult(regex, result);
+                        displayResult(regex, result, !inFolderMode);
                     }
                 });
             } catch (Exception e) {
@@ -179,10 +280,12 @@ public class WorkspaceController implements WorkspaceContract {
      * Route a match result to the appropriate UI display.
      * Priority: error > warning > success. Empty regex clears all.
      *
-     * @param regex  the pattern that produced the result
-     * @param result the result from MatchService
+     * @param regex     the pattern that produced the result
+     * @param result    the result from MatchService
+     * @param showCount true to show this result's match count; false in
+     *                  Folder mode, where the folder totals are shown instead
      */
-    private void displayResult(String regex, MatchServiceResult result) {
+    private void displayResult(String regex, MatchServiceResult result, boolean showCount) {
         clearState();
 
         if (regex == null || regex.isEmpty()) {
@@ -194,7 +297,11 @@ public class WorkspaceController implements WorkspaceContract {
         } else if (result.hasWarning()) {
             showError(result.getWarning(), -1);
         } else if (result.isSuccess()) {
-            showSummary(result.getTotalCount());
+            if (showCount) {
+                showSummary(result.getTotalCount());
+            } else {
+                applyFolderSummary();
+            }
         }
     }
 
@@ -210,6 +317,10 @@ public class WorkspaceController implements WorkspaceContract {
         } else {
             text = count + " matches";
         }
+        showSummaryText(text);
+    }
+
+    private void showSummaryText(String text) {
         summaryLabel.setText(text);
         summaryLabel.setVisible(true);
         summaryLabel.setManaged(true);
@@ -330,6 +441,7 @@ public class WorkspaceController implements WorkspaceContract {
 
     @Override
     public void loadExercise(String pattern, List<String> testStrings) {
+        modeText.setSelected(true);
         patternInput.setText(pattern != null ? pattern : "");
         if (testStrings != null) {
             setTextContent(String.join("\n", testStrings));

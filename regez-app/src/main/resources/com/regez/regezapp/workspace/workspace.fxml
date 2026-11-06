@@ -4,6 +4,7 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.control.ToggleButton?>
+<?import javafx.scene.control.ToggleGroup?>
 <?import javafx.scene.control.Tooltip?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Priority?>
@@ -14,9 +15,16 @@
       fx:controller="com.regez.regezapp.workspace.WorkspaceController"
       spacing="0" styleClass="workspace-root">
 
-  <!-- Left column (SOURCE) — placeholder for W-2/W-3 -->
-  <VBox styleClass="workspace-left" prefWidth="240" minWidth="240" maxWidth="240">
+  <!-- Left column (SOURCE): Text/Folder toggle, then the Folder mode pane (added in code) -->
+  <VBox fx:id="sourceColumn" styleClass="workspace-left" prefWidth="300" minWidth="300" maxWidth="300">
     <Label text="SOURCE" styleClass="workspace-section-heading"/>
+    <HBox styleClass="mode-toggle" spacing="0">
+      <fx:define><ToggleGroup fx:id="modeGroup"/></fx:define>
+      <ToggleButton fx:id="modeText" text="Text" toggleGroup="$modeGroup" styleClass="mode-toggle-button"
+                    HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+      <ToggleButton fx:id="modeFolder" text="Folder" toggleGroup="$modeGroup" styleClass="mode-toggle-button"
+                    HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+    </HBox>
   </VBox>
 
   <!-- Center column -->
@@ -65,9 +73,9 @@
       </HBox>
     </VBox>
 
-    <!-- Content area — placeholder for W-2 -->
-    <StackPane VBox.vgrow="ALWAYS" styleClass="content-placeholder">
-      <Label text="Content view (W-2)" styleClass="screen-note"/>
+    <!-- Content area — Text mode box is W-2; the Folder mode file view is added in code -->
+    <StackPane fx:id="contentArea" VBox.vgrow="ALWAYS" styleClass="content-placeholder">
+      <Label fx:id="contentPlaceholder" text="Content view (W-2)" styleClass="screen-note"/>
     </StackPane>
   </VBox>
 
