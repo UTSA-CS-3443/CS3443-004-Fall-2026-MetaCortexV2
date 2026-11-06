@@ -18,6 +18,7 @@ import com.regez.core.io.FileReader;
 import com.regez.core.matching.MatchService;
 import com.regez.core.scanning.FolderMatchResult;
 import com.regez.core.scanning.FolderScanner;
+import com.regez.core.scanning.ScanProgressListener;
 import com.regez.core.scanning.ScanResult;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -26,6 +27,8 @@ import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -122,6 +125,23 @@ class FolderScanCoordinatorTest {
                 }
             }
             return super.readFile(path);
+        }
+    }
+
+    /** A scanner whose first match throws, to exercise the failure path. */
+    private static final class FailsFirstMatchScanner extends FolderScanner {
+        private final AtomicBoolean failed = new AtomicBoolean();
+
+        FailsFirstMatchScanner(FileReader reader) {
+            super(reader, new MatchService());
+        }
+
+        @Override
+        public FolderMatchResult match(String regex, int flags, ScanProgressListener listener) {
+            if (failed.compareAndSet(false, true)) {
+                throw new IllegalStateException("boom");
+            }
+            return super.match(regex, flags, listener);
         }
     }
 
@@ -325,6 +345,46 @@ class FolderScanCoordinatorTest {
         assertEquals(
                 "Not a scanned file",
                 coordinator.readContent(Path.of("nope.txt")).error());
+    }
+
+    @Test
+    void settingTheSamePatternAgainRetriesAFailedMatch() throws Exception {
+        write("a.txt", "cat");
+        Recorder recorder = new Recorder();
+        FileReader reader = new FileReader();
+        coordinator = new FolderScanCoordinator(new FailsFirstMatchScanner(reader), reader, Runnable::run, recorder);
+        coordinator.setPattern("cat", 0);
+        coordinator.scan(tempDir);
+        recorder.await("failure");
+        assertTrue(recorder.failure.contains("boom"));
+
+        coordinator.setPattern("cat", 0);
+        recorder.await("matchFinished");
+
+        assertEquals(1, recorder.lastMatch.getTotalMatches());
+    }
+
+    @Test
+    void readContentAsyncDeliversCachedAndSkippedAnswers() throws Exception {
+        Files.write(tempDir.resolve("blob.bin"), new byte[] {0, 1, 2, 0});
+        write("a.txt", "hello");
+        Recorder recorder = start(new FileReader());
+        coordinator.scan(tempDir);
+        recorder.await("matchFinished");
+        AtomicReference<FolderScanCoordinator.FileContent> cached = new AtomicReference<>();
+        AtomicReference<FolderScanCoordinator.FileContent> skipped = new AtomicReference<>();
+
+        coordinator.readContentAsync(Path.of("a.txt"), cached::set);
+        coordinator.readContentAsync(Path.of("blob.bin"), skipped::set);
+
+        assertEquals("hello", cached.get().text());
+        assertEquals("Skipped: binary", skipped.get().error());
+    }
+
+    @Test
+    void fileContentRequiresExactlyOneField() {
+        assertThrows(IllegalArgumentException.class, () -> new FolderScanCoordinator.FileContent(null, null));
+        assertThrows(IllegalArgumentException.class, () -> new FolderScanCoordinator.FileContent("a", "b"));
     }
 
     @Test

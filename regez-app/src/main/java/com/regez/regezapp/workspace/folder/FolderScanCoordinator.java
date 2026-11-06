@@ -21,6 +21,7 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.function.Consumer;
 
 /**
  * Owns a FolderScanner and serialises its work on one background thread.
@@ -58,7 +59,14 @@ public class FolderScanCoordinator {
     }
 
     /** Content of one file for the read-only view; exactly one field is non-null. */
-    public record FileContent(String text, String error) {}
+    public record FileContent(String text, String error) {
+
+        public FileContent {
+            if ((text == null) == (error == null)) {
+                throw new IllegalArgumentException("Exactly one of text and error must be non-null");
+            }
+        }
+    }
 
     private enum Stage {
         IDLE,
@@ -69,6 +77,7 @@ public class FolderScanCoordinator {
     private final FolderScanner scanner;
     private final FileReader fileReader;
     private final ExecutorService worker;
+    private final ExecutorService fileReadWorker;
     private final Executor uiExecutor;
     private final Listener listener;
     private final Object lock = new Object();
@@ -79,6 +88,7 @@ public class FolderScanCoordinator {
     private long matchGeneration;
     private Path folder;
     private boolean scanReady;
+    private boolean matchFailed;
     private String regex = "";
     private int flags;
     private Map<Path, ScannedFile> filesByPath = Map.of();
@@ -100,6 +110,12 @@ public class FolderScanCoordinator {
         this.listener = listener;
         this.worker = Executors.newSingleThreadExecutor(r -> {
             Thread t = new Thread(r, "regez-folder-scan");
+            t.setDaemon(true);
+            return t;
+        });
+        // Separate from the scan worker so clicking a file never queues behind a scan or match.
+        this.fileReadWorker = Executors.newSingleThreadExecutor(r -> {
+            Thread t = new Thread(r, "regez-folder-file-read");
             t.setDaemon(true);
             return t;
         });
@@ -126,6 +142,7 @@ public class FolderScanCoordinator {
             generation = scanGeneration;
             folder = newFolder;
             scanReady = false;
+            matchFailed = false;
             filesByPath = Map.of();
             stage = Stage.SCANNING;
         }
@@ -156,8 +173,9 @@ public class FolderScanCoordinator {
     public void setPattern(String newRegex, int newFlags) {
         synchronized (lock) {
             String normalized = newRegex == null ? "" : newRegex;
-            if (normalized.equals(regex) && newFlags == flags) {
+            if (normalized.equals(regex) && newFlags == flags && !matchFailed) {
                 // The match for this pattern is already queued, running, or done.
+                // A failed match is the exception: asking again retries it.
                 return;
             }
             regex = normalized;
@@ -173,8 +191,8 @@ public class FolderScanCoordinator {
     }
 
     /**
-     * Fetch a file's text for the read-only view. Uses the scan cache and
-     * falls back to disk for files past the cache cap.
+     * Fetch a file's text for the read-only view, blocking on disk if the
+     * file was not cached. Prefer {@link #readContentAsync} on the UI thread.
      *
      * @param relativePath path relative to the chosen folder
      * @return the text, or an error message
@@ -186,6 +204,42 @@ public class FolderScanCoordinator {
             entry = filesByPath.get(relativePath);
             root = folder;
         }
+        FileContent known = contentWithoutDisk(entry);
+        return known != null ? known : readFromDisk(root, relativePath);
+    }
+
+    /**
+     * Like {@link #readContent}, but a disk read (files past the cache cap)
+     * happens off the calling thread. The result is delivered through the
+     * UI executor; cached, skipped, and unknown files are answered at once.
+     *
+     * @param relativePath path relative to the chosen folder
+     * @param onResult     receives the text or an error message
+     */
+    public void readContentAsync(Path relativePath, Consumer<FileContent> onResult) {
+        ScannedFile entry;
+        Path root;
+        synchronized (lock) {
+            entry = filesByPath.get(relativePath);
+            root = folder;
+        }
+        FileContent known = contentWithoutDisk(entry);
+        if (known != null) {
+            ui(() -> onResult.accept(known));
+            return;
+        }
+        try {
+            fileReadWorker.submit(() -> {
+                FileContent content = readFromDisk(root, relativePath);
+                ui(() -> onResult.accept(content));
+            });
+        } catch (RejectedExecutionException e) {
+            // shutdown() ran first; the window is closing, so drop the read.
+        }
+    }
+
+    /** The answer for entries that need no disk read, or null if the file must be read. */
+    private static FileContent contentWithoutDisk(ScannedFile entry) {
         if (entry == null || entry.isDirectory()) {
             return new FileContent(null, "Not a scanned file");
         }
@@ -195,11 +249,20 @@ public class FolderScanCoordinator {
         if (entry.getContent() != null) {
             return new FileContent(entry.getContent(), null);
         }
-        FileReadResult result = fileReader.readFile(root.resolve(relativePath));
-        if (result.isError()) {
-            return new FileContent(null, result.getErrorMessage());
+        return null;
+    }
+
+    private FileContent readFromDisk(Path root, Path relativePath) {
+        try {
+            FileReadResult result = fileReader.readFile(root.resolve(relativePath));
+            if (result.isError()) {
+                return new FileContent(null, result.getErrorMessage());
+            }
+            return new FileContent(result.getContent(), null);
+        } catch (RuntimeException e) {
+            // Surface it in the view rather than lose it on the read worker.
+            return new FileContent(null, "Could not read file: " + e);
         }
-        return new FileContent(result.getContent(), null);
     }
 
     /** Stop the worker. Pending results are dropped. */
@@ -210,6 +273,7 @@ public class FolderScanCoordinator {
             scanner.cancel();
         }
         worker.shutdownNow();
+        fileReadWorker.shutdownNow();
     }
 
     private void runScan(Path scanFolder, long generation) {
@@ -258,6 +322,7 @@ public class FolderScanCoordinator {
         String matchRegex = regex;
         int matchFlags = flags;
         stage = Stage.MATCHING;
+        matchFailed = false;
         ui(listener::onMatchStarted);
         submit(() -> runMatch(matchRegex, matchFlags, generation));
     }
@@ -300,6 +365,7 @@ public class FolderScanCoordinator {
                 return;
             }
             stage = Stage.IDLE;
+            matchFailed = !scanStage;
         }
         ui(() -> listener.onFailure(message));
     }

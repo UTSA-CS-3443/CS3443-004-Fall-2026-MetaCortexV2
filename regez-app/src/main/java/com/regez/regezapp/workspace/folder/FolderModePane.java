@@ -55,6 +55,7 @@ public class FolderModePane extends VBox implements FolderScanCoordinator.Listen
     private final HBox progressBox = new HBox(8, progressBar, progressLabel);
     private final TreeView<FolderTreeNode> tree = new TreeView<>();
     private final Label capWarning = new Label();
+    private final Label failure = new Label();
     private final Label footer = new Label();
 
     private BiConsumer<Path, FolderScanCoordinator.FileContent> onFileSelected = (path, content) -> {};
@@ -105,10 +106,14 @@ public class FolderModePane extends VBox implements FolderScanCoordinator.Listen
         capWarning.setManaged(false);
         capWarning.setVisible(false);
 
+        failure.setWrapText(true);
+        failure.getStyleClass().add("folder-cap-warning");
+        setFailure(null);
+
         footer.setWrapText(true);
         footer.getStyleClass().add("folder-footer");
 
-        getChildren().addAll(pathField, buttons, progressBox, tree, capWarning, footer);
+        getChildren().addAll(pathField, buttons, progressBox, tree, capWarning, failure, footer);
     }
 
     /** @param handler called with the chosen file and its content, or the reason it cannot be shown */
@@ -159,8 +164,14 @@ public class FolderModePane extends VBox implements FolderScanCoordinator.Listen
         if (node.isDirectory()) {
             return;
         }
-        currentFile = node.getRelativePath();
-        onFileSelected.accept(currentFile, coordinator.readContent(currentFile));
+        Path file = node.getRelativePath();
+        currentFile = file;
+        coordinator.readContentAsync(file, content -> {
+            // The read can finish after the user picked another file or a new scan began.
+            if (file.equals(currentFile)) {
+                onFileSelected.accept(file, content);
+            }
+        });
     }
 
     @Override
@@ -171,6 +182,7 @@ public class FolderModePane extends VBox implements FolderScanCoordinator.Listen
         tree.setRoot(null);
         footer.setText("");
         setCapWarning(null);
+        setFailure(null);
         onTotalsChanged.accept(null);
         onFileSelected.accept(null, null);
         showProgress("Reading folder…", ProgressBar.INDETERMINATE_PROGRESS);
@@ -195,6 +207,7 @@ public class FolderModePane extends VBox implements FolderScanCoordinator.Listen
 
     @Override
     public void onMatchStarted() {
+        setFailure(null);
         showProgress("Scanning…", ProgressBar.INDETERMINATE_PROGRESS);
     }
 
@@ -234,7 +247,7 @@ public class FolderModePane extends VBox implements FolderScanCoordinator.Listen
     @Override
     public void onFailure(String message) {
         hideProgress();
-        footer.setText(message);
+        setFailure(message);
     }
 
     /** Select a file in the tree (expanding its folders) and show it. */
@@ -290,6 +303,12 @@ public class FolderModePane extends VBox implements FolderScanCoordinator.Listen
         capWarning.setText(text == null ? "" : text);
         capWarning.setManaged(text != null);
         capWarning.setVisible(text != null);
+    }
+
+    private void setFailure(String text) {
+        failure.setText(text == null ? "" : text);
+        failure.setManaged(text != null);
+        failure.setVisible(text != null);
     }
 
     /** One row: name on the left, match badge on the right, greyed with a hover reason if skipped. */
