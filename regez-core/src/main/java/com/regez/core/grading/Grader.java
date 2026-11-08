@@ -58,6 +58,13 @@ public class Grader {
      * @return the grading result with per-case outcomes
      */
     public GradeResult grade(String regex, int flags, List<GradeTestCase> testCases, MatchMode mode) {
+        if (testCases == null) {
+            throw new IllegalArgumentException("Test cases must not be null");
+        }
+        if (mode == null) {
+            throw new IllegalArgumentException("Match mode must not be null");
+        }
+
         Pattern pattern;
         try {
             pattern = matchService.compilePattern(regex, flags);
@@ -73,8 +80,13 @@ public class Grader {
             MatchOutcome matched = runMatch(pattern, testCase.input(), mode);
 
             if (matched == MatchOutcome.TIMED_OUT) {
-                results.add(new GradeTestCaseResult(
-                        testCase, TestCaseOutcome.NEUTRAL, "Pattern took too long on this input and was stopped"));
+                results.add(new GradeTestCaseResult(testCase, TestCaseOutcome.NEUTRAL, MatchService.TIMEOUT_WARNING));
+                continue;
+            }
+
+            if (matched == MatchOutcome.TOO_COMPLEX) {
+                results.add(
+                        new GradeTestCaseResult(testCase, TestCaseOutcome.NEUTRAL, MatchService.TOO_COMPLEX_WARNING));
                 continue;
             }
 
@@ -93,7 +105,8 @@ public class Grader {
     private enum MatchOutcome {
         MATCHED,
         NOT_MATCHED,
-        TIMED_OUT
+        TIMED_OUT,
+        TOO_COMPLEX
     }
 
     @SuppressWarnings("java:S1181")
@@ -103,8 +116,10 @@ public class Grader {
             Matcher matcher = pattern.matcher(wrapped);
             boolean found = mode == MatchMode.FULL_MATCH ? matcher.matches() : matcher.find();
             return found ? MatchOutcome.MATCHED : MatchOutcome.NOT_MATCHED;
-        } catch (MatchTimeoutException | StackOverflowError e) {
+        } catch (MatchTimeoutException e) {
             return MatchOutcome.TIMED_OUT;
+        } catch (StackOverflowError e) {
+            return MatchOutcome.TOO_COMPLEX;
         }
     }
 

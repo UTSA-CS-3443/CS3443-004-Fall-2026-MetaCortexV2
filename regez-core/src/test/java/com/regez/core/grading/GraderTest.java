@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.regez.core.matching.MatchService;
@@ -171,6 +172,37 @@ class GraderTest {
 
         assertEquals(TestCaseOutcome.NEUTRAL, result.results().get(0).outcome());
         assertFalse(result.passed());
+    }
+
+    @Test
+    void timeoutFeedbackUsesMatchServiceMessage() {
+        Grader shortTimeout = new Grader(new MatchService(), 100);
+
+        GradeResult result = shortTimeout.grade(
+                CatastrophicPattern.REGEX,
+                0,
+                List.of(new GradeTestCase(CatastrophicPattern.TEXT, true)),
+                MatchMode.FIND);
+
+        String feedback = result.results().get(0).message();
+        assertNotNull(feedback);
+        assertTrue(
+                feedback.equals(MatchService.TIMEOUT_WARNING) || feedback.equals(MatchService.TOO_COMPLEX_WARNING),
+                "Feedback should use a MatchService warning constant");
+    }
+
+    // --- Null checks ---
+
+    @Test
+    void gradeRejectsNullTestCases() {
+        assertThrows(IllegalArgumentException.class, () -> grader.grade("abc", 0, null, MatchMode.FIND));
+    }
+
+    @Test
+    void gradeRejectsNullMode() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> grader.grade("abc", 0, List.of(new GradeTestCase("x", true)), null));
     }
 
     // --- Flags ---
