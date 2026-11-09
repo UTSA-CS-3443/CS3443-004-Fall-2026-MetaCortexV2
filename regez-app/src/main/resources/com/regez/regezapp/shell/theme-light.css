@@ -14,6 +14,10 @@
     -rz-flag-off: #a8a6a0;
     -rz-flag-on: #1f1e1b;
     -rz-highlight: #fde68a;
+    -rz-highlight-selected: #f59e0b;
+    -rz-highlight-selected-border: #92400e;
+    -rz-empty-match: #c2410c;
+    -rz-text-selection: #c7d7f5;
 
     -fx-font-family: "Inter";
     -fx-font-size: 14px;
@@ -240,4 +244,53 @@
 
 .content-placeholder {
     -fx-alignment: center;
+}
+
+/* ── Content view (RichTextFX CodeArea) ─────────── */
+
+.content-area {
+    -fx-background-color: -rz-surface;
+    -fx-border-color: -rz-border;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+}
+
+.content-area .text {
+    -fx-font-family: "JetBrains Mono";
+    -fx-font-size: 14px;
+    -fx-fill: -rz-text;
+}
+
+.content-area .caret {
+    -fx-stroke: -rz-text;
+}
+
+.content-area .selection {
+    -fx-fill: -rz-text-selection;
+}
+
+.content-area .lineno {
+    -fx-font-family: "JetBrains Mono";
+    -fx-font-size: 14px;
+    -fx-text-fill: -rz-text-muted;
+    -fx-background-color: -rz-bg;
+    -fx-padding: 0 8 0 8;
+}
+
+/* Every match (WS-21) */
+.content-area .match {
+    -rtfx-background-color: -rz-highlight;
+}
+
+/* The selected match: stronger fill plus an outline, so it is not color alone */
+.content-area .match-selected {
+    -rtfx-background-color: -rz-highlight-selected;
+    -rtfx-border-stroke-color: -rz-highlight-selected-border;
+    -rtfx-border-stroke-width: 1;
+}
+
+/* Zero-length match marker (WS-16) */
+.content-area .empty-match-marker {
+    -fx-stroke: -rz-empty-match;
+    -fx-stroke-width: 2;
 }

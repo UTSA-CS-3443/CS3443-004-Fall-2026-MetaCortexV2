@@ -2,6 +2,8 @@ module com.regez.regezapp {
     requires javafx.controls;
     requires javafx.fxml;
     requires regez.core;
+    requires org.fxmisc.richtext;
+    requires org.fxmisc.flowless;
 
     opens com.regez.regezapp to
             javafx.fxml;
