@@ -25,18 +25,25 @@ import javafx.css.PseudoClass;
 import javafx.fxml.FXML;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
+import javafx.scene.Node;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
+import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.StackPane;
 import javafx.scene.text.Font;
 import javafx.scene.text.Text;
 import javafx.util.Duration;
+import org.fxmisc.flowless.VirtualizedScrollPane;
+import org.fxmisc.richtext.CodeArea;
 
 /**
- * Workspace screen controller. Owns the pattern input, flag
- * toggles, 150 ms debounce, match summary, and error display.
- * Implements WorkspaceContract for cross-screen integration.
+ * Workspace screen controller. Owns the source toggle, the Text mode
+ * content view, the pattern input, flag toggles, 150 ms debounce,
+ * match summary, and error display. Implements WorkspaceContract for
+ * cross-screen integration.
  */
 public class WorkspaceController implements WorkspaceContract {
 
@@ -72,6 +79,27 @@ public class WorkspaceController implements WorkspaceContract {
 
     @FXML
     private Label caretLabel;
+
+    @FXML
+    private ToggleGroup sourceToggleGroup;
+
+    @FXML
+    private ToggleButton textModeButton;
+
+    @FXML
+    private Button openFileButton;
+
+    @FXML
+    private StackPane contentHolder;
+
+    @FXML
+    private StackPane folderPlaceholder;
+
+    /** Text mode content view (WS-2, WS-23). */
+    private CodeArea codeArea;
+
+    /** Scroll wrapper around codeArea; carries the content-area style. */
+    private VirtualizedScrollPane<CodeArea> codeScroll;
 
     private final MatchService matchService = new MatchService();
     private final PauseTransition debounce = new PauseTransition(DEBOUNCE_DELAY);
@@ -119,6 +147,60 @@ public class WorkspaceController implements WorkspaceContract {
                 scheduleMatch();
             });
         }
+
+        initContentView();
+        initSourceToggle();
+    }
+
+    /**
+     * Build the Text mode CodeArea inside a VirtualizedScrollPane and
+     * place it beneath the Folder mode placeholder in the content holder.
+     * Built in code because FXML cannot express the generic scroll pane.
+     */
+    private void initContentView() {
+        codeArea = new CodeArea();
+        codeScroll = new VirtualizedScrollPane<>(codeArea);
+        codeScroll.getStyleClass().add("content-area");
+        contentHolder.getChildren().add(0, codeScroll);
+    }
+
+    /**
+     * Keep exactly one of "Text" and "Folder" selected and show the
+     * matching content when the selection changes (WS-1).
+     */
+    private void initSourceToggle() {
+        sourceToggleGroup.selectedToggleProperty().addListener((obs, old, val) -> {
+            if (val == null) {
+                // Clicking the selected button would deselect it; keep a mode selected.
+                old.setSelected(true);
+                return;
+            }
+            applySourceMode();
+        });
+        applySourceMode();
+    }
+
+    /**
+     * Show the Text mode content view and "Open file" button in Text
+     * mode, or the Folder mode placeholder in Folder mode. Switching
+     * hides the other mode's view without clearing it (SH-4).
+     */
+    private void applySourceMode() {
+        boolean textMode = textModeButton.isSelected();
+        setShown(codeScroll, textMode);
+        setShown(openFileButton, textMode);
+        setShown(folderPlaceholder, !textMode);
+    }
+
+    /**
+     * Show or hide a node and remove it from layout when hidden.
+     *
+     * @param node  the node to update
+     * @param shown true to show the node
+     */
+    private static void setShown(Node node, boolean shown) {
+        node.setVisible(shown);
+        node.setManaged(shown);
     }
 
     /** Restart the debounce timer so runMatch fires after the delay. */
