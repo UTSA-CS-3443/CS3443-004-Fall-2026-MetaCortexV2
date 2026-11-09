@@ -38,6 +38,7 @@ import javafx.scene.text.Text;
 import javafx.util.Duration;
 import org.fxmisc.flowless.VirtualizedScrollPane;
 import org.fxmisc.richtext.CodeArea;
+import org.fxmisc.richtext.LineNumberFactory;
 
 /**
  * Workspace screen controller. Owns the source toggle, the Text mode
@@ -113,6 +114,14 @@ public class WorkspaceController implements WorkspaceContract {
     private Settings settings;
     private volatile AtomicBoolean cancelFlag = new AtomicBoolean();
     private volatile String textContent = "";
+
+    /**
+     * Counts text edits. A match result is shown only if no edit happened
+     * since its match started, so highlights never land on shifted text.
+     * Read and written on the FX thread only.
+     */
+    private long textVersion;
+
     private int lastCursorPosition = -1;
 
     /**
@@ -156,9 +165,15 @@ public class WorkspaceController implements WorkspaceContract {
      * Build the Text mode CodeArea inside a VirtualizedScrollPane and
      * place it beneath the Folder mode placeholder in the content holder.
      * Built in code because FXML cannot express the generic scroll pane.
+     * Every edit feeds the match debounce (WS-10). CodeArea's default
+     * undo manager already tracks text only, so undo never reverts
+     * highlights.
      */
     private void initContentView() {
         codeArea = new CodeArea();
+        codeArea.setParagraphGraphicFactory(LineNumberFactory.get(codeArea));
+        codeArea.textProperty().addListener((obs, old, val) -> setTextContent(val));
+
         codeScroll = new VirtualizedScrollPane<>(codeArea);
         codeScroll.getStyleClass().add("content-area");
         contentHolder.getChildren().add(0, codeScroll);
@@ -217,6 +232,7 @@ public class WorkspaceController implements WorkspaceContract {
         String regex = patternInput.getText();
         int flags = currentFlagBitmask();
         String text = textContent;
+        long version = textVersion;
 
         cancelFlag.set(true);
         cancelFlag = new AtomicBoolean();
@@ -227,7 +243,9 @@ public class WorkspaceController implements WorkspaceContract {
                 Pattern pattern = Pattern.compile(regex, flags);
                 MatchServiceResult result = matchService.findMatches(pattern, text, currentCancel);
                 Platform.runLater(() -> {
-                    if (!currentCancel.get()) {
+                    // Drop the result if the text was edited while it ran;
+                    // the rematch scheduled by that edit replaces it.
+                    if (!currentCancel.get() && version == textVersion) {
                         displayResult(regex, result);
                     }
                 });
@@ -388,13 +406,15 @@ public class WorkspaceController implements WorkspaceContract {
     }
 
     /**
-     * Sets the text content to match against. Called by the
-     * text view (W-2) or folder scanner (W-3) when content changes.
+     * Sets the text content to match against. Called by the Text mode
+     * CodeArea on every edit, or by the folder scanner (W-3) when the
+     * shown file changes. Must be called on the FX thread.
      *
      * @param text the text content to search
      */
     public void setTextContent(String text) {
         this.textContent = text != null ? text : "";
+        textVersion++;
         scheduleMatch();
     }
 
