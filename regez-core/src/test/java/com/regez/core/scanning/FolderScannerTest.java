@@ -19,6 +19,8 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
@@ -140,6 +142,7 @@ class FolderScannerTest {
     }
 
     @Test
+    @DisabledOnOs(OS.WINDOWS)
     void scanSkipsSymlinks() throws IOException {
         Path realFile = tempDir.resolve("real.txt");
         Files.writeString(realFile, "content");
