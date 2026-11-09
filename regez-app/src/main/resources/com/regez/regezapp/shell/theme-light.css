@@ -328,6 +328,8 @@
 .content-area .lineno {
     -fx-font-family: "JetBrains Mono";
     -fx-font-size: 14px;
+    /* LineNumberFactory sets an italic font in code; keep numbers upright */
+    -fx-font-style: normal;
     -fx-text-fill: -rz-text-muted;
     -fx-background-color: -rz-bg;
     -fx-padding: 0 8 0 8;
