@@ -246,6 +246,62 @@
     -fx-alignment: center;
 }
 
+/* ── Source column (WS-1, WS-2) ─────────────────── */
+
+.source-toggle-button,
+.source-button {
+    -fx-background-color: -rz-surface;
+    -fx-border-color: -rz-border;
+    -fx-text-fill: -rz-text;
+    -fx-padding: 6 12;
+    -fx-cursor: hand;
+}
+
+.source-toggle-button.left {
+    -fx-background-radius: 6 0 0 6;
+    -fx-border-radius: 6 0 0 6;
+}
+
+.source-toggle-button.right {
+    -fx-background-radius: 0 6 6 0;
+    -fx-border-radius: 0 6 6 0;
+    -fx-border-width: 1 1 1 0;
+}
+
+.source-button {
+    -fx-background-radius: 6;
+    -fx-border-radius: 6;
+}
+
+.source-toggle-button:hover,
+.source-button:hover {
+    -fx-background-color: -rz-hover;
+}
+
+.source-toggle-button:selected {
+    -fx-background-color: -rz-accent;
+    -fx-border-color: -rz-accent;
+    -fx-text-fill: -rz-on-accent;
+}
+
+/* Keyboard focus ring, matching the top bar's nav tabs */
+.source-toggle-button:focus-visible,
+.source-button:focus-visible {
+    -fx-border-color: -rz-accent;
+    -fx-background-color: -rz-accent, -rz-surface;
+    -fx-background-insets: 0, 2;
+}
+
+.source-toggle-button:selected:focus-visible {
+    -fx-background-color: -rz-accent, -rz-on-accent, -rz-accent;
+    -fx-background-insets: 0, 2, 3;
+}
+
+/* Holds the Text mode content view and the Folder mode placeholder */
+.content-holder {
+    -fx-padding: 16 0 0 0;
+}
+
 /* ── Content view (RichTextFX CodeArea) ─────────── */
 
 .content-area {
