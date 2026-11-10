@@ -123,6 +123,9 @@ public class WorkspaceController implements WorkspaceContract {
     /** Scroll wrapper around codeArea; carries the content-area style. */
     private VirtualizedScrollPane<CodeArea> codeScroll;
 
+    /** Layer above codeScroll that draws zero-length match markers (WS-16). */
+    private EmptyMatchOverlay emptyMatchOverlay;
+
     private final MatchService matchService = new MatchService();
     private final PauseTransition debounce = new PauseTransition(DEBOUNCE_DELAY);
     private final ExecutorService executor = Executors.newSingleThreadExecutor(r -> {
@@ -246,6 +249,10 @@ public class WorkspaceController implements WorkspaceContract {
         codeScroll = new VirtualizedScrollPane<>(codeArea);
         codeScroll.getStyleClass().add("content-area");
         contentHolder.getChildren().add(0, codeScroll);
+
+        // Stacked directly above the text and below the Folder placeholder.
+        emptyMatchOverlay = new EmptyMatchOverlay(codeArea);
+        contentHolder.getChildren().add(1, emptyMatchOverlay);
     }
 
     /**
@@ -272,6 +279,7 @@ public class WorkspaceController implements WorkspaceContract {
     private void applySourceMode() {
         boolean textMode = textModeButton.isSelected();
         setShown(codeScroll, textMode);
+        setShown(emptyMatchOverlay, textMode);
         setShown(openFileButton, textMode);
         setShown(folderPlaceholder, !textMode);
     }
@@ -511,6 +519,7 @@ public class WorkspaceController implements WorkspaceContract {
         int applyFrom = Math.min(windowStart, Math.min(styledFrom, length));
         int applyTo = Math.max(windowEnd, Math.min(styledTo, length));
         codeArea.setStyleSpans(applyFrom, toStyleSpans(plan.spans(), applyFrom, applyTo));
+        emptyMatchOverlay.setPositions(plan.emptyMatchPositions());
 
         styledFrom = windowStart;
         styledTo = windowEnd;
