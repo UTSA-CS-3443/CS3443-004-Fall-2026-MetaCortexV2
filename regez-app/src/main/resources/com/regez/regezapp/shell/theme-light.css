@@ -301,6 +301,13 @@
 }
 
 /* Holds the Text mode content view and the Folder mode placeholder */
+/* Why "Open file" could not load a file (WS-2) */
+.source-message {
+    -fx-text-fill: -rz-error;
+    -fx-font-size: 12px;
+    -fx-padding: 8 2 0 2;
+}
+
 .content-holder {
     -fx-padding: 16 0 0 0;
 }

@@ -8,10 +8,14 @@
 
 package com.regez.regezapp.workspace;
 
+import com.regez.core.io.FileReadErrorKind;
+import com.regez.core.io.FileReadResult;
+import com.regez.core.io.FileReader;
 import com.regez.core.matching.MatchInfo;
 import com.regez.core.matching.MatchService;
 import com.regez.core.matching.MatchServiceResult;
 import com.regez.core.storage.Settings;
+import java.io.File;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -40,6 +44,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.text.Font;
 import javafx.scene.text.Text;
+import javafx.stage.FileChooser;
 import javafx.util.Duration;
 import org.fxmisc.flowless.VirtualizedScrollPane;
 import org.fxmisc.richtext.CodeArea;
@@ -112,6 +117,9 @@ public class WorkspaceController implements WorkspaceContract {
     private Button openFileButton;
 
     @FXML
+    private Label fileMessage;
+
+    @FXML
     private StackPane contentHolder;
 
     @FXML
@@ -133,6 +141,26 @@ public class WorkspaceController implements WorkspaceContract {
         t.setDaemon(true);
         return t;
     });
+
+    /**
+     * Reads files for "Open file" off the FX thread. Separate from the
+     * match executor so opening a file never waits behind a slow
+     * pattern, which can run for up to 2 s before timing out.
+     */
+    private final ExecutorService fileExecutor = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "regez-file");
+        t.setDaemon(true);
+        return t;
+    });
+
+    private final FileReader fileReader = new FileReader();
+
+    /**
+     * Folder of the last file opened, so the chooser starts there next
+     * time. Kept for this session only; Settings stores only the Folder
+     * mode chooser's folder.
+     */
+    private File lastOpenDirectory;
 
     private final Map<ToggleButton, Integer> flagButtons = new LinkedHashMap<>();
     private Settings settings;
@@ -281,7 +309,83 @@ public class WorkspaceController implements WorkspaceContract {
         setShown(codeScroll, textMode);
         setShown(emptyMatchOverlay, textMode);
         setShown(openFileButton, textMode);
+        if (!textMode) {
+            // The message is about Text mode's last open; drop it on leaving.
+            setShown(fileMessage, false);
+        }
         setShown(folderPlaceholder, !textMode);
+    }
+
+    /**
+     * Let the user pick a text file and load it into the Text mode box
+     * (WS-2). The file is read off the FX thread; binary files, files
+     * over 2 MB, and unreadable files leave the box unchanged and show
+     * a message under the button. A loaded file replaces the box's
+     * text as one edit, so Ctrl+Z brings the previous text back.
+     */
+    @FXML
+    private void openFile() {
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle("Open text file");
+        if (lastOpenDirectory != null && lastOpenDirectory.isDirectory()) {
+            chooser.setInitialDirectory(lastOpenDirectory);
+        }
+        File file = chooser.showOpenDialog(openFileButton.getScene().getWindow());
+        if (file == null) {
+            return; // Cancelled
+        }
+        lastOpenDirectory = file.getParentFile();
+        setShown(fileMessage, false);
+        // Prevent a second open while this one is still reading.
+        openFileButton.setDisable(true);
+
+        fileExecutor.submit(() -> {
+            FileReadResult result;
+            try {
+                result = fileReader.readFile(file.toPath());
+            } catch (RuntimeException e) {
+                result = FileReadResult.error(String.valueOf(e.getMessage()));
+            }
+            FileReadResult finalResult = result;
+            Platform.runLater(() -> showFileResult(file.getName(), finalResult));
+        });
+    }
+
+    /**
+     * Put a read file into the Text mode box, or explain why it could
+     * not be opened. FX thread only.
+     *
+     * @param fileName the file's name, for the message
+     * @param result   what FileReader returned
+     */
+    private void showFileResult(String fileName, FileReadResult result) {
+        openFileButton.setDisable(false);
+        if (result.isError()) {
+            fileMessage.setText(fileErrorMessage(fileName, result.getErrorKind()));
+            setShown(fileMessage, true);
+            return;
+        }
+        codeArea.replaceText(result.getContent());
+        codeArea.moveTo(0);
+        codeArea.showParagraphAtTop(0);
+        codeArea.requestFocus();
+    }
+
+    /**
+     * The message shown under "Open file" when a file is rejected.
+     *
+     * @param fileName the file's name
+     * @param kind     why FileReader rejected it
+     * @return a sentence naming the file and the reason
+     */
+    static String fileErrorMessage(String fileName, FileReadErrorKind kind) {
+        String quoted = "“" + fileName + "”";
+        return switch (kind) {
+            case BINARY -> quoted + " looks like a binary file, so it cannot be opened as text.";
+            case OVER_SIZE_LIMIT -> quoted + " is larger than 2 MB, the most Text mode can open.";
+            case NOT_FOUND -> quoted + " could not be found.";
+            case IO_ERROR -> quoted + " could not be read.";
+        };
     }
 
     /**
