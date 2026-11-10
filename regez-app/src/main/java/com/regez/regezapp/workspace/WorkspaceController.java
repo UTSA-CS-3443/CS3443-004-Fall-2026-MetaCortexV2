@@ -1,9 +1,12 @@
 /* *************************************************
- *  Purpose: Controls the Workspace screen's pattern
- *           input, flag toggles, debounce, match
- *           summary, and error display. Implements
- *           WorkspaceContract so other screens can
- *           push work into the Workspace.
+ *  Purpose: Controls the Workspace screen's Text and
+ *           Folder toggle, Text mode content view with
+ *           match highlights and selection, "Open
+ *           file", pattern input, flag toggles,
+ *           debounce, match summary, and error
+ *           display. Implements WorkspaceContract so
+ *           other screens can push work into the
+ *           Workspace.
  ************************************************* */
 
 package com.regez.regezapp.workspace;
@@ -344,7 +347,9 @@ public class WorkspaceController implements WorkspaceContract {
             try {
                 result = fileReader.readFile(file.toPath());
             } catch (RuntimeException e) {
-                result = FileReadResult.error(String.valueOf(e.getMessage()));
+                // A fixed message: error() rejects a blank one, and the
+                // message shown comes from the error kind anyway.
+                result = FileReadResult.error("Unexpected error while reading the file");
             }
             FileReadResult finalResult = result;
             Platform.runLater(() -> showFileResult(file.getName(), finalResult));
