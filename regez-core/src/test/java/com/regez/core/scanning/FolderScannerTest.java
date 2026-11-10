@@ -4,10 +4,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.regez.core.io.FileReader;
 import com.regez.core.matching.MatchService;
 import java.io.IOException;
+import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
@@ -19,6 +21,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
@@ -144,7 +147,14 @@ class FolderScannerTest {
         Path realFile = tempDir.resolve("real.txt");
         Files.writeString(realFile, "content");
         Path link = tempDir.resolve("link.txt");
-        Files.createSymbolicLink(link, realFile);
+        try {
+            Files.createSymbolicLink(link, realFile);
+        } catch (FileSystemException e) {
+            if (!OS.WINDOWS.isCurrentOs() || System.getenv("CI") != null) {
+                throw e;
+            }
+            assumeTrue(false, "Symlink creation needs admin or Developer Mode on Windows: " + e.getMessage());
+        }
 
         ScanResult result = scanner.scan(tempDir, null);
 
