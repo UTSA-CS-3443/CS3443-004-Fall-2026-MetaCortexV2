@@ -8,6 +8,7 @@
 
 package com.regez.regezapp.workspace;
 
+import com.regez.core.matching.MatchInfo;
 import com.regez.core.matching.MatchService;
 import com.regez.core.matching.MatchServiceResult;
 import com.regez.core.storage.Settings;
@@ -19,6 +20,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.css.PseudoClass;
@@ -121,6 +123,15 @@ public class WorkspaceController implements WorkspaceContract {
      * Read and written on the FX thread only.
      */
     private long textVersion;
+
+    /**
+     * Stored matches from the last successful run, in text order
+     * (Matcher.find() order). Empty after an error, a warning, or an
+     * empty pattern. The highlighter reads this. FX thread only.
+     * Defined up here to initialize the object as an empty list and not as null.
+     * This prevents errors where reads are run before first match result.
+     */
+    private List<MatchInfo> currentMatches = List.of();
 
     private int lastCursorPosition = -1;
 
@@ -239,26 +250,51 @@ public class WorkspaceController implements WorkspaceContract {
         AtomicBoolean currentCancel = cancelFlag;
 
         executor.submit(() -> {
+            MatchServiceResult result;
             try {
-                Pattern pattern = Pattern.compile(regex, flags);
-                MatchServiceResult result = matchService.findMatches(pattern, text, currentCancel);
-                Platform.runLater(() -> {
-                    // Drop the result if the text was edited while it ran;
-                    // the rematch scheduled by that edit replaces it.
-                    if (!currentCancel.get() && version == textVersion) {
-                        displayResult(regex, result);
-                    }
-                });
-            } catch (Exception e) {
+                result = computeMatches(regex, flags, text, currentCancel);
+            } catch (RuntimeException e) {
                 e.printStackTrace();
-                Platform.runLater(() -> {
-                    if (!currentCancel.get()) {
-                        clearState();
-                        showError("Unexpected error: " + e, -1);
-                    }
-                });
+                result = MatchServiceResult.error("Unexpected error: " + e.getMessage(), -1);
             }
+            MatchServiceResult finalResult = result;
+            Platform.runLater(() -> {
+                // Drop the result if the text was edited while it ran;
+                // the rematch scheduled by that edit replaces it.
+                if (!currentCancel.get() && version == textVersion) {
+                    displayResult(regex, finalResult);
+                }
+            });
         });
+    }
+
+    /**
+     * Compile and run the pattern through MatchService. Runs on the
+     * background executor. A syntax error becomes an error result
+     * carrying Java's description and position, so the caret can be
+     * shown under the error (WS-13).
+     *
+     * @param regex  the pattern text
+     * @param flags  the Pattern flags bitmask
+     * @param text   the text to search
+     * @param cancel the cancel flag for this run
+     * @return the match result
+     */
+    private MatchServiceResult computeMatches(String regex, int flags, String text, AtomicBoolean cancel) {
+        if (regex == null || regex.isEmpty()) {
+            // WS-14: no matching at all. An empty pattern would otherwise
+            // produce an empty match at every position in the text.
+            return MatchServiceResult.empty();
+        }
+        Pattern pattern;
+        try {
+            pattern = matchService.compilePattern(regex, flags);
+        } catch (PatternSyntaxException e) {
+            return MatchServiceResult.error(e.getDescription(), e.getIndex());
+        } catch (IllegalArgumentException e) {
+            return MatchServiceResult.error(e.getMessage(), -1);
+        }
+        return matchService.findMatches(pattern, text, cancel);
     }
 
     /**
@@ -284,6 +320,7 @@ public class WorkspaceController implements WorkspaceContract {
      */
     private void displayResult(String regex, MatchServiceResult result) {
         clearState();
+        currentMatches = List.of();
 
         if (regex == null || regex.isEmpty()) {
             return;
@@ -294,6 +331,7 @@ public class WorkspaceController implements WorkspaceContract {
         } else if (result.hasWarning()) {
             showError(result.getWarning(), -1);
         } else if (result.isSuccess()) {
+            currentMatches = result.getMatches();
             showSummary(result.getTotalCount());
         }
     }
