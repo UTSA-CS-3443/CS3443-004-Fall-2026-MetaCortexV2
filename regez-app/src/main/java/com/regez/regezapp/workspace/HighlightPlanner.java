@@ -113,6 +113,36 @@ public final class HighlightPlanner {
     }
 
     /**
+     * Find the match at a caret position, so placing the caret in a
+     * match selects it (WS-21). A match contains the position if it
+     * starts at or before it and ends after it. A caret just past a
+     * match's last character also counts, unless another match starts
+     * there, since the caret then sits inside that one. Zero-length
+     * matches are never found this way; they have no characters to
+     * place the caret in.
+     *
+     * @param matches  stored matches in Matcher.find() order
+     * @param position caret offset in the text
+     * @return the index of the match at position, or -1 if none
+     */
+    public static int matchIndexAt(List<MatchInfo> matches, int position) {
+        // First match ending after position. It is the only one that can
+        // contain position, since matches do not overlap.
+        int index = firstCandidate(matches, position + 1);
+        if (index < matches.size() && matches.get(index).getStart() <= position) {
+            return index;
+        }
+        // Otherwise, a non-empty match ending exactly at position. Skip any
+        // zero-length match sitting at the same spot.
+        for (int i = index - 1; i >= 0 && matches.get(i).getEnd() == position; i--) {
+            if (!matches.get(i).isEmpty()) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /**
      * Binary search for the first match that could reach the window:
      * the first whose end is at or after windowStart.
      *

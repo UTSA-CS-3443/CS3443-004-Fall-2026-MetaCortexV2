@@ -170,6 +170,43 @@ class HighlightPlannerTest {
         assertEquals(new Span(50_090, 50_093, color(5_009)), plan.spans().get(9));
     }
 
+    /** Verify a caret inside a match, at its start, or just past its end finds it. */
+    @Test
+    void matchIndexAtFindsContainingMatch() {
+        List<MatchInfo> matches = List.of(match(2, 5), match(10, 12));
+        assertEquals(0, HighlightPlanner.matchIndexAt(matches, 2));
+        assertEquals(0, HighlightPlanner.matchIndexAt(matches, 4));
+        assertEquals(0, HighlightPlanner.matchIndexAt(matches, 5));
+        assertEquals(1, HighlightPlanner.matchIndexAt(matches, 11));
+    }
+
+    /** Verify a caret outside every match finds nothing. */
+    @Test
+    void matchIndexAtOutsideMatchesIsNone() {
+        List<MatchInfo> matches = List.of(match(2, 5), match(10, 12));
+        assertEquals(-1, HighlightPlanner.matchIndexAt(matches, 0));
+        assertEquals(-1, HighlightPlanner.matchIndexAt(matches, 7));
+        assertEquals(-1, HighlightPlanner.matchIndexAt(matches, 50));
+        assertEquals(-1, HighlightPlanner.matchIndexAt(List.of(), 0));
+    }
+
+    /** Verify a caret between adjacent matches picks the one it sits inside. */
+    @Test
+    void matchIndexAtBoundaryPrefersLaterMatch() {
+        List<MatchInfo> matches = List.of(match(0, 3), match(3, 6));
+        assertEquals(1, HighlightPlanner.matchIndexAt(matches, 3));
+        assertEquals(1, HighlightPlanner.matchIndexAt(matches, 6));
+    }
+
+    /** Verify zero-length matches are skipped, even one at a match's end. */
+    @Test
+    void matchIndexAtSkipsEmptyMatches() {
+        // What a* finds in "aab": [0,2], [2,2], [3,3]
+        List<MatchInfo> matches = List.of(match(0, 2), empty(2), empty(3));
+        assertEquals(0, HighlightPlanner.matchIndexAt(matches, 2));
+        assertEquals(-1, HighlightPlanner.matchIndexAt(matches, 3));
+    }
+
     /** Verify firstCandidate at both ends of the list. */
     @Test
     void firstCandidateHandlesListEnds() {

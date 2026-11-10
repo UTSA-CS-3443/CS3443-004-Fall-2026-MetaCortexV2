@@ -46,6 +46,7 @@ import org.fxmisc.richtext.CodeArea;
 import org.fxmisc.richtext.LineNumberFactory;
 import org.fxmisc.richtext.model.StyleSpans;
 import org.fxmisc.richtext.model.StyleSpansBuilder;
+import org.fxmisc.richtext.model.TwoDimensional.Bias;
 
 /**
  * Workspace screen controller. Owns the source toggle, the Text mode
@@ -154,7 +155,11 @@ public class WorkspaceController implements WorkspaceContract {
     /** The textVersion that currentMatches were found in. FX thread only. */
     private long matchesTextVersion;
 
-    /** Index into currentMatches of the selected match, or -1 for none. */
+    /**
+     * Index into currentMatches of the selected match, or -1 for none.
+     * Set by moving the caret into a match or by selectMatch(); reset
+     * whenever a new match result arrives. FX thread only.
+     */
     private int selectedMatchIndex = -1;
 
     /** Character range [styledFrom, styledTo) that may carry highlight styles. */
@@ -236,6 +241,7 @@ public class WorkspaceController implements WorkspaceContract {
             setTextContent(val);
         });
         codeArea.getVisibleParagraphs().addListener((InvalidationListener) obs -> onViewportChanged());
+        codeArea.caretPositionProperty().addListener((obs, old, val) -> onCaretMoved(val));
 
         codeScroll = new VirtualizedScrollPane<>(codeArea);
         codeScroll.getStyleClass().add("content-area");
@@ -373,6 +379,8 @@ public class WorkspaceController implements WorkspaceContract {
     private void displayResult(String regex, MatchServiceResult result) {
         clearState();
         currentMatches = List.of();
+        // The old index points into the old list, so it means nothing now.
+        selectedMatchIndex = -1;
         // Only called when the result belongs to the current text.
         matchesTextVersion = textVersion;
 
@@ -389,6 +397,79 @@ public class WorkspaceController implements WorkspaceContract {
 
         // Errors, warnings, and an empty pattern clear the highlights (WS-13, WS-14).
         refreshHighlights();
+    }
+
+    /**
+     * Select a match, move the caret to its start, and scroll it into
+     * view if it is off screen (WS-21, WS-31). The Matches panel (W-4)
+     * calls this when a row is clicked. Does nothing while the text has
+     * been edited since the last match result, because the stored
+     * offsets may no longer fit the text; the pending rematch replaces
+     * them within moments.
+     *
+     * @param index index into the current matches, or -1 to clear the
+     *              selection
+     * @throws IllegalArgumentException if index is not -1 and not a
+     *         valid match index
+     */
+    public void selectMatch(int index) {
+        if (index < -1 || index >= currentMatches.size()) {
+            throw new IllegalArgumentException(
+                    "Match index " + index + " is out of range for " + currentMatches.size() + " matches");
+        }
+        if (matchesTextVersion != textVersion) {
+            return;
+        }
+        if (index >= 0) {
+            int start = currentMatches.get(index).getStart();
+            // Moving the caret fires onCaretMoved, which picks the match
+            // under the caret. Set the index afterwards so a zero-length
+            // match stays selected rather than a neighbor ending there.
+            codeArea.moveTo(start);
+            scrollIntoView(codeArea.offsetToPosition(start, Bias.Forward).getMajor());
+        }
+        setSelectedMatchIndex(index);
+    }
+
+    /**
+     * Select the match under the caret, or none if the caret is outside
+     * every match (WS-21). Skipped while the stored matches belong to
+     * older text, which also covers caret moves caused by typing.
+     *
+     * @param position the new caret offset
+     */
+    private void onCaretMoved(int position) {
+        if (matchesTextVersion != textVersion) {
+            return;
+        }
+        setSelectedMatchIndex(HighlightPlanner.matchIndexAt(currentMatches, position));
+    }
+
+    /**
+     * Change the selected match and restyle if it actually changed, so
+     * caret moves inside one match cost nothing.
+     *
+     * @param index the new selected index, or -1 for none
+     */
+    private void setSelectedMatchIndex(int index) {
+        if (index == selectedMatchIndex) {
+            return;
+        }
+        selectedMatchIndex = index;
+        refreshHighlights();
+    }
+
+    /**
+     * Center a paragraph in the view unless it is already visible, so
+     * selecting a match on screen does not jump the view.
+     *
+     * @param paragraph index of the paragraph to show
+     */
+    private void scrollIntoView(int paragraph) {
+        int[] visible = visibleParagraphRange();
+        if (visible == null || paragraph < visible[0] || paragraph > visible[1]) {
+            codeArea.showParagraphAtCenter(paragraph);
+        }
     }
 
     /**
