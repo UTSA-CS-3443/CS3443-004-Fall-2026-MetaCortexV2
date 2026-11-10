@@ -13,7 +13,10 @@
     -rz-error-bg: #fff5f3;
     -rz-flag-off: #a8a6a0;
     -rz-flag-on: #1f1e1b;
-    -rz-highlight: #fde68a;
+    -rz-highlight-0: #fde68a;
+    -rz-highlight-1: #bbf7d0;
+    -rz-highlight-2: #fbcfe8;
+    -rz-highlight-3: #99f6e4;
     -rz-highlight-selected: #f59e0b;
     -rz-highlight-selected-border: #92400e;
     -rz-empty-match: #c2410c;
@@ -335,9 +338,22 @@
     -fx-padding: 0 8 0 8;
 }
 
-/* Every match (WS-21) */
-.content-area .match {
-    -rtfx-background-color: -rz-highlight;
+/* Every match (WS-21). Colors rotate by match number so neighboring
+   matches stay distinct; the count is HighlightPlanner.MATCH_COLOR_COUNT. */
+.content-area .match-0 {
+    -rtfx-background-color: -rz-highlight-0;
+}
+
+.content-area .match-1 {
+    -rtfx-background-color: -rz-highlight-1;
+}
+
+.content-area .match-2 {
+    -rtfx-background-color: -rz-highlight-2;
+}
+
+.content-area .match-3 {
+    -rtfx-background-color: -rz-highlight-3;
 }
 
 /* The selected match: stronger fill plus an outline, so it is not color alone */

@@ -12,6 +12,8 @@ import com.regez.core.matching.MatchInfo;
 import com.regez.core.matching.MatchService;
 import com.regez.core.matching.MatchServiceResult;
 import com.regez.core.storage.Settings;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,6 +25,7 @@ import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
+import javafx.beans.InvalidationListener;
 import javafx.css.PseudoClass;
 import javafx.fxml.FXML;
 import javafx.geometry.Bounds;
@@ -41,6 +44,8 @@ import javafx.util.Duration;
 import org.fxmisc.flowless.VirtualizedScrollPane;
 import org.fxmisc.richtext.CodeArea;
 import org.fxmisc.richtext.LineNumberFactory;
+import org.fxmisc.richtext.model.StyleSpans;
+import org.fxmisc.richtext.model.StyleSpansBuilder;
 
 /**
  * Workspace screen controller. Owns the source toggle, the Text mode
@@ -52,6 +57,19 @@ public class WorkspaceController implements WorkspaceContract {
 
     private static final Duration DEBOUNCE_DELAY = Duration.millis(150);
     private static final PseudoClass ERROR_CLASS = PseudoClass.getPseudoClass("error");
+
+    /** Paragraphs styled above and below the visible ones (WS-33). */
+    private static final int HIGHLIGHT_BUFFER_PARAGRAPHS = 50;
+
+    /**
+     * How close the viewport may get to the edge of the highlighted
+     * window before it is restyled. Smaller than the buffer, so a
+     * refresh happens before unstyled lines scroll into view.
+     */
+    private static final int HIGHLIGHT_MARGIN_PARAGRAPHS = 10;
+
+    /** Paragraphs treated as visible before the content view is laid out. */
+    private static final int FALLBACK_VISIBLE_PARAGRAPHS = 60;
 
     @FXML
     private HBox patternFrame;
@@ -133,6 +151,25 @@ public class WorkspaceController implements WorkspaceContract {
      */
     private List<MatchInfo> currentMatches = List.of();
 
+    /** The textVersion that currentMatches were found in. FX thread only. */
+    private long matchesTextVersion;
+
+    /** Index into currentMatches of the selected match, or -1 for none. */
+    private int selectedMatchIndex = -1;
+
+    /** Character range [styledFrom, styledTo) that may carry highlight styles. */
+    private int styledFrom;
+
+    private int styledTo;
+
+    /** Paragraph range the current highlights cover, including the buffer. */
+    private int windowFirstParagraph = -1;
+
+    private int windowLastParagraph = -1;
+
+    /** True while a viewport-driven refresh is waiting to run. */
+    private boolean refreshQueued;
+
     private int lastCursorPosition = -1;
 
     /**
@@ -183,7 +220,22 @@ public class WorkspaceController implements WorkspaceContract {
     private void initContentView() {
         codeArea = new CodeArea();
         codeArea.setParagraphGraphicFactory(LineNumberFactory.get(codeArea));
-        codeArea.textProperty().addListener((obs, old, val) -> setTextContent(val));
+        codeArea.textProperty().addListener((obs, old, val) -> {
+            // Edits move existing highlights, and only the change in length
+            // is known here, not where it happened. Widen the styled range
+            // on the side the highlights may have moved toward, so the
+            // next refresh still clears them. Too wide is harmless.
+            int growth = val.length() - old.length();
+            if (growth > 0) {
+                // Inserted text pushes highlights later.
+                styledTo += growth;
+            } else if (growth < 0) {
+                // Deleted text pulls highlights earlier.
+                styledFrom = Math.max(0, styledFrom + growth);
+            }
+            setTextContent(val);
+        });
+        codeArea.getVisibleParagraphs().addListener((InvalidationListener) obs -> onViewportChanged());
 
         codeScroll = new VirtualizedScrollPane<>(codeArea);
         codeScroll.getStyleClass().add("content-area");
@@ -321,19 +373,138 @@ public class WorkspaceController implements WorkspaceContract {
     private void displayResult(String regex, MatchServiceResult result) {
         clearState();
         currentMatches = List.of();
+        // Only called when the result belongs to the current text.
+        matchesTextVersion = textVersion;
 
-        if (regex == null || regex.isEmpty()) {
+        if (regex != null && !regex.isEmpty()) {
+            if (result.isError()) {
+                showError(result.getErrorDescription(), result.getErrorIndex());
+            } else if (result.hasWarning()) {
+                showError(result.getWarning(), -1);
+            } else if (result.isSuccess()) {
+                currentMatches = result.getMatches();
+                showSummary(result.getTotalCount());
+            }
+        }
+
+        // Errors, warnings, and an empty pattern clear the highlights (WS-13, WS-14).
+        refreshHighlights();
+    }
+
+    /**
+     * Restyle the content view so the highlight window covers the
+     * visible paragraphs plus a buffer on each side (WS-21, WS-33).
+     * Styles left over from the previous window are cleared in the
+     * same call. Skipped while the stored matches belong to older
+     * text; the rematch scheduled by the edit refreshes them.
+     */
+    private void refreshHighlights() {
+        if (matchesTextVersion != textVersion) {
             return;
         }
 
-        if (result.isError()) {
-            showError(result.getErrorDescription(), result.getErrorIndex());
-        } else if (result.hasWarning()) {
-            showError(result.getWarning(), -1);
-        } else if (result.isSuccess()) {
-            currentMatches = result.getMatches();
-            showSummary(result.getTotalCount());
+        int lastParagraph = codeArea.getParagraphs().size() - 1;
+        int[] visible = visibleParagraphRange();
+        int firstVisible;
+        int lastVisible;
+        if (visible == null) {
+            // Not laid out yet, or hidden in Folder mode: style the top of
+            // the text. The viewport listener corrects it once it is shown.
+            firstVisible = 0;
+            lastVisible = Math.min(lastParagraph, FALLBACK_VISIBLE_PARAGRAPHS);
+        } else {
+            firstVisible = visible[0];
+            lastVisible = visible[1];
         }
+
+        windowFirstParagraph = Math.max(0, firstVisible - HIGHLIGHT_BUFFER_PARAGRAPHS);
+        windowLastParagraph = Math.min(lastParagraph, lastVisible + HIGHLIGHT_BUFFER_PARAGRAPHS);
+        int windowStart = codeArea.getAbsolutePosition(windowFirstParagraph, 0);
+        int windowEnd = codeArea.getAbsolutePosition(
+                windowLastParagraph, codeArea.getParagraph(windowLastParagraph).length());
+
+        HighlightPlanner.Plan plan = HighlightPlanner.plan(currentMatches, selectedMatchIndex, windowStart, windowEnd);
+
+        // Cover the old window too, so its highlights are cleared.
+        int length = codeArea.getLength();
+        int applyFrom = Math.min(windowStart, Math.min(styledFrom, length));
+        int applyTo = Math.max(windowEnd, Math.min(styledTo, length));
+        codeArea.setStyleSpans(applyFrom, toStyleSpans(plan.spans(), applyFrom, applyTo));
+
+        styledFrom = windowStart;
+        styledTo = windowEnd;
+    }
+
+    /**
+     * Convert planned spans into RichTextFX style spans covering
+     * [from, to), with no style in the gaps so old highlights clear.
+     *
+     * @param spans planned spans in text order, all inside [from, to)
+     * @param from  first offset to style
+     * @param to    offset just past the last one to style
+     * @return style spans whose total length is to - from
+     */
+    private static StyleSpans<Collection<String>> toStyleSpans(List<HighlightPlanner.Span> spans, int from, int to) {
+        StyleSpansBuilder<Collection<String>> builder = new StyleSpansBuilder<>();
+        int position = from;
+        for (HighlightPlanner.Span span : spans) {
+            if (span.start() > position) {
+                builder.add(Collections.emptyList(), span.start() - position);
+            }
+            builder.add(Collections.singletonList(span.styleClass()), span.end() - span.start());
+            position = span.end();
+        }
+        // Always add the tail, even when empty: the builder needs at least one span.
+        builder.add(Collections.emptyList(), to - position);
+        return builder.create();
+    }
+
+    /**
+     * Called when the visible paragraphs change, from scrolling, resizing,
+     * or edits. Queues a highlight refresh only once the viewport nears
+     * the edge of the highlighted window, so scrolling within the buffer
+     * costs nothing. The refresh runs after the current layout pass,
+     * because restyling inside RichTextFX's layout is not safe.
+     */
+    private void onViewportChanged() {
+        if (refreshQueued) {
+            return;
+        }
+        int[] visible = visibleParagraphRange();
+        if (visible == null) {
+            return;
+        }
+        int lastParagraph = codeArea.getParagraphs().size() - 1;
+        boolean covered = windowFirstParagraph <= Math.max(0, visible[0] - HIGHLIGHT_MARGIN_PARAGRAPHS)
+                && windowLastParagraph >= Math.min(lastParagraph, visible[1] + HIGHLIGHT_MARGIN_PARAGRAPHS);
+        if (covered) {
+            return;
+        }
+        refreshQueued = true;
+        Platform.runLater(() -> {
+            refreshQueued = false;
+            refreshHighlights();
+        });
+    }
+
+    /**
+     * Find the first and last visible paragraphs, as indexes into all
+     * paragraphs. RichTextFX's lastVisibleParToAllParIndex() throws when
+     * no paragraphs are visible, which happens briefly mid-scroll while
+     * cells are recycled, so the empty case is checked first.
+     *
+     * @return {first, last}, or null if none are visible right now
+     */
+    private int[] visibleParagraphRange() {
+        if (codeArea.getVisibleParagraphs().isEmpty()) {
+            return null;
+        }
+        int first = codeArea.firstVisibleParToAllParIndex();
+        int last = codeArea.lastVisibleParToAllParIndex();
+        if (first < 0 || last < 0) {
+            return null;
+        }
+        return new int[] {first, last};
     }
 
     /**
