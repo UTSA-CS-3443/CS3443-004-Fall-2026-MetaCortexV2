@@ -813,6 +813,10 @@ public class WorkspaceController implements WorkspaceContract {
      * CodeArea on every edit, or by the folder scanner (W-3) when the
      * shown file changes. Must be called on the FX thread.
      *
+     * <p>To change what Text mode shows, replace the CodeArea's text
+     * instead (as loadExercise does); its listener calls this. Calling
+     * this directly in Text mode would match text the user cannot see.
+     *
      * @param text the text content to search
      */
     public void setTextContent(String text) {
@@ -824,7 +828,9 @@ public class WorkspaceController implements WorkspaceContract {
     @Override
     public boolean hasUnsavedWork() {
         String pattern = patternInput.getText();
-        return (pattern != null && !pattern.isEmpty()) || !textContent.isEmpty();
+        // The Text mode box itself, not textContent, which in Folder mode
+        // (W-3) holds the shown file rather than anything the user typed.
+        return (pattern != null && !pattern.isEmpty()) || codeArea.getLength() > 0;
     }
 
     @Override
@@ -833,12 +839,24 @@ public class WorkspaceController implements WorkspaceContract {
         applyStringFlags(flags);
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>The test strings go into the Text mode CodeArea, so they are
+     * shown, highlighted, and editable; its listener then rematches. A
+     * null list clears the box, since the exercise replaces whatever
+     * was there. Confirming the overwrite is the caller's job
+     * (TUT-14), using hasUnsavedWork. The load is one edit, so Ctrl+Z
+     * in the box brings back the previous text.
+     */
     @Override
     public void loadExercise(String pattern, List<String> testStrings) {
+        textModeButton.setSelected(true);
+        setShown(fileMessage, false);
         patternInput.setText(pattern != null ? pattern : "");
-        if (testStrings != null) {
-            setTextContent(String.join("\n", testStrings));
-        }
+        codeArea.replaceText(testStrings != null ? String.join("\n", testStrings) : "");
+        codeArea.moveTo(0);
+        codeArea.showParagraphAtTop(0);
     }
 
     @Override
