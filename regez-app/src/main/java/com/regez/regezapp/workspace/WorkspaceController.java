@@ -14,7 +14,7 @@ package com.regez.regezapp.workspace;
 import com.regez.core.io.FileReadErrorKind;
 import com.regez.core.io.FileReadResult;
 import com.regez.core.io.FileReader;
-import com.regez.core.matching.MatchInfo;
+import com.regez.core.matching.MatchPositions;
 import com.regez.core.matching.MatchService;
 import com.regez.core.matching.MatchServiceResult;
 import com.regez.core.storage.Settings;
@@ -178,13 +178,16 @@ public class WorkspaceController implements WorkspaceContract {
     private long textVersion;
 
     /**
-     * Stored matches from the last successful run, in text order
-     * (Matcher.find() order). Empty after an error, a warning, or an
-     * empty pattern. The highlighter reads this. FX thread only.
-     * Defined up here to initialize the object as an empty list and not as null.
+     * Positions of every match from the last successful run, in text
+     * order (Matcher.find() order), including matches past the 10,000
+     * the matches list stores, so highlights never stop at the cap
+     * (WS-21, WS-33). The first 10,000 line up index for index with the
+     * stored list. Empty after an error, a warning, or an empty pattern.
+     * The highlighter reads this. FX thread only.
+     * Defined up here to initialize the object as empty and not as null.
      * This prevents errors where reads are run before first match result.
      */
-    private List<MatchInfo> currentMatches = List.of();
+    private MatchPositions currentMatches = MatchPositions.empty();
 
     /**
      * Color rotation number for each entry of currentMatches, counting
@@ -480,7 +483,9 @@ public class WorkspaceController implements WorkspaceContract {
         } catch (IllegalArgumentException e) {
             return MatchServiceResult.error(e.getMessage(), -1);
         }
-        return matchService.findMatches(pattern, text, cancel);
+        // Record every match's position so highlights cover matches past
+        // the 10,000 the list stores (WS-21, WS-33).
+        return matchService.findMatches(pattern, text, cancel, true);
     }
 
     /**
@@ -506,7 +511,7 @@ public class WorkspaceController implements WorkspaceContract {
      */
     private void displayResult(String regex, MatchServiceResult result) {
         clearState();
-        currentMatches = List.of();
+        currentMatches = MatchPositions.empty();
         currentColorOrdinals = new int[0];
         // The old index points into the old list, so it means nothing now.
         selectedMatchIndex = -1;
@@ -519,7 +524,7 @@ public class WorkspaceController implements WorkspaceContract {
             } else if (result.hasWarning()) {
                 showError(result.getWarning(), -1);
             } else if (result.isSuccess()) {
-                currentMatches = result.getMatches();
+                currentMatches = result.getAllPositions();
                 currentColorOrdinals = HighlightPlanner.colorOrdinals(currentMatches);
                 showSummary(result.getTotalCount());
             }
@@ -538,7 +543,9 @@ public class WorkspaceController implements WorkspaceContract {
      * them within moments.
      *
      * @param index index into the current matches, or -1 to clear the
-     *              selection
+     *              selection. Indexes below 10,000 are also rows of the
+     *              stored matches list; higher ones exist only as
+     *              highlights past the list cap.
      * @throws IllegalArgumentException if index is not -1 and not a
      *         valid match index
      */
@@ -551,7 +558,7 @@ public class WorkspaceController implements WorkspaceContract {
             return;
         }
         if (index >= 0) {
-            int start = currentMatches.get(index).getStart();
+            int start = currentMatches.getStart(index);
             // Moving the caret fires onCaretMoved, which picks the match
             // under the caret. Set the index afterwards so a zero-length
             // match stays selected rather than a neighbor ending there.

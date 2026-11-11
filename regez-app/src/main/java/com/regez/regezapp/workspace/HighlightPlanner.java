@@ -8,16 +8,18 @@
 
 package com.regez.regezapp.workspace;
 
-import com.regez.core.matching.MatchInfo;
+import com.regez.core.matching.MatchPositions;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Turns the stored matches into highlight spans and zero-length
+ * Turns match positions into highlight spans and zero-length
  * marker positions for one window of text. The window is a
  * character range [windowStart, windowEnd] of the content.
  *
- * <p>Matches must be in Matcher.find() order, as MatchService
+ * <p>The positions cover every match, not just the 10,000 the
+ * matches list stores, so highlights do not stop at the cap (WS-21,
+ * WS-33). They must be in Matcher.find() order, as MatchService
  * returns them: sorted by start and non-overlapping. That keeps
  * their end offsets in order too, which the binary search relies on.
  */
@@ -62,19 +64,19 @@ public final class HighlightPlanner {
      * every other color. Computed once per match result, since the
      * highlighter cannot count what came before its window.
      *
-     * @param matches stored matches in Matcher.find() order
+     * @param matches all match positions in Matcher.find() order
      * @return for each match, its position among the non-empty matches,
      *         or -1 for a zero-length match
      * @throws IllegalArgumentException if matches is null
      */
-    public static int[] colorOrdinals(List<MatchInfo> matches) {
+    public static int[] colorOrdinals(MatchPositions matches) {
         if (matches == null) {
             throw new IllegalArgumentException("Matches must not be null");
         }
         int[] ordinals = new int[matches.size()];
         int next = 0;
         for (int i = 0; i < ordinals.length; i++) {
-            ordinals[i] = matches.get(i).isEmpty() ? -1 : next++;
+            ordinals[i] = matches.isEmpty(i) ? -1 : next++;
         }
         return ordinals;
     }
@@ -82,7 +84,7 @@ public final class HighlightPlanner {
     /**
      * Plan the highlights for one window of text.
      *
-     * @param matches       stored matches in Matcher.find() order
+     * @param matches       all match positions in Matcher.find() order
      * @param colorOrdinals colorOrdinals(matches), computed once per
      *                      match result
      * @param selectedIndex index into matches of the selected match,
@@ -95,7 +97,7 @@ public final class HighlightPlanner {
      *         reversed
      */
     public static Plan plan(
-            List<MatchInfo> matches, int[] colorOrdinals, int selectedIndex, int windowStart, int windowEnd) {
+            MatchPositions matches, int[] colorOrdinals, int selectedIndex, int windowStart, int windowEnd) {
         if (matches == null) {
             throw new IllegalArgumentException("Matches must not be null");
         }
@@ -110,20 +112,20 @@ public final class HighlightPlanner {
         List<Integer> emptyPositions = new ArrayList<>();
 
         for (int i = firstCandidate(matches, windowStart); i < matches.size(); i++) {
-            MatchInfo match = matches.get(i);
-            if (match.getStart() > windowEnd) {
+            int matchStart = matches.getStart(i);
+            if (matchStart > windowEnd) {
                 break;
             }
-            if (match.isEmpty()) {
+            if (matches.isEmpty(i)) {
                 // A marker sits between characters, so one at either edge
                 // of the window still belongs to it.
-                if (match.getStart() >= windowStart) {
-                    emptyPositions.add(match.getStart());
+                if (matchStart >= windowStart) {
+                    emptyPositions.add(matchStart);
                 }
                 continue;
             }
-            int start = Math.max(match.getStart(), windowStart);
-            int end = Math.min(match.getEnd(), windowEnd);
+            int start = Math.max(matchStart, windowStart);
+            int end = Math.min(matches.getEnd(i), windowEnd);
             if (start < end) {
                 String styleClass = (i == selectedIndex) ? SELECTED_CLASS : matchClass(colorOrdinals[i]);
                 spans.add(new Span(start, end, styleClass));
@@ -153,21 +155,21 @@ public final class HighlightPlanner {
      * matches are never found this way; they have no characters to
      * place the caret in.
      *
-     * @param matches  stored matches in Matcher.find() order
+     * @param matches  all match positions in Matcher.find() order
      * @param position caret offset in the text
      * @return the index of the match at position, or -1 if none
      */
-    public static int matchIndexAt(List<MatchInfo> matches, int position) {
+    public static int matchIndexAt(MatchPositions matches, int position) {
         // First match ending after position. It is the only one that can
         // contain position, since matches do not overlap.
         int index = firstCandidate(matches, position + 1);
-        if (index < matches.size() && matches.get(index).getStart() <= position) {
+        if (index < matches.size() && matches.getStart(index) <= position) {
             return index;
         }
         // Otherwise, a non-empty match ending exactly at position. Skip any
         // zero-length match sitting at the same spot.
-        for (int i = index - 1; i >= 0 && matches.get(i).getEnd() == position; i--) {
-            if (!matches.get(i).isEmpty()) {
+        for (int i = index - 1; i >= 0 && matches.getEnd(i) == position; i--) {
+            if (!matches.isEmpty(i)) {
                 return i;
             }
         }
@@ -178,16 +180,16 @@ public final class HighlightPlanner {
      * Binary search for the first match that could reach the window:
      * the first whose end is at or after windowStart.
      *
-     * @param matches     stored matches in Matcher.find() order
+     * @param matches     all match positions in Matcher.find() order
      * @param windowStart first character offset of the window
      * @return that match's index, or matches.size() if none
      */
-    static int firstCandidate(List<MatchInfo> matches, int windowStart) {
+    static int firstCandidate(MatchPositions matches, int windowStart) {
         int low = 0;
         int high = matches.size();
         while (low < high) {
             int mid = (low + high) >>> 1;
-            if (matches.get(mid).getEnd() < windowStart) {
+            if (matches.getEnd(mid) < windowStart) {
                 low = mid + 1;
             } else {
                 high = mid;
