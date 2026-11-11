@@ -13,7 +13,14 @@
     -rz-error-bg: #fff5f3;
     -rz-flag-off: #a8a6a0;
     -rz-flag-on: #1f1e1b;
-    -rz-highlight: #fde68a;
+    -rz-highlight-0: #b3d9ff;
+    -rz-highlight-1: #fde0a1;
+    -rz-highlight-2: #80bfff;
+    -rz-highlight-3: #fcc44d;
+    -rz-highlight-selected: #f59e0b;
+    -rz-highlight-selected-border: #92400e;
+    -rz-empty-match: #9c78f8;
+    -rz-text-selection: #c7d7f5;
 
     -fx-font-family: "Inter";
     -fx-font-size: 14px;
@@ -240,4 +247,133 @@
 
 .content-placeholder {
     -fx-alignment: center;
+}
+
+/* ── Source column (WS-1, WS-2) ─────────────────── */
+
+.source-toggle-button,
+.source-button {
+    -fx-background-color: -rz-surface;
+    -fx-border-color: -rz-border;
+    -fx-text-fill: -rz-text;
+    -fx-padding: 6 12;
+    -fx-cursor: hand;
+}
+
+.source-toggle-button.left {
+    -fx-background-radius: 6 0 0 6;
+    -fx-border-radius: 6 0 0 6;
+}
+
+.source-toggle-button.right {
+    -fx-background-radius: 0 6 6 0;
+    -fx-border-radius: 0 6 6 0;
+    -fx-border-width: 1 1 1 0;
+}
+
+.source-button {
+    -fx-background-radius: 6;
+    -fx-border-radius: 6;
+}
+
+.source-toggle-button:hover,
+.source-button:hover {
+    -fx-background-color: -rz-hover;
+}
+
+.source-toggle-button:selected {
+    -fx-background-color: -rz-accent;
+    -fx-border-color: -rz-accent;
+    -fx-text-fill: -rz-on-accent;
+}
+
+/* Keyboard focus ring, matching the top bar's nav tabs */
+.source-toggle-button:focus-visible,
+.source-button:focus-visible {
+    -fx-border-color: -rz-accent;
+    -fx-background-color: -rz-accent, -rz-surface;
+    -fx-background-insets: 0, 2;
+}
+
+.source-toggle-button:selected:focus-visible {
+    -fx-background-color: -rz-accent, -rz-on-accent, -rz-accent;
+    -fx-background-insets: 0, 2, 3;
+}
+
+/* Why "Open file" could not load a file (WS-2) */
+.source-message {
+    -fx-text-fill: -rz-error;
+    -fx-font-size: 12px;
+    -fx-padding: 8 2 0 2;
+}
+
+/* Holds the Text mode content view and the Folder mode placeholder */
+.content-holder {
+    -fx-padding: 16 0 0 0;
+}
+
+/* ── Content view (RichTextFX CodeArea) ─────────── */
+
+.content-area {
+    -fx-background-color: -rz-surface;
+    -fx-border-color: -rz-border;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+}
+
+.content-area .text {
+    -fx-font-family: "JetBrains Mono";
+    -fx-font-size: 14px;
+    -fx-fill: -rz-text;
+}
+
+.content-area .caret {
+    -fx-stroke: -rz-text;
+}
+
+.content-area .selection {
+    -fx-fill: -rz-text-selection;
+}
+
+.content-area .lineno {
+    -fx-font-family: "JetBrains Mono";
+    -fx-font-size: 14px;
+    /* LineNumberFactory sets an italic font in code; keep numbers upright */
+    -fx-font-style: normal;
+    -fx-text-fill: -rz-text-muted;
+    -fx-background-color: -rz-bg;
+    -fx-padding: 0 8 0 8;
+}
+
+/* Every match (WS-21). Colors rotate by highlighted-match number, skipping
+   zero-length matches, so neighboring matches stay distinct; the count is
+   HighlightPlanner.MATCH_COLOR_COUNT. */
+.content-area .match-0 {
+    -rtfx-background-color: -rz-highlight-0;
+}
+
+.content-area .match-1 {
+    -rtfx-background-color: -rz-highlight-1;
+}
+
+.content-area .match-2 {
+    -rtfx-background-color: -rz-highlight-2;
+}
+
+.content-area .match-3 {
+    -rtfx-background-color: -rz-highlight-3;
+}
+
+/* The selected match: stronger fill plus an outline, so it is not color alone */
+.content-area .match-selected {
+    -rtfx-background-color: -rz-highlight-selected;
+    -rtfx-border-stroke-color: -rz-highlight-selected-border;
+    -rtfx-border-stroke-width: 1;
+}
+
+/* Zero-length match marker (WS-16), drawn on a layer above the content view */
+.empty-match-overlay .empty-match-marker {
+    -fx-stroke: -rz-empty-match;
+    -fx-stroke-width: 1.5;
+    -fx-stroke-line-cap: round;
 }
