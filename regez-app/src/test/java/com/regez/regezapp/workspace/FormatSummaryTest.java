@@ -33,6 +33,11 @@ class FormatSummaryTest {
     }
 
     @Test
+    void cappedWithSingleMatchReturnsSingularForm() {
+        assertEquals("1 match", WorkspaceController.formatSummary(1, true));
+    }
+
+    @Test
     void cappedShowsHighlightedCount() {
         assertEquals("10,000 of 50,000 matches highlighted", WorkspaceController.formatSummary(50_000, true));
     }

@@ -736,7 +736,7 @@ public class WorkspaceController implements WorkspaceContract {
      * Build the summary text for the match count label.
      *
      * @param count   total number of matches found
-     * @param capped  true when highlights were capped below total count
+     * @param capped  true when stored match count is less than total count
      * @return formatted summary string
      */
     static String formatSummary(long count, boolean capped) {
