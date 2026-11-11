@@ -521,7 +521,7 @@ public class WorkspaceController implements WorkspaceContract {
             } else if (result.isSuccess()) {
                 currentMatches = result.getMatches();
                 currentColorOrdinals = HighlightPlanner.colorOrdinals(currentMatches);
-                showSummary(result.getTotalCount());
+                showSummary(result.getTotalCount(), result.isCapped());
             }
         }
 
@@ -723,18 +723,31 @@ public class WorkspaceController implements WorkspaceContract {
     /**
      * Display the match count summary label.
      *
-     * @param count number of matches found
+     * @param count   number of matches found
+     * @param capped  true when highlights were capped below total count
      */
-    private void showSummary(long count) {
-        String text;
-        if (count == 1) {
-            text = "1 match";
-        } else {
-            text = count + " matches";
-        }
-        summaryLabel.setText(text);
+    private void showSummary(long count, boolean capped) {
+        summaryLabel.setText(formatSummary(count, capped));
         summaryLabel.setVisible(true);
         summaryLabel.setManaged(true);
+    }
+
+    /**
+     * Build the summary text for the match count label.
+     *
+     * @param count   total number of matches found
+     * @param capped  true when highlights were capped below total count
+     * @return formatted summary string
+     */
+    static String formatSummary(long count, boolean capped) {
+        if (count == 1) {
+            return "1 match";
+        }
+        String formatted = String.format("%,d", count);
+        if (capped) {
+            return String.format("%,d of %s matches highlighted", MatchServiceResult.getMaxStoredMatches(), formatted);
+        }
+        return formatted + " matches";
     }
 
     /**
