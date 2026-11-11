@@ -1,3 +1,4 @@
+
 .root {
     -rz-bg: #f4f3ef;
     -rz-surface: #ffffff;
@@ -11,6 +12,8 @@
     -rz-success: #2d7d46;
     -rz-error: #c4320a;
     -rz-error-bg: #fff5f3;
+    -rz-warning: #9a5800;
+    -rz-warning-bg: #fff5df;
     -rz-flag-off: #a8a6a0;
     -rz-flag-on: #1f1e1b;
     -rz-highlight: #fde68a;
@@ -89,7 +92,7 @@
     -fx-text-fill: -rz-text-muted;
 }
 
-/* ── Workspace layout ───────────────────────────── */
+/* -- Workspace layout ---------------------------- */
 
 .workspace-root {
     -fx-background-color: -rz-bg;
@@ -116,10 +119,9 @@
     -fx-font-size: 11px;
     -fx-font-weight: bold;
     -fx-text-fill: -rz-text-muted;
-
 }
 
-/* ── Pattern input ──────────────────────────────── */
+/* -- Pattern input ------------------------------- */
 
 .pattern-section {
     -fx-spacing: 6;
@@ -159,7 +161,7 @@
     -fx-border-color: transparent;
 }
 
-/* ── Flag toggles ───────────────────────────────── */
+/* -- Flag toggles -------------------------------- */
 
 .flag-toggles {
     -fx-padding: 0 0 0 2;
@@ -192,7 +194,7 @@
     -fx-background-color: transparent;
 }
 
-/* ── Match summary ──────────────────────────────── */
+/* -- Match summary ------------------------------- */
 
 .match-summary {
     -fx-text-fill: -rz-success;
@@ -200,7 +202,7 @@
     -fx-padding: 2 0 0 0;
 }
 
-/* ── Error display ──────────────────────────────── */
+/* -- Syntax error display ------------------------ */
 
 .pattern-frame:error {
     -fx-border-color: -rz-error;
@@ -237,6 +239,38 @@
     -fx-text-fill: -rz-error;
     -fx-font-size: 16px;
 }
+
+/* -- W-5: Timeout and too-complex warnings ------- */
+
+/*
+ * WorkspaceController applies the "warning" pseudo-class
+ * when regex matching times out or becomes too complex.
+ *
+ * Syntax errors remain red.
+ * Performance and complexity warnings appear amber.
+ */
+
+.pattern-frame:warning {
+    -fx-border-color: -rz-warning;
+}
+
+.pattern-frame:warning:focus-within {
+    -fx-border-color: -rz-warning;
+}
+
+.error-box:warning {
+    -fx-background-color: -rz-warning-bg;
+}
+
+.error-box:warning .error-badge {
+    -fx-background-color: -rz-warning;
+}
+
+.error-box:warning .error-description {
+    -fx-text-fill: -rz-warning;
+}
+
+/* -- Content placeholder ------------------------- */
 
 .content-placeholder {
     -fx-alignment: center;

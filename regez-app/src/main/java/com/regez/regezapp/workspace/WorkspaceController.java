@@ -19,6 +19,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.css.PseudoClass;
@@ -34,14 +35,19 @@ import javafx.scene.text.Text;
 import javafx.util.Duration;
 
 /**
- * Workspace screen controller. Owns the pattern input, flag
- * toggles, 150 ms debounce, match summary, and error display.
- * Implements WorkspaceContract for cross-screen integration.
+ * Controls the Workspace screen's pattern input, flags,
+ * debounce, match summary, errors, and regex warnings.
+ *
+ * W-5: Displays timeout and too-complex warnings from
+ * the core matching engine without blocking JavaFX.
  */
 public class WorkspaceController implements WorkspaceContract {
 
     private static final Duration DEBOUNCE_DELAY = Duration.millis(150);
+
     private static final PseudoClass ERROR_CLASS = PseudoClass.getPseudoClass("error");
+
+    private static final PseudoClass WARNING_CLASS = PseudoClass.getPseudoClass("warning");
 
     @FXML
     private HBox patternFrame;
@@ -74,24 +80,28 @@ public class WorkspaceController implements WorkspaceContract {
     private Label caretLabel;
 
     private final MatchService matchService = new MatchService();
+
     private final PauseTransition debounce = new PauseTransition(DEBOUNCE_DELAY);
+
     private final ExecutorService executor = Executors.newSingleThreadExecutor(r -> {
-        Thread t = new Thread(r, "regez-match");
-        t.setDaemon(true);
-        return t;
+        Thread thread = new Thread(r, "regez-match");
+        thread.setDaemon(true);
+        return thread;
     });
 
     private final Map<ToggleButton, Integer> flagButtons = new LinkedHashMap<>();
+
     private Settings settings;
+
     private volatile AtomicBoolean cancelFlag = new AtomicBoolean();
+
     private volatile String textContent = "";
+
     private int lastCursorPosition = -1;
 
     /**
-     * Provide the Settings implementation used to persist flags.
-     * Must be called before the controller is displayed.
-     *
-     * @param settings the settings store to use
+     * Provide the settings implementation used to
+     * persist the selected regex flags.
      */
     public void setSettings(Settings settings) {
         this.settings = settings;
@@ -99,8 +109,7 @@ public class WorkspaceController implements WorkspaceContract {
     }
 
     /**
-     * Wire FXML bindings and configure the debounce listener chain.
-     * Flag restore is deferred until setSettings is called.
+     * Initialize Workspace controls and listeners.
      */
     @FXML
     private void initialize() {
@@ -109,27 +118,40 @@ public class WorkspaceController implements WorkspaceContract {
         flagButtons.put(flagS, Pattern.DOTALL);
         flagButtons.put(flagX, Pattern.COMMENTS);
 
-        debounce.setOnFinished(e -> runMatch());
-        patternInput.textProperty().addListener((obs, old, val) -> scheduleMatch());
-        patternInput.caretPositionProperty().addListener((obs, old, val) -> lastCursorPosition = val.intValue());
+        debounce.setOnFinished(event -> runMatch());
+
+        patternInput.textProperty().addListener((observable, oldValue, newValue) -> scheduleMatch());
+
+        patternInput
+                .caretPositionProperty()
+                .addListener((observable, oldValue, newValue) -> lastCursorPosition = newValue.intValue());
 
         for (ToggleButton toggle : flagButtons.keySet()) {
-            toggle.selectedProperty().addListener((obs, old, val) -> {
+            toggle.selectedProperty().addListener((observable, oldValue, newValue) -> {
                 saveFlags();
                 scheduleMatch();
             });
         }
     }
 
-    /** Restart the debounce timer so runMatch fires after the delay. */
+    /**
+     * Schedule a new matching operation.
+     *
+     * Cancel the previous operation immediately
+     * so outdated results cannot appear.
+     */
     private void scheduleMatch() {
+        cancelFlag.set(true);
         debounce.playFromStart();
     }
 
     /**
-     * Cancel any in-flight match and submit a new one on
-     * the background executor. Results are posted back to
-     * the FX thread via Platform.runLater.
+     * Run regex matching on a background thread.
+     *
+     * W-5:
+     * - Uses the cancellable MatchService overload.
+     * - Keeps regex work off the JavaFX thread.
+     * - Prevents outdated results from being displayed.
      */
     private void runMatch() {
         String regex = patternInput.getText();
@@ -137,24 +159,37 @@ public class WorkspaceController implements WorkspaceContract {
         String text = textContent;
 
         cancelFlag.set(true);
-        cancelFlag = new AtomicBoolean();
-        AtomicBoolean currentCancel = cancelFlag;
+
+        AtomicBoolean currentCancel = new AtomicBoolean();
+        cancelFlag = currentCancel;
 
         executor.submit(() -> {
             try {
-                Pattern pattern = Pattern.compile(regex, flags);
-                MatchServiceResult result = matchService.findMatches(pattern, text, currentCancel);
+                Pattern compiledPattern = matchService.compilePattern(regex, flags);
+
+                MatchServiceResult result = matchService.findMatches(compiledPattern, text, currentCancel);
+
                 Platform.runLater(() -> {
                     if (!currentCancel.get()) {
                         displayResult(regex, result);
                     }
                 });
-            } catch (Exception e) {
-                e.printStackTrace();
+
+            } catch (PatternSyntaxException exception) {
                 Platform.runLater(() -> {
                     if (!currentCancel.get()) {
                         clearState();
-                        showError("Unexpected error: " + e, -1);
+                        showError(exception.getDescription(), exception.getIndex());
+                    }
+                });
+
+            } catch (Exception exception) {
+                exception.printStackTrace();
+
+                Platform.runLater(() -> {
+                    if (!currentCancel.get()) {
+                        clearState();
+                        showError("Unexpected error: " + exception.getMessage(), -1);
                     }
                 });
             }
@@ -162,27 +197,39 @@ public class WorkspaceController implements WorkspaceContract {
     }
 
     /**
-     * Hide summary, error, and caret displays and remove the
-     * error pseudo-class from the pattern frame.
+     * Clear previous match results, errors,
+     * and warnings.
      */
     private void clearState() {
         summaryLabel.setVisible(false);
         summaryLabel.setManaged(false);
+
         errorBox.setVisible(false);
         errorBox.setManaged(false);
+
         caretLabel.setVisible(false);
         caretLabel.setManaged(false);
+
         patternFrame.pseudoClassStateChanged(ERROR_CLASS, false);
+
+        patternFrame.pseudoClassStateChanged(WARNING_CLASS, false);
+
+        errorBox.pseudoClassStateChanged(WARNING_CLASS, false);
     }
 
     /**
-     * Route a match result to the appropriate UI display.
-     * Priority: error > warning > success. Empty regex clears all.
+     * Display a completed matching result.
      *
-     * @param regex  the pattern that produced the result
-     * @param result the result from MatchService
+     * Cancelled results are ignored.
+     * Syntax errors, warnings, and successful
+     * results are handled separately.
      */
     private void displayResult(String regex, MatchServiceResult result) {
+
+        if (result.isCancelled()) {
+            return;
+        }
+
         clearState();
 
         if (regex == null || regex.isEmpty()) {
@@ -191,40 +238,65 @@ public class WorkspaceController implements WorkspaceContract {
 
         if (result.isError()) {
             showError(result.getErrorDescription(), result.getErrorIndex());
+
         } else if (result.hasWarning()) {
-            showError(result.getWarning(), -1);
+            showWarning(result.getWarning());
+
         } else if (result.isSuccess()) {
             showSummary(result.getTotalCount());
         }
     }
 
     /**
-     * Display the match count summary label.
-     *
-     * @param count number of matches found
+     * Display the number of successful matches.
      */
     private void showSummary(long count) {
-        String text;
-        if (count == 1) {
-            text = "1 match";
-        } else {
-            text = count + " matches";
-        }
-        summaryLabel.setText(text);
+        String message = count == 1 ? "1 match" : count + " matches";
+
+        summaryLabel.setText(message);
         summaryLabel.setVisible(true);
         summaryLabel.setManaged(true);
     }
 
     /**
-     * Display the error box with description and optional caret position.
-     * When index is non-negative, a ^ marker appears below the pattern
-     * frame aligned to the error character in the pattern text.
+     * W-5: Display timeout and too-complex warnings.
      *
-     * @param description error message text
-     * @param index       error position in the pattern, or -1 if none
+     * The warning text comes directly from MatchService.
+     * Warnings are not treated as regex syntax errors.
+     */
+    private void showWarning(String warning) {
+        if (warning == null || warning.isBlank()) {
+            return;
+        }
+
+        errorLabel.setText(warning);
+        errorLabel.setWrapText(true);
+
+        patternFrame.pseudoClassStateChanged(ERROR_CLASS, false);
+
+        patternFrame.pseudoClassStateChanged(WARNING_CLASS, true);
+
+        errorBox.pseudoClassStateChanged(WARNING_CLASS, true);
+
+        caretLabel.setVisible(false);
+        caretLabel.setManaged(false);
+
+        errorBox.setVisible(true);
+        errorBox.setManaged(true);
+    }
+
+    /**
+     * Display a regex syntax error and optionally
+     * show the position of the invalid character.
      */
     private void showError(String description, int index) {
+
+        patternFrame.pseudoClassStateChanged(WARNING_CLASS, false);
+
+        errorBox.pseudoClassStateChanged(WARNING_CLASS, false);
+
         patternFrame.pseudoClassStateChanged(ERROR_CLASS, true);
+
         errorLabel.setText(description);
 
         if (index >= 0) {
@@ -236,101 +308,119 @@ public class WorkspaceController implements WorkspaceContract {
     }
 
     /**
-     * Position the caret label so the ^ character sits directly
-     * below the error character in the pattern input field.
-     *
-     * @param index the character index in the pattern
+     * Position the syntax error caret below
+     * the invalid pattern character.
      */
     private void positionCaret(int index) {
         String prefix = patternInput
                 .getText()
                 .substring(0, Math.min(index, patternInput.getText().length()));
+
         Font font = patternInput.getFont();
+
         Text measure = new Text(prefix);
         measure.setFont(font);
+
         double textOffset = measure.getLayoutBounds().getWidth();
 
         Bounds inputInSection = patternInput.localToScene(patternInput.getBoundsInLocal());
+
         Bounds sectionInScene =
                 caretLabel.getParent().localToScene(caretLabel.getParent().getBoundsInLocal());
+
         double leftPad = (inputInSection.getMinX() - sectionInScene.getMinX())
                 + patternInput.getPadding().getLeft()
                 + textOffset;
 
         caretLabel.setText("^");
+
         caretLabel.setPadding(new Insets(0, 0, 0, leftPad));
+
         caretLabel.setVisible(true);
         caretLabel.setManaged(true);
     }
 
     /**
-     * Build a Pattern bitmask from the currently selected toggle buttons.
-     *
-     * @return bitwise OR of the selected flag constants
+     * Build the bitmask for selected regex flags.
      */
     private int currentFlagBitmask() {
         int mask = 0;
+
         for (Map.Entry<ToggleButton, Integer> entry : flagButtons.entrySet()) {
+
             if (entry.getKey().isSelected()) {
                 mask |= entry.getValue();
             }
         }
+
         return mask;
     }
 
-    /** Restore flag toggle state from persisted settings. */
+    /**
+     * Restore saved regex flags.
+     */
     private void restoreFlags() {
         if (settings == null) {
             return;
         }
+
         try {
             int saved = settings.getLastFlags();
+
             for (Map.Entry<ToggleButton, Integer> entry : flagButtons.entrySet()) {
+
                 entry.getKey().setSelected((saved & entry.getValue()) != 0);
             }
-        } catch (RuntimeException e) {
-            System.err.println("Could not restore flags: " + e.getMessage());
-        }
-    }
 
-    /** Persist the current flag toggle state to settings. */
-    private void saveFlags() {
-        if (settings == null) {
-            return;
-        }
-        try {
-            settings.setLastFlags(currentFlagBitmask());
-        } catch (RuntimeException e) {
-            System.err.println("Could not save flags: " + e.getMessage());
+        } catch (RuntimeException exception) {
+            System.err.println("Could not restore flags: " + exception.getMessage());
         }
     }
 
     /**
-     * Sets the text content to match against. Called by the
-     * text view (W-2) or folder scanner (W-3) when content changes.
-     *
-     * @param text the text content to search
+     * Save the selected regex flags.
+     */
+    private void saveFlags() {
+        if (settings == null) {
+            return;
+        }
+
+        try {
+            settings.setLastFlags(currentFlagBitmask());
+
+        } catch (RuntimeException exception) {
+            System.err.println("Could not save flags: " + exception.getMessage());
+        }
+    }
+
+    /**
+     * Update the text content being searched.
      */
     public void setTextContent(String text) {
-        this.textContent = text != null ? text : "";
+        textContent = text != null ? text : "";
         scheduleMatch();
     }
 
     @Override
     public boolean hasUnsavedWork() {
         String pattern = patternInput.getText();
+
         return (pattern != null && !pattern.isEmpty()) || !textContent.isEmpty();
     }
 
     @Override
     public void loadPattern(String name, String pattern, Set<String> flags) {
+
         patternInput.setText(pattern != null ? pattern : "");
+
         applyStringFlags(flags);
     }
 
     @Override
     public void loadExercise(String pattern, List<String> testStrings) {
+
         patternInput.setText(pattern != null ? pattern : "");
+
         if (testStrings != null) {
             setTextContent(String.join("\n", testStrings));
         }
@@ -341,22 +431,26 @@ public class WorkspaceController implements WorkspaceContract {
         if (token == null || token.isEmpty()) {
             return;
         }
-        int pos = lastCursorPosition >= 0 ? lastCursorPosition : patternInput.getLength();
-        patternInput.insertText(pos, token);
-        lastCursorPosition = pos + token.length();
+
+        int position = lastCursorPosition >= 0 ? lastCursorPosition : patternInput.getLength();
+
+        patternInput.insertText(position, token);
+
+        lastCursorPosition = position + token.length();
     }
 
     /**
-     * Set toggle button state from a set of flag characters.
-     *
-     * @param flags flag characters to enable (e.g. {"i", "m"})
+     * Apply regex flags from their string names.
      */
     private void applyStringFlags(Set<String> flags) {
         if (flags == null) {
             return;
         }
+
         int bitmask = RegexFlags.toBitmask(flags);
+
         for (Map.Entry<ToggleButton, Integer> entry : flagButtons.entrySet()) {
+
             entry.getKey().setSelected((bitmask & entry.getValue()) != 0);
         }
     }
