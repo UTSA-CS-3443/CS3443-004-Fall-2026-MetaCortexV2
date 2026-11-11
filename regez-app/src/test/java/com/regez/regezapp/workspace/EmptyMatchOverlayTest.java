@@ -81,6 +81,36 @@ class EmptyMatchOverlayTest {
         assertEquals(2, EmptyMatchOverlay.plainPrefixLength("ab", 40));
     }
 
+    /** Verify a 1 px stroke always lands centered on a pixel, wherever it started. */
+    @Test
+    void snapStrokeCentersOnePixelLines() {
+        // Character width 8.4 px puts markers at every fraction of a pixel.
+        for (double x : new double[] {540.0, 540.4, 540.8, 541.2, 541.6}) {
+            double snapped = EmptyMatchOverlay.snapStroke(x, 1, 1);
+            assertEquals(0.5, snapped - Math.floor(snapped), 1e-9, "x=" + x);
+            assertTrue(Math.abs(snapped - x) <= 0.5 + 1e-9, "moved more than half a pixel from " + x);
+        }
+    }
+
+    /** Verify a 2 px stroke lands on a pixel boundary, and scaling uses device pixels. */
+    @Test
+    void snapStrokeHandlesEvenWidthsAndScaling() {
+        assertEquals(541.0, EmptyMatchOverlay.snapStroke(540.8, 2, 1), 1e-9);
+        // At 150% scaling, a 1-unit stroke's left edge falls on a device pixel.
+        double snapped = EmptyMatchOverlay.snapStroke(10.3, 1, 1.5);
+        double leftEdgeInDevicePixels = (snapped - 0.5) * 1.5;
+        assertEquals(Math.rint(leftEdgeInDevicePixels), leftEdgeInDevicePixels, 1e-9);
+    }
+
+    /** Verify edges round to the nearest device pixel. */
+    @Test
+    void snapEdgeRoundsToDevicePixels() {
+        assertEquals(12.0, EmptyMatchOverlay.snapEdge(12.3, 1), 1e-9);
+        assertEquals(13.0, EmptyMatchOverlay.snapEdge(12.6, 1), 1e-9);
+        assertEquals(12.0, EmptyMatchOverlay.snapEdge(12.1, 2), 1e-9);
+        assertEquals(12.5, EmptyMatchOverlay.snapEdge(12.4, 2), 1e-9);
+    }
+
     /** Verify the binary search at both ends and between offsets. */
     @Test
     void firstAtOrAfterFindsBoundary() {

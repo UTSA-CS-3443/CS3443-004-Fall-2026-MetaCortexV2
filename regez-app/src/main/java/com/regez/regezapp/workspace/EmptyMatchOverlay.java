@@ -169,6 +169,13 @@ public class EmptyMatchOverlay extends Pane {
         }
         measureFont(visibleCount);
 
+        // Snapping works in scene coordinates, which line up with the
+        // window's device pixels; the overlay itself may sit at a
+        // fractional offset inside the scene.
+        Point2D sceneOrigin = localToScene(0, 0);
+        double scale = (getScene().getWindow() != null) ? getScene().getWindow().getRenderScaleX() : 1;
+        double strokeWidth = markers.getStrokeWidth();
+
         List<PathElement> elements = new ArrayList<>();
         for (int v = 0; v < visibleCount; v++) {
             int paragraph = area.visibleParToAllParIndex(v);
@@ -206,12 +213,44 @@ public class EmptyMatchOverlay extends Pane {
                 Point2D top = screenToLocal(x, line.getMinY() + inset);
                 Point2D bottom = screenToLocal(x, line.getMaxY() - inset);
                 if (top != null && bottom != null) {
-                    elements.add(new MoveTo(top.getX(), top.getY()));
-                    elements.add(new LineTo(bottom.getX(), bottom.getY()));
+                    double lineX = snapStroke(top.getX() + sceneOrigin.getX(), strokeWidth, scale) - sceneOrigin.getX();
+                    double topY = snapEdge(top.getY() + sceneOrigin.getY(), scale) - sceneOrigin.getY();
+                    double bottomY = snapEdge(bottom.getY() + sceneOrigin.getY(), scale) - sceneOrigin.getY();
+                    elements.add(new MoveTo(lineX, topY));
+                    elements.add(new LineTo(lineX, bottomY));
                 }
             }
         }
         markers.getElements().setAll(elements);
+    }
+
+    /**
+     * Move a vertical line's center so its stroke starts on a device
+     * pixel boundary. Characters are a fractional number of pixels
+     * wide, so unsnapped markers land at varying fractions of a pixel;
+     * the antialiasing then draws some 1 px markers as a blurry 2 px
+     * and others crisp. Snapping moves each by at most half a pixel.
+     *
+     * @param x           center of the line, in scene coordinates
+     * @param strokeWidth stroke width, in scene units
+     * @param scale       device pixels per scene unit (render scale)
+     * @return the snapped center, in scene coordinates
+     */
+    static double snapStroke(double x, double strokeWidth, double scale) {
+        double half = strokeWidth / 2;
+        return Math.round((x - half) * scale) / scale + half;
+    }
+
+    /**
+     * Round a coordinate to the nearest device pixel boundary, so the
+     * ends of every marker are cut the same way.
+     *
+     * @param y     a coordinate, in scene coordinates
+     * @param scale device pixels per scene unit (render scale)
+     * @return the snapped coordinate
+     */
+    static double snapEdge(double y, double scale) {
+        return Math.round(y * scale) / scale;
     }
 
     /** Clip markers to the text area, so none draw over the scroll bars. */
