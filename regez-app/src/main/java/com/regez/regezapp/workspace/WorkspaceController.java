@@ -355,6 +355,9 @@ public class WorkspaceController implements WorkspaceContract {
             try {
                 result = fileReader.readFile(file.toPath());
             } catch (RuntimeException e) {
+                // The user only sees "could not be read", so leave the
+                // real cause in stderr for debugging.
+                e.printStackTrace();
                 // A fixed message: error() rejects a blank one, and the
                 // message shown comes from the error kind anyway.
                 result = FileReadResult.error("Unexpected error while reading the file");
