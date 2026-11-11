@@ -13,10 +13,10 @@
     -rz-error-bg: #fff5f3;
     -rz-flag-off: #a8a6a0;
     -rz-flag-on: #1f1e1b;
-    -rz-highlight-0: #fde68a;
-    -rz-highlight-1: #bbf7d0;
-    -rz-highlight-2: #fbcfe8;
-    -rz-highlight-3: #99f6e4;
+    -rz-highlight-0: #b3d9ff;
+    -rz-highlight-1: #fde0a1;
+    -rz-highlight-2: #80bfff;
+    -rz-highlight-3: #fcc44d;
     -rz-highlight-selected: #f59e0b;
     -rz-highlight-selected-border: #92400e;
     -rz-empty-match: #9c78f8;
@@ -345,8 +345,9 @@
     -fx-padding: 0 8 0 8;
 }
 
-/* Every match (WS-21). Colors rotate by match number so neighboring
-   matches stay distinct; the count is HighlightPlanner.MATCH_COLOR_COUNT. */
+/* Every match (WS-21). Colors rotate by highlighted-match number, skipping
+   zero-length matches, so neighboring matches stay distinct; the count is
+   HighlightPlanner.MATCH_COLOR_COUNT. */
 .content-area .match-0 {
     -rtfx-background-color: -rz-highlight-0;
 }

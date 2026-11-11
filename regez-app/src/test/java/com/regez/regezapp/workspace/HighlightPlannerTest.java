@@ -7,6 +7,7 @@
 
 package com.regez.regezapp.workspace;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -33,15 +34,21 @@ class HighlightPlannerTest {
         return new MatchInfo(position, position, "(empty match)");
     }
 
-    /** The expected color class for the match at matchIndex. */
-    private static String color(int matchIndex) {
-        return HighlightPlanner.matchClass(matchIndex);
+    /** The expected color class for the highlighted match with this color ordinal. */
+    private static String color(int colorOrdinal) {
+        return HighlightPlanner.matchClass(colorOrdinal);
+    }
+
+    /** Plan with color ordinals computed from the matches, as the controller does. */
+    private static Plan plan(List<MatchInfo> matches, int selectedIndex, int windowStart, int windowEnd) {
+        return HighlightPlanner.plan(
+                matches, HighlightPlanner.colorOrdinals(matches), selectedIndex, windowStart, windowEnd);
     }
 
     /** Verify no matches produces an empty plan. */
     @Test
     void noMatchesGivesEmptyPlan() {
-        Plan plan = HighlightPlanner.plan(List.of(), -1, 0, 100);
+        Plan plan = plan(List.of(), -1, 0, 100);
         assertTrue(plan.spans().isEmpty());
         assertTrue(plan.emptyMatchPositions().isEmpty());
     }
@@ -49,21 +56,21 @@ class HighlightPlannerTest {
     /** Verify matches fully inside the window are kept whole. */
     @Test
     void matchesInsideWindowAreKeptWhole() {
-        Plan plan = HighlightPlanner.plan(List.of(match(2, 5), match(10, 12)), -1, 0, 100);
+        Plan plan = plan(List.of(match(2, 5), match(10, 12)), -1, 0, 100);
         assertEquals(List.of(new Span(2, 5, color(0)), new Span(10, 12, color(1))), plan.spans());
     }
 
     /** Verify matches crossing either window edge are clipped to it. */
     @Test
     void matchesCrossingEdgesAreClipped() {
-        Plan plan = HighlightPlanner.plan(List.of(match(5, 15), match(45, 60)), -1, 10, 50);
+        Plan plan = plan(List.of(match(5, 15), match(45, 60)), -1, 10, 50);
         assertEquals(List.of(new Span(10, 15, color(0)), new Span(45, 50, color(1))), plan.spans());
     }
 
     /** Verify a match spanning the whole window becomes one window-sized span. */
     @Test
     void matchCoveringWindowFillsIt() {
-        Plan plan = HighlightPlanner.plan(List.of(match(0, 1000)), -1, 200, 300);
+        Plan plan = plan(List.of(match(0, 1000)), -1, 200, 300);
         assertEquals(List.of(new Span(200, 300, color(0))), plan.spans());
     }
 
@@ -71,14 +78,14 @@ class HighlightPlannerTest {
     @Test
     void matchesOutsideWindowAreSkipped() {
         List<MatchInfo> matches = List.of(match(0, 5), match(5, 10), match(20, 25), match(30, 40));
-        Plan plan = HighlightPlanner.plan(matches, -1, 10, 30);
+        Plan plan = plan(matches, -1, 10, 30);
         assertEquals(List.of(new Span(20, 25, color(2))), plan.spans());
     }
 
     /** Verify adjacent matches stay as separate spans in different colors. */
     @Test
     void adjacentMatchesStaySeparate() {
-        Plan plan = HighlightPlanner.plan(List.of(match(0, 3), match(3, 6)), -1, 0, 10);
+        Plan plan = plan(List.of(match(0, 3), match(3, 6)), -1, 0, 10);
         assertEquals(List.of(new Span(0, 3, color(0)), new Span(3, 6, color(1))), plan.spans());
         assertNotEquals(plan.spans().get(0).styleClass(), plan.spans().get(1).styleClass());
     }
@@ -90,17 +97,45 @@ class HighlightPlannerTest {
         for (int i = 0; i < 6; i++) {
             matches.add(match(i, i + 1));
         }
-        Plan plan = HighlightPlanner.plan(matches, -1, 0, 6);
+        Plan plan = plan(matches, -1, 0, 6);
         List<String> classes = plan.spans().stream().map(Span::styleClass).toList();
         assertEquals(List.of("match-0", "match-1", "match-2", "match-3", "match-0", "match-1"), classes);
+    }
+
+    /** Verify zero-length matches do not use up colors, so a* on "ababababa" shows all four. */
+    @Test
+    void emptyMatchesDoNotSkipColors() {
+        // What a* finds in "ababababa": a, empty, a, empty, a, empty, a, empty, a, then empty at the end
+        List<MatchInfo> matches = List.of(
+                match(0, 1),
+                empty(1),
+                match(2, 3),
+                empty(3),
+                match(4, 5),
+                empty(5),
+                match(6, 7),
+                empty(7),
+                match(8, 9),
+                empty(9));
+        Plan plan = plan(matches, -1, 0, 9);
+        List<String> classes = plan.spans().stream().map(Span::styleClass).toList();
+        assertEquals(List.of("match-0", "match-1", "match-2", "match-3", "match-0"), classes);
+    }
+
+    /** Verify color ordinals count only non-empty matches and mark empty ones -1. */
+    @Test
+    void colorOrdinalsSkipEmptyMatches() {
+        List<MatchInfo> matches = List.of(empty(0), match(1, 3), empty(3), match(4, 6), match(6, 7), empty(7));
+        assertArrayEquals(new int[] {-1, 0, -1, 1, 2, -1}, HighlightPlanner.colorOrdinals(matches));
+        assertArrayEquals(new int[0], HighlightPlanner.colorOrdinals(List.of()));
     }
 
     /** Verify a match keeps its color when the window moves, as when scrolling. */
     @Test
     void colorDoesNotDependOnWindow() {
         List<MatchInfo> matches = List.of(match(0, 2), match(10, 12), match(20, 22));
-        Plan whole = HighlightPlanner.plan(matches, -1, 0, 30);
-        Plan scrolled = HighlightPlanner.plan(matches, -1, 15, 30);
+        Plan whole = plan(matches, -1, 0, 30);
+        Plan scrolled = plan(matches, -1, 15, 30);
         assertEquals(whole.spans().get(2), scrolled.spans().get(0));
         assertEquals(color(2), scrolled.spans().get(0).styleClass());
     }
@@ -109,7 +144,7 @@ class HighlightPlannerTest {
     @Test
     void selectedMatchGetsSelectedClass() {
         List<MatchInfo> matches = List.of(match(0, 2), match(4, 6), match(8, 10));
-        Plan plan = HighlightPlanner.plan(matches, 1, 0, 20);
+        Plan plan = plan(matches, 1, 0, 20);
         assertEquals(
                 List.of(new Span(0, 2, color(0)), new Span(4, 6, SELECTED), new Span(8, 10, color(2))), plan.spans());
     }
@@ -118,7 +153,7 @@ class HighlightPlannerTest {
     @Test
     void selectedMatchOutsideWindowIsIgnored() {
         List<MatchInfo> matches = List.of(match(0, 2), match(50, 52));
-        Plan plan = HighlightPlanner.plan(matches, 0, 40, 60);
+        Plan plan = plan(matches, 0, 40, 60);
         assertEquals(List.of(new Span(50, 52, color(1))), plan.spans());
     }
 
@@ -127,8 +162,9 @@ class HighlightPlannerTest {
     void emptyMatchesBecomeMarkerPositions() {
         // What a* finds in "baab": [0,0], [1,3], [3,3], [4,4]
         List<MatchInfo> matches = List.of(empty(0), match(1, 3), empty(3), empty(4));
-        Plan plan = HighlightPlanner.plan(matches, -1, 0, 4);
-        assertEquals(List.of(new Span(1, 3, color(1))), plan.spans());
+        Plan plan = plan(matches, -1, 0, 4);
+        // The first highlighted match gets the first color; the empty match before it does not count.
+        assertEquals(List.of(new Span(1, 3, color(0))), plan.spans());
         assertEquals(List.of(0, 3, 4), plan.emptyMatchPositions());
     }
 
@@ -136,7 +172,7 @@ class HighlightPlannerTest {
     @Test
     void emptyMatchesOnWindowEdgesAreKept() {
         List<MatchInfo> matches = List.of(empty(4), empty(5), empty(8), empty(10), empty(11));
-        Plan plan = HighlightPlanner.plan(matches, -1, 5, 10);
+        Plan plan = plan(matches, -1, 5, 10);
         assertEquals(List.of(5, 8, 10), plan.emptyMatchPositions());
     }
 
@@ -144,7 +180,7 @@ class HighlightPlannerTest {
     @Test
     void emptyMatchAtEndOfTextIsKept() {
         // a* on "aaa": one match covering the text, then an empty match at its end
-        Plan plan = HighlightPlanner.plan(List.of(match(0, 3), empty(3)), -1, 0, 3);
+        Plan plan = plan(List.of(match(0, 3), empty(3)), -1, 0, 3);
         assertEquals(List.of(new Span(0, 3, color(0))), plan.spans());
         assertEquals(List.of(3), plan.emptyMatchPositions());
     }
@@ -152,7 +188,7 @@ class HighlightPlannerTest {
     /** Verify an empty window inside a match produces nothing to style. */
     @Test
     void emptyWindowProducesNoSpans() {
-        Plan plan = HighlightPlanner.plan(List.of(match(0, 10)), -1, 5, 5);
+        Plan plan = plan(List.of(match(0, 10)), -1, 5, 5);
         assertTrue(plan.spans().isEmpty());
     }
 
@@ -163,7 +199,7 @@ class HighlightPlannerTest {
         for (int i = 0; i < 10_000; i++) {
             matches.add(match(i * 10, i * 10 + 3));
         }
-        Plan plan = HighlightPlanner.plan(matches, 5_001, 50_000, 50_100);
+        Plan plan = plan(matches, 5_001, 50_000, 50_100);
         assertEquals(10, plan.spans().size());
         assertEquals(new Span(50_000, 50_003, color(5_000)), plan.spans().get(0));
         assertEquals(new Span(50_010, 50_013, SELECTED), plan.spans().get(1));
@@ -220,8 +256,13 @@ class HighlightPlannerTest {
     /** Verify invalid arguments are rejected. */
     @Test
     void invalidArgumentsThrow() {
-        assertThrows(IllegalArgumentException.class, () -> HighlightPlanner.plan(null, -1, 0, 10));
-        assertThrows(IllegalArgumentException.class, () -> HighlightPlanner.plan(List.of(), -1, -1, 10));
-        assertThrows(IllegalArgumentException.class, () -> HighlightPlanner.plan(List.of(), -1, 10, 5));
+        int[] none = new int[0];
+        assertThrows(IllegalArgumentException.class, () -> HighlightPlanner.plan(null, none, -1, 0, 10));
+        assertThrows(IllegalArgumentException.class, () -> HighlightPlanner.plan(List.of(), null, -1, 0, 10));
+        assertThrows(
+                IllegalArgumentException.class, () -> HighlightPlanner.plan(List.of(match(0, 1)), none, -1, 0, 10));
+        assertThrows(IllegalArgumentException.class, () -> HighlightPlanner.plan(List.of(), none, -1, -1, 10));
+        assertThrows(IllegalArgumentException.class, () -> HighlightPlanner.plan(List.of(), none, -1, 10, 5));
+        assertThrows(IllegalArgumentException.class, () -> HighlightPlanner.colorOrdinals(null));
     }
 }

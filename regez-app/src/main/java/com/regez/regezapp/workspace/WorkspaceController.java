@@ -186,6 +186,14 @@ public class WorkspaceController implements WorkspaceContract {
      */
     private List<MatchInfo> currentMatches = List.of();
 
+    /**
+     * Color rotation number for each entry of currentMatches, counting
+     * only highlighted (non-empty) matches; see
+     * HighlightPlanner.colorOrdinals. Replaced with currentMatches.
+     * FX thread only.
+     */
+    private int[] currentColorOrdinals = new int[0];
+
     /** The textVersion that currentMatches were found in. FX thread only. */
     private long matchesTextVersion;
 
@@ -496,6 +504,7 @@ public class WorkspaceController implements WorkspaceContract {
     private void displayResult(String regex, MatchServiceResult result) {
         clearState();
         currentMatches = List.of();
+        currentColorOrdinals = new int[0];
         // The old index points into the old list, so it means nothing now.
         selectedMatchIndex = -1;
         // Only called when the result belongs to the current text.
@@ -508,6 +517,7 @@ public class WorkspaceController implements WorkspaceContract {
                 showError(result.getWarning(), -1);
             } else if (result.isSuccess()) {
                 currentMatches = result.getMatches();
+                currentColorOrdinals = HighlightPlanner.colorOrdinals(currentMatches);
                 showSummary(result.getTotalCount());
             }
         }
@@ -621,7 +631,8 @@ public class WorkspaceController implements WorkspaceContract {
         int windowEnd = codeArea.getAbsolutePosition(
                 windowLastParagraph, codeArea.getParagraph(windowLastParagraph).length());
 
-        HighlightPlanner.Plan plan = HighlightPlanner.plan(currentMatches, selectedMatchIndex, windowStart, windowEnd);
+        HighlightPlanner.Plan plan =
+                HighlightPlanner.plan(currentMatches, currentColorOrdinals, selectedMatchIndex, windowStart, windowEnd);
 
         // Cover the old window too, so its highlights are cleared.
         int length = codeArea.getLength();

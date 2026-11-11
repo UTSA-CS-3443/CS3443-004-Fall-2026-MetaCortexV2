@@ -55,20 +55,52 @@ public final class HighlightPlanner {
     private HighlightPlanner() {}
 
     /**
+     * Number each match for color rotation, counting only matches that
+     * get a highlight. Zero-length matches are drawn as markers, not
+     * highlights, so counting them would skip colors: a* on "ababa"
+     * alternates a, empty, a, empty, so the a's would only ever get
+     * every other color. Computed once per match result, since the
+     * highlighter cannot count what came before its window.
+     *
+     * @param matches stored matches in Matcher.find() order
+     * @return for each match, its position among the non-empty matches,
+     *         or -1 for a zero-length match
+     * @throws IllegalArgumentException if matches is null
+     */
+    public static int[] colorOrdinals(List<MatchInfo> matches) {
+        if (matches == null) {
+            throw new IllegalArgumentException("Matches must not be null");
+        }
+        int[] ordinals = new int[matches.size()];
+        int next = 0;
+        for (int i = 0; i < ordinals.length; i++) {
+            ordinals[i] = matches.get(i).isEmpty() ? -1 : next++;
+        }
+        return ordinals;
+    }
+
+    /**
      * Plan the highlights for one window of text.
      *
      * @param matches       stored matches in Matcher.find() order
+     * @param colorOrdinals colorOrdinals(matches), computed once per
+     *                      match result
      * @param selectedIndex index into matches of the selected match,
      *                      or -1 for none
      * @param windowStart   first character offset of the window
      * @param windowEnd     offset just past the window's last character
      * @return the spans and zero-length marker positions in the window
-     * @throws IllegalArgumentException if matches is null or the
-     *         window is negative or reversed
+     * @throws IllegalArgumentException if matches or colorOrdinals is
+     *         null, their sizes differ, or the window is negative or
+     *         reversed
      */
-    public static Plan plan(List<MatchInfo> matches, int selectedIndex, int windowStart, int windowEnd) {
+    public static Plan plan(
+            List<MatchInfo> matches, int[] colorOrdinals, int selectedIndex, int windowStart, int windowEnd) {
         if (matches == null) {
             throw new IllegalArgumentException("Matches must not be null");
+        }
+        if (colorOrdinals == null || colorOrdinals.length != matches.size()) {
+            throw new IllegalArgumentException("Color ordinals must have one entry per match");
         }
         if (windowStart < 0 || windowEnd < windowStart) {
             throw new IllegalArgumentException("Invalid window: " + windowStart + ".." + windowEnd);
@@ -93,7 +125,7 @@ public final class HighlightPlanner {
             int start = Math.max(match.getStart(), windowStart);
             int end = Math.min(match.getEnd(), windowEnd);
             if (start < end) {
-                String styleClass = (i == selectedIndex) ? SELECTED_CLASS : matchClass(i);
+                String styleClass = (i == selectedIndex) ? SELECTED_CLASS : matchClass(colorOrdinals[i]);
                 spans.add(new Span(start, end, styleClass));
             }
         }
@@ -102,14 +134,14 @@ public final class HighlightPlanner {
 
     /**
      * The style class for an unselected match. The color comes from the
-     * match's index in the whole list, not in the window, so a match
-     * keeps its color while scrolling.
+     * match's position among all highlighted matches, not in the window,
+     * so a match keeps its color while scrolling.
      *
-     * @param matchIndex index of the match in the stored matches
+     * @param colorOrdinal the match's entry from colorOrdinals()
      * @return match-0 to match-(MATCH_COLOR_COUNT - 1)
      */
-    public static String matchClass(int matchIndex) {
-        return "match-" + (matchIndex % MATCH_COLOR_COUNT);
+    public static String matchClass(int colorOrdinal) {
+        return "match-" + (colorOrdinal % MATCH_COLOR_COUNT);
     }
 
     /**
