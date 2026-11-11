@@ -726,15 +726,23 @@ public class WorkspaceController implements WorkspaceContract {
      * @param count number of matches found
      */
     private void showSummary(long count) {
-        String text;
-        if (count == 1) {
-            text = "1 match";
-        } else {
-            text = count + " matches";
-        }
-        summaryLabel.setText(text);
+        summaryLabel.setText(formatSummary(count));
         summaryLabel.setVisible(true);
         summaryLabel.setManaged(true);
+    }
+
+    /**
+     * Build the summary text for the match count label. Counts above
+     * 999 are comma-grouped for readability.
+     *
+     * @param count total number of matches found
+     * @return formatted summary string
+     */
+    static String formatSummary(long count) {
+        if (count == 1) {
+            return "1 match";
+        }
+        return String.format("%,d matches", count);
     }
 
     /**
