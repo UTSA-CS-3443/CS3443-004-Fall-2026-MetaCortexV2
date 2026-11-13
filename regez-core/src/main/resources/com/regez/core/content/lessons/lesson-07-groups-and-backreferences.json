@@ -20,7 +20,9 @@
         { "string": "hahah", "failure-message": "This is two and a half repetitions; it must be a whole number." },
         { "string": "ah ah", "failure-message": "The letters must be h then a with no spaces." }
       ],
-      "solution": "(ha){2,}"
+      "hint": "Wrap ha in parentheses so a quantifier applies to both letters as a unit.",
+      "solution": "(ha){2,}",
+      "solution-note": "(ha){2,} groups h and a together and requires the pair to repeat at least twice."
     },
     {
       "id": "7.2",
@@ -42,7 +44,9 @@
         { "string": "cat", "failure-message": "No character repeats consecutively." },
         { "string": "ab", "failure-message": "No character repeats consecutively." }
       ],
-      "solution": "(\\w)\\1"
+      "hint": "Capture one character in a group, then use \\1 to require the same character again.",
+      "solution": "(\\w)\\1",
+      "solution-note": "(\\w)\\1 captures any word character and \\1 matches the exact same character immediately after."
     },
     {
       "id": "7.3",
@@ -64,7 +68,9 @@
         { "string": "the cat", "failure-message": "The second word is cat, not the." },
         { "string": "go went", "failure-message": "The second word is went, not go." }
       ],
-      "solution": "\\b(\\w+) \\1\\b"
+      "hint": "Capture a whole word with \\w+, add a space, then use \\1 to require the same word. Word boundaries prevent partial matches.",
+      "solution": "\\b(\\w+) \\1\\b",
+      "solution-note": "\\b(\\w+) \\1\\b captures a word, matches a space, and \\1 requires the identical word to follow."
     },
     {
       "id": "7.4",
@@ -85,7 +91,9 @@
         { "string": "aabb", "failure-message": "The halves are the same, not mirrored." },
         { "string": "abbb", "failure-message": "The second half does not mirror the first." }
       ],
-      "solution": "(\\w)(\\w)\\2\\1"
+      "hint": "Capture the first two characters in separate groups, then use backreferences in reverse order.",
+      "solution": "(\\w)(\\w)\\2\\1",
+      "solution-note": "(\\w)(\\w)\\2\\1 captures two characters and mirrors them by referencing group 2 then group 1."
     }
   ]
 }
