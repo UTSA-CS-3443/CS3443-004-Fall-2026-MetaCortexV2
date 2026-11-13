@@ -234,7 +234,8 @@ public class FolderScanCoordinator {
                 ui(() -> onResult.accept(content));
             });
         } catch (RejectedExecutionException e) {
-            // shutdown() ran first; the window is closing, so drop the read.
+            // shutdown() can race a click that already fired; answer so the caller is never left waiting.
+            ui(() -> onResult.accept(new FileContent(null, "File read unavailable")));
         }
     }
 

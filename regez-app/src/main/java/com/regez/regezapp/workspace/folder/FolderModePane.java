@@ -16,8 +16,10 @@ import com.regez.core.scanning.ScanResult;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Objects;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.regex.PatternSyntaxException;
 import javafx.application.Platform;
 import javafx.css.PseudoClass;
 import javafx.scene.control.Button;
@@ -118,12 +120,12 @@ public class FolderModePane extends VBox implements FolderScanCoordinator.Listen
 
     /** @param handler called with the chosen file and its content, or the reason it cannot be shown */
     public void setOnFileSelected(BiConsumer<Path, FolderScanCoordinator.FileContent> handler) {
-        this.onFileSelected = handler;
+        this.onFileSelected = Objects.requireNonNull(handler, "handler");
     }
 
     /** @param handler called with "12 matches in 3 files", or null when there is nothing to report */
     public void setOnTotalsChanged(Consumer<String> handler) {
-        this.onTotalsChanged = handler;
+        this.onTotalsChanged = Objects.requireNonNull(handler, "handler");
     }
 
     /**
@@ -137,7 +139,7 @@ public class FolderModePane extends VBox implements FolderScanCoordinator.Listen
         String effective = regex == null ? "" : regex;
         try {
             matchService.compilePattern(effective, flags);
-        } catch (IllegalArgumentException e) {
+        } catch (PatternSyntaxException e) {
             effective = "";
         }
         patternText = effective;

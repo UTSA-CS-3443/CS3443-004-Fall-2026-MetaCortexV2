@@ -20,9 +20,11 @@ import com.regez.core.scanning.FolderMatchResult;
 import com.regez.core.scanning.FolderScanner;
 import com.regez.core.scanning.ScanProgressListener;
 import com.regez.core.scanning.ScanResult;
+import com.regez.core.scanning.ScannedFile;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -379,6 +381,27 @@ class FolderScanCoordinatorTest {
 
         assertEquals("hello", cached.get().text());
         assertEquals("Skipped: binary", skipped.get().error());
+    }
+
+    @Test
+    void readContentAsyncAfterShutdownStillAnswers() throws Exception {
+        FileReader reader = new FileReader();
+        FolderScanner uncachedScanner = new FolderScanner(reader, new MatchService()) {
+            @Override
+            public ScanResult scan(Path folder, ScanProgressListener listener) {
+                return new ScanResult(List.of(ScannedFile.file(Path.of("big.txt"), null)), false);
+            }
+        };
+        Recorder recorder = new Recorder();
+        coordinator = new FolderScanCoordinator(uncachedScanner, reader, Runnable::run, recorder);
+        coordinator.scan(tempDir);
+        recorder.await("scanFinished");
+        coordinator.shutdown();
+        AtomicReference<FolderScanCoordinator.FileContent> result = new AtomicReference<>();
+
+        coordinator.readContentAsync(Path.of("big.txt"), result::set);
+
+        assertEquals("File read unavailable", result.get().error());
     }
 
     @Test
