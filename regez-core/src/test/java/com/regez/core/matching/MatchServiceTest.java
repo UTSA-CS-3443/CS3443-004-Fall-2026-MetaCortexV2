@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -400,5 +401,94 @@ class MatchServiceTest {
         assertFalse(result.hasWarning());
         assertFalse(result.isCancelled());
         assertEquals(null, result.getWarning());
+    }
+
+    @Test
+    void positionsAreNotRecordedByDefault() {
+        MatchServiceResult result = service.findMatches(service.compilePattern("a", 0), "aaa", new AtomicBoolean());
+
+        assertFalse(result.hasAllPositions());
+        assertThrows(IllegalStateException.class, result::getAllPositions);
+    }
+
+    @Test
+    void recordedPositionsCoverMatchesPastCap() {
+        String text = "ab ".repeat(20_000);
+        Pattern pattern = service.compilePattern("ab", 0);
+
+        MatchServiceResult result = service.findMatches(pattern, text, new AtomicBoolean(), true);
+
+        assertTrue(result.isSuccess());
+        assertEquals(20_000, result.getTotalCount());
+        assertEquals(10_000, result.getMatches().size());
+        assertTrue(result.isCapped());
+        MatchPositions positions = result.getAllPositions();
+        assertEquals(20_000, positions.size());
+
+        // Every position equals what a plain find() loop reports.
+        Matcher matcher = pattern.matcher(text);
+        int index = 0;
+        while (matcher.find()) {
+            assertEquals(matcher.start(), positions.getStart(index));
+            assertEquals(matcher.end(), positions.getEnd(index));
+            index++;
+        }
+        assertEquals(index, positions.size());
+
+        // The stored list is the first 10,000 positions.
+        for (int i = 0; i < result.getMatches().size(); i++) {
+            assertEquals(result.getMatches().get(i).getStart(), positions.getStart(i));
+            assertEquals(result.getMatches().get(i).getEnd(), positions.getEnd(i));
+        }
+    }
+
+    @Test
+    void recordedPositionsIncludeZeroLengthMatches() {
+        // What a* finds in "baab": [0,0], [1,3], [3,3], [4,4]
+        MatchServiceResult result =
+                service.findMatches(service.compilePattern("a*", 0), "baab", new AtomicBoolean(), true);
+
+        MatchPositions positions = result.getAllPositions();
+        assertEquals(4, positions.size());
+        assertTrue(positions.isEmpty(0));
+        assertEquals(1, positions.getStart(1));
+        assertEquals(3, positions.getEnd(1));
+        assertTrue(positions.isEmpty(2));
+        assertTrue(positions.isEmpty(3));
+        assertEquals(4, positions.getStart(3));
+    }
+
+    @Test
+    void recordingAZeroLengthMatchAtEveryOffsetOfTwoMegabytes() {
+        // Worst case for recording: a* on 2 MB with no a's matches at every
+        // offset, 2,000,001 matches, and must still finish within the timeout.
+        String text = "b".repeat(2_000_000);
+
+        MatchServiceResult result =
+                service.findMatches(service.compilePattern("a*", 0), text, new AtomicBoolean(), true);
+
+        assertTrue(result.isSuccess());
+        assertEquals(2_000_001, result.getTotalCount());
+        assertEquals(10_000, result.getMatches().size());
+        assertEquals(2_000_001, result.getAllPositions().size());
+        assertEquals(2_000_000, result.getAllPositions().getStart(2_000_000));
+    }
+
+    @Test
+    void recordingWithNoMatchesGivesEmptyPositions() {
+        MatchServiceResult result =
+                service.findMatches(service.compilePattern("xyz", 0), "abc", new AtomicBoolean(), true);
+
+        assertTrue(result.hasAllPositions());
+        assertEquals(0, result.getAllPositions().size());
+    }
+
+    @Test
+    void recordingStillReportsCancel() {
+        MatchServiceResult result =
+                service.findMatches(service.compilePattern("\\d+", 0), "abc 123", new AtomicBoolean(true), true);
+
+        assertTrue(result.isCancelled());
+        assertEquals(0, result.getAllPositions().size());
     }
 }

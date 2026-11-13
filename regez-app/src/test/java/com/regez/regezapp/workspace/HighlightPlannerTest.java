@@ -14,6 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.regez.core.matching.MatchInfo;
+import com.regez.core.matching.MatchPositions;
 import com.regez.regezapp.workspace.HighlightPlanner.Plan;
 import com.regez.regezapp.workspace.HighlightPlanner.Span;
 import java.util.ArrayList;
@@ -39,10 +40,16 @@ class HighlightPlannerTest {
         return HighlightPlanner.matchClass(colorOrdinal);
     }
 
+    /** The positions of these matches, as MatchService records them. */
+    private static MatchPositions positions(List<MatchInfo> matches) {
+        return MatchPositions.of(matches);
+    }
+
     /** Plan with color ordinals computed from the matches, as the controller does. */
     private static Plan plan(List<MatchInfo> matches, int selectedIndex, int windowStart, int windowEnd) {
+        MatchPositions positions = positions(matches);
         return HighlightPlanner.plan(
-                matches, HighlightPlanner.colorOrdinals(matches), selectedIndex, windowStart, windowEnd);
+                positions, HighlightPlanner.colorOrdinals(positions), selectedIndex, windowStart, windowEnd);
     }
 
     /** Verify no matches produces an empty plan. */
@@ -126,8 +133,8 @@ class HighlightPlannerTest {
     @Test
     void colorOrdinalsSkipEmptyMatches() {
         List<MatchInfo> matches = List.of(empty(0), match(1, 3), empty(3), match(4, 6), match(6, 7), empty(7));
-        assertArrayEquals(new int[] {-1, 0, -1, 1, 2, -1}, HighlightPlanner.colorOrdinals(matches));
-        assertArrayEquals(new int[0], HighlightPlanner.colorOrdinals(List.of()));
+        assertArrayEquals(new int[] {-1, 0, -1, 1, 2, -1}, HighlightPlanner.colorOrdinals(positions(matches)));
+        assertArrayEquals(new int[0], HighlightPlanner.colorOrdinals(MatchPositions.empty()));
     }
 
     /** Verify a match keeps its color when the window moves, as when scrolling. */
@@ -206,32 +213,56 @@ class HighlightPlannerTest {
         assertEquals(new Span(50_090, 50_093, color(5_009)), plan.spans().get(9));
     }
 
+    /**
+     * Verify matches past the 10,000 the list stores are still planned,
+     * keep their colors, can be selected, and can be found by the caret
+     * (WS-21, WS-33).
+     */
+    @Test
+    void matchesPastListCapAreHighlighted() {
+        List<MatchInfo> matches = new ArrayList<>();
+        for (int i = 0; i < 50_000; i++) {
+            matches.add(match(i * 10, i * 10 + 3));
+        }
+        MatchPositions all = positions(matches);
+        int[] ordinals = HighlightPlanner.colorOrdinals(all);
+
+        Plan plan = HighlightPlanner.plan(all, ordinals, 40_001, 400_000, 400_100);
+        assertEquals(10, plan.spans().size());
+        assertEquals(new Span(400_000, 400_003, color(40_000)), plan.spans().get(0));
+        assertEquals(new Span(400_010, 400_013, SELECTED), plan.spans().get(1));
+
+        Plan end = HighlightPlanner.plan(all, ordinals, -1, 499_990, 499_993);
+        assertEquals(List.of(new Span(499_990, 499_993, color(49_999))), end.spans());
+        assertEquals(49_999, HighlightPlanner.matchIndexAt(all, 499_991));
+    }
+
     /** Verify a caret inside a match, at its start, or just past its end finds it. */
     @Test
     void matchIndexAtFindsContainingMatch() {
         List<MatchInfo> matches = List.of(match(2, 5), match(10, 12));
-        assertEquals(0, HighlightPlanner.matchIndexAt(matches, 2));
-        assertEquals(0, HighlightPlanner.matchIndexAt(matches, 4));
-        assertEquals(0, HighlightPlanner.matchIndexAt(matches, 5));
-        assertEquals(1, HighlightPlanner.matchIndexAt(matches, 11));
+        assertEquals(0, HighlightPlanner.matchIndexAt(positions(matches), 2));
+        assertEquals(0, HighlightPlanner.matchIndexAt(positions(matches), 4));
+        assertEquals(0, HighlightPlanner.matchIndexAt(positions(matches), 5));
+        assertEquals(1, HighlightPlanner.matchIndexAt(positions(matches), 11));
     }
 
     /** Verify a caret outside every match finds nothing. */
     @Test
     void matchIndexAtOutsideMatchesIsNone() {
         List<MatchInfo> matches = List.of(match(2, 5), match(10, 12));
-        assertEquals(-1, HighlightPlanner.matchIndexAt(matches, 0));
-        assertEquals(-1, HighlightPlanner.matchIndexAt(matches, 7));
-        assertEquals(-1, HighlightPlanner.matchIndexAt(matches, 50));
-        assertEquals(-1, HighlightPlanner.matchIndexAt(List.of(), 0));
+        assertEquals(-1, HighlightPlanner.matchIndexAt(positions(matches), 0));
+        assertEquals(-1, HighlightPlanner.matchIndexAt(positions(matches), 7));
+        assertEquals(-1, HighlightPlanner.matchIndexAt(positions(matches), 50));
+        assertEquals(-1, HighlightPlanner.matchIndexAt(MatchPositions.empty(), 0));
     }
 
     /** Verify a caret between adjacent matches picks the one it sits inside. */
     @Test
     void matchIndexAtBoundaryPrefersLaterMatch() {
         List<MatchInfo> matches = List.of(match(0, 3), match(3, 6));
-        assertEquals(1, HighlightPlanner.matchIndexAt(matches, 3));
-        assertEquals(1, HighlightPlanner.matchIndexAt(matches, 6));
+        assertEquals(1, HighlightPlanner.matchIndexAt(positions(matches), 3));
+        assertEquals(1, HighlightPlanner.matchIndexAt(positions(matches), 6));
     }
 
     /** Verify zero-length matches are skipped, even one at a match's end. */
@@ -239,18 +270,18 @@ class HighlightPlannerTest {
     void matchIndexAtSkipsEmptyMatches() {
         // What a* finds in "aab": [0,2], [2,2], [3,3]
         List<MatchInfo> matches = List.of(match(0, 2), empty(2), empty(3));
-        assertEquals(0, HighlightPlanner.matchIndexAt(matches, 2));
-        assertEquals(-1, HighlightPlanner.matchIndexAt(matches, 3));
+        assertEquals(0, HighlightPlanner.matchIndexAt(positions(matches), 2));
+        assertEquals(-1, HighlightPlanner.matchIndexAt(positions(matches), 3));
     }
 
     /** Verify firstCandidate at both ends of the list. */
     @Test
     void firstCandidateHandlesListEnds() {
         List<MatchInfo> matches = List.of(match(10, 20), match(30, 40));
-        assertEquals(0, HighlightPlanner.firstCandidate(matches, 0));
-        assertEquals(1, HighlightPlanner.firstCandidate(matches, 25));
-        assertEquals(2, HighlightPlanner.firstCandidate(matches, 41));
-        assertEquals(0, HighlightPlanner.firstCandidate(List.of(), 0));
+        assertEquals(0, HighlightPlanner.firstCandidate(positions(matches), 0));
+        assertEquals(1, HighlightPlanner.firstCandidate(positions(matches), 25));
+        assertEquals(2, HighlightPlanner.firstCandidate(positions(matches), 41));
+        assertEquals(0, HighlightPlanner.firstCandidate(MatchPositions.empty(), 0));
     }
 
     /** Verify invalid arguments are rejected. */
@@ -258,11 +289,12 @@ class HighlightPlannerTest {
     void invalidArgumentsThrow() {
         int[] none = new int[0];
         assertThrows(IllegalArgumentException.class, () -> HighlightPlanner.plan(null, none, -1, 0, 10));
-        assertThrows(IllegalArgumentException.class, () -> HighlightPlanner.plan(List.of(), null, -1, 0, 10));
-        assertThrows(
-                IllegalArgumentException.class, () -> HighlightPlanner.plan(List.of(match(0, 1)), none, -1, 0, 10));
-        assertThrows(IllegalArgumentException.class, () -> HighlightPlanner.plan(List.of(), none, -1, -1, 10));
-        assertThrows(IllegalArgumentException.class, () -> HighlightPlanner.plan(List.of(), none, -1, 10, 5));
+        MatchPositions noMatches = MatchPositions.empty();
+        MatchPositions oneMatch = positions(List.of(match(0, 1)));
+        assertThrows(IllegalArgumentException.class, () -> HighlightPlanner.plan(noMatches, null, -1, 0, 10));
+        assertThrows(IllegalArgumentException.class, () -> HighlightPlanner.plan(oneMatch, none, -1, 0, 10));
+        assertThrows(IllegalArgumentException.class, () -> HighlightPlanner.plan(noMatches, none, -1, -1, 10));
+        assertThrows(IllegalArgumentException.class, () -> HighlightPlanner.plan(noMatches, none, -1, 10, 5));
         assertThrows(IllegalArgumentException.class, () -> HighlightPlanner.colorOrdinals(null));
     }
 }
