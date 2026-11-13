@@ -1,19 +1,28 @@
 /* *************************************************
- *  Purpose: Controls the Workspace screen's pattern
- *           input, flag toggles, debounce, match
- *           summary, error display, and the Text /
- *           Folder source toggle. Implements
- *           WorkspaceContract so other screens can
- *           push work into the Workspace.
+ *  Purpose: Controls the Workspace screen's Text and
+ *           Folder toggle, Text mode content view with
+ *           match highlights and selection, "Open
+ *           file", Folder mode pane and file view,
+ *           pattern input, flag toggles, debounce,
+ *           match summary, and error display.
+ *           Implements WorkspaceContract so other
+ *           screens can push work into the Workspace.
  ************************************************* */
 
 package com.regez.regezapp.workspace;
 
+import com.regez.core.io.FileReadErrorKind;
+import com.regez.core.io.FileReadResult;
+import com.regez.core.io.FileReader;
+import com.regez.core.matching.MatchInfo;
 import com.regez.core.matching.MatchService;
 import com.regez.core.matching.MatchServiceResult;
 import com.regez.core.storage.Settings;
 import com.regez.regezapp.workspace.folder.FileViewPane;
 import com.regez.regezapp.workspace.folder.FolderModePane;
+import java.io.File;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -22,12 +31,16 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
+import javafx.beans.InvalidationListener;
 import javafx.css.PseudoClass;
 import javafx.fxml.FXML;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
+import javafx.scene.Node;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
@@ -38,17 +51,38 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.Font;
 import javafx.scene.text.Text;
+import javafx.stage.FileChooser;
 import javafx.util.Duration;
+import org.fxmisc.flowless.VirtualizedScrollPane;
+import org.fxmisc.richtext.CodeArea;
+import org.fxmisc.richtext.LineNumberFactory;
+import org.fxmisc.richtext.model.StyleSpans;
+import org.fxmisc.richtext.model.StyleSpansBuilder;
+import org.fxmisc.richtext.model.TwoDimensional.Bias;
 
 /**
- * Workspace screen controller. Owns the pattern input, flag
- * toggles, 150 ms debounce, match summary, and error display.
- * Implements WorkspaceContract for cross-screen integration.
+ * Workspace screen controller. Owns the source toggle, the Text mode
+ * content view, the pattern input, flag toggles, 150 ms debounce,
+ * match summary, and error display. Implements WorkspaceContract for
+ * cross-screen integration.
  */
 public class WorkspaceController implements WorkspaceContract {
 
     private static final Duration DEBOUNCE_DELAY = Duration.millis(150);
     private static final PseudoClass ERROR_CLASS = PseudoClass.getPseudoClass("error");
+
+    /** Paragraphs styled above and below the visible ones (WS-33). */
+    private static final int HIGHLIGHT_BUFFER_PARAGRAPHS = 50;
+
+    /**
+     * How close the viewport may get to the edge of the highlighted
+     * window before it is restyled. Smaller than the buffer, so a
+     * refresh happens before unstyled lines scroll into view.
+     */
+    private static final int HIGHLIGHT_MARGIN_PARAGRAPHS = 10;
+
+    /** Paragraphs treated as visible before the content view is laid out. */
+    private static final int FALLBACK_VISIBLE_PARAGRAPHS = 60;
 
     @FXML
     private HBox patternFrame;
@@ -81,22 +115,34 @@ public class WorkspaceController implements WorkspaceContract {
     private Label caretLabel;
 
     @FXML
+    private ToggleGroup sourceToggleGroup;
+
+    @FXML
+    private ToggleButton textModeButton;
+
+    @FXML
+    private Button openFileButton;
+
+    @FXML
+    private Label fileMessage;
+
+    @FXML
+    private StackPane contentHolder;
+
+    @FXML
     private VBox sourceColumn;
 
     @FXML
-    private StackPane contentArea;
+    private StackPane folderContent;
 
-    @FXML
-    private Label contentPlaceholder;
+    /** Text mode content view (WS-2, WS-23). */
+    private CodeArea codeArea;
 
-    @FXML
-    private ToggleGroup modeGroup;
+    /** Scroll wrapper around codeArea; carries the content-area style. */
+    private VirtualizedScrollPane<CodeArea> codeScroll;
 
-    @FXML
-    private ToggleButton modeText;
-
-    @FXML
-    private ToggleButton modeFolder;
+    /** Layer above codeScroll that draws zero-length match markers (WS-16). */
+    private EmptyMatchOverlay emptyMatchOverlay;
 
     private final MatchService matchService = new MatchService();
     private final PauseTransition debounce = new PauseTransition(DEBOUNCE_DELAY);
@@ -106,16 +152,88 @@ public class WorkspaceController implements WorkspaceContract {
         return t;
     });
 
+    /**
+     * Reads files for "Open file" off the FX thread. Separate from the
+     * match executor so opening a file never waits behind a slow
+     * pattern, which can run for up to 2 s before timing out.
+     */
+    private final ExecutorService fileExecutor = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "regez-file");
+        t.setDaemon(true);
+        return t;
+    });
+
+    private final FileReader fileReader = new FileReader();
+
+    /**
+     * Folder of the last file opened, so the chooser starts there next
+     * time. Kept for this session only; Settings stores only the Folder
+     * mode chooser's folder.
+     */
+    private File lastOpenDirectory;
+
     private final Map<ToggleButton, Integer> flagButtons = new LinkedHashMap<>();
     private Settings settings;
     private volatile AtomicBoolean cancelFlag = new AtomicBoolean();
     private volatile String textContent = "";
-    private int lastCursorPosition = -1;
 
+    /**
+     * Counts text edits. A match result is shown only if no edit happened
+     * since its match started, so highlights never land on shifted text.
+     * Read and written on the FX thread only.
+     */
+    private long textVersion;
+
+    /** Folder mode: the scan tree in the left column, and the file view in the center. */
     private final FolderModePane folderPane = new FolderModePane();
+
     private final FileViewPane fileView = new FileViewPane();
     private boolean folderMode;
+
+    /** Folder-wide totals, e.g. "12 matches in 3 files", or null when there is nothing to report. */
     private String folderSummary;
+
+    /**
+     * Stored matches from the last successful run, in text order
+     * (Matcher.find() order). Empty after an error, a warning, or an
+     * empty pattern. The highlighter reads this. FX thread only.
+     * Defined up here to initialize the object as an empty list and not as null.
+     * This prevents errors where reads are run before first match result.
+     */
+    private List<MatchInfo> currentMatches = List.of();
+
+    /**
+     * Color rotation number for each entry of currentMatches, counting
+     * only highlighted (non-empty) matches; see
+     * HighlightPlanner.colorOrdinals. Replaced with currentMatches.
+     * FX thread only.
+     */
+    private int[] currentColorOrdinals = new int[0];
+
+    /** The textVersion that currentMatches were found in. FX thread only. */
+    private long matchesTextVersion;
+
+    /**
+     * Index into currentMatches of the selected match, or -1 for none.
+     * Set by moving the caret into a match or by selectMatch(); reset
+     * whenever a new match result arrives. FX thread only.
+     */
+    private int selectedMatchIndex = -1;
+
+    /** Character range [styledFrom, styledTo) that may carry highlight styles. */
+    private int styledFrom;
+
+    private int styledTo;
+
+    /** Paragraph range the current highlights cover, including the buffer. */
+    private int windowFirstParagraph = -1;
+
+    private int windowLastParagraph = -1;
+
+    /** True while a viewport-driven refresh is waiting to run. */
+    private boolean refreshQueued;
+
+    private int lastCursorPosition = -1;
 
     /**
      * Provide the Settings implementation used to persist flags.
@@ -150,9 +268,57 @@ public class WorkspaceController implements WorkspaceContract {
             });
         }
 
+        initContentView();
+        initFolderMode();
+        initSourceToggle();
+    }
+
+    /**
+     * Build the Text mode CodeArea inside a VirtualizedScrollPane and
+     * place it beneath the Folder mode placeholder in the content holder.
+     * Built in code because FXML cannot express the generic scroll pane.
+     * Every edit feeds the match debounce (WS-10). CodeArea's default
+     * undo manager already tracks text only, so undo never reverts
+     * highlights.
+     */
+    private void initContentView() {
+        codeArea = new CodeArea();
+        codeArea.setParagraphGraphicFactory(LineNumberFactory.get(codeArea));
+        codeArea.textProperty().addListener((obs, old, val) -> {
+            // Edits move existing highlights, and only the change in length
+            // is known here, not where it happened. Widen the styled range
+            // on the side the highlights may have moved toward, so the
+            // next refresh still clears them. Too wide is harmless.
+            int growth = val.length() - old.length();
+            if (growth > 0) {
+                // Inserted text pushes highlights later.
+                styledTo += growth;
+            } else if (growth < 0) {
+                // Deleted text pulls highlights earlier.
+                styledFrom = Math.max(0, styledFrom + growth);
+            }
+            setTextContent(val);
+        });
+        codeArea.getVisibleParagraphs().addListener((InvalidationListener) obs -> onViewportChanged());
+        codeArea.caretPositionProperty().addListener((obs, old, val) -> onCaretMoved(val));
+
+        codeScroll = new VirtualizedScrollPane<>(codeArea);
+        codeScroll.getStyleClass().add("content-area");
+        contentHolder.getChildren().add(0, codeScroll);
+
+        // Stacked directly above the text and below the Folder placeholder.
+        emptyMatchOverlay = new EmptyMatchOverlay(codeArea);
+        contentHolder.getChildren().add(1, emptyMatchOverlay);
+    }
+
+    /**
+     * Add the Folder mode pane under the source toggle and its file view
+     * to the content holder. Both stay hidden until Folder mode is chosen.
+     */
+    private void initFolderMode() {
         sourceColumn.getChildren().add(folderPane);
         VBox.setVgrow(folderPane, Priority.ALWAYS);
-        contentArea.getChildren().add(fileView);
+        folderContent.getChildren().add(fileView);
         folderPane.setOnFileSelected((path, content) -> {
             if (path == null) {
                 fileView.clear();
@@ -161,37 +327,6 @@ public class WorkspaceController implements WorkspaceContract {
             }
         });
         folderPane.setOnTotalsChanged(this::showFolderTotals);
-
-        // One of the two modes is always on: clicking the selected one does nothing.
-        modeGroup.selectedToggleProperty().addListener((obs, old, val) -> {
-            if (val == null) {
-                old.setSelected(true);
-            } else {
-                setFolderMode(val == modeFolder);
-            }
-        });
-        modeText.setSelected(true);
-        setFolderMode(false);
-    }
-
-    /**
-     * Switch between Text and Folder mode. Entering Folder mode hands the
-     * current pattern to the folder pane, which has not been following it.
-     *
-     * @param folder true for Folder mode, false for Text mode
-     */
-    private void setFolderMode(boolean folder) {
-        folderMode = folder;
-        folderPane.setVisible(folder);
-        folderPane.setManaged(folder);
-        fileView.setVisible(folder);
-        fileView.setManaged(folder);
-        contentPlaceholder.setVisible(!folder);
-        contentPlaceholder.setManaged(!folder);
-        if (folder) {
-            folderPane.setPattern(patternInput.getText(), currentFlagBitmask());
-        }
-        scheduleMatch();
     }
 
     /**
@@ -208,12 +343,139 @@ public class WorkspaceController implements WorkspaceContract {
     }
 
     private void applyFolderSummary() {
-        if (folderSummary == null) {
-            summaryLabel.setVisible(false);
-            summaryLabel.setManaged(false);
-        } else {
-            showSummaryText(folderSummary);
+        if (folderSummary != null) {
+            summaryLabel.setText(folderSummary);
         }
+        setShown(summaryLabel, folderSummary != null);
+    }
+
+    /**
+     * Keep exactly one of "Text" and "Folder" selected and show the
+     * matching content when the selection changes (WS-1).
+     */
+    private void initSourceToggle() {
+        sourceToggleGroup.selectedToggleProperty().addListener((obs, old, val) -> {
+            if (val == null) {
+                // Clicking the selected button would deselect it; keep a mode selected.
+                old.setSelected(true);
+                return;
+            }
+            applySourceMode();
+        });
+        applySourceMode();
+    }
+
+    /**
+     * Show the Text mode content view and "Open file" button in Text
+     * mode, or the Folder mode pane and file view in Folder mode.
+     * Switching hides the other mode's view without clearing it (SH-4).
+     * Entering Folder mode hands the current pattern to the folder
+     * pane, which has not been following it.
+     */
+    private void applySourceMode() {
+        boolean textMode = textModeButton.isSelected();
+        setShown(codeScroll, textMode);
+        setShown(emptyMatchOverlay, textMode);
+        setShown(openFileButton, textMode);
+        if (!textMode) {
+            // The message is about Text mode's last open; drop it on leaving.
+            setShown(fileMessage, false);
+        }
+        folderMode = !textMode;
+        setShown(folderPane, folderMode);
+        setShown(folderContent, folderMode);
+        if (folderMode) {
+            folderPane.setPattern(patternInput.getText(), currentFlagBitmask());
+        }
+        scheduleMatch();
+    }
+
+    /**
+     * Let the user pick a text file and load it into the Text mode box
+     * (WS-2). The file is read off the FX thread; binary files, files
+     * over 2 MB, and unreadable files leave the box unchanged and show
+     * a message under the button. A loaded file replaces the box's
+     * text as one edit, so Ctrl+Z brings the previous text back.
+     */
+    @FXML
+    private void openFile() {
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle("Open text file");
+        if (lastOpenDirectory != null && lastOpenDirectory.isDirectory()) {
+            chooser.setInitialDirectory(lastOpenDirectory);
+        }
+        File file = chooser.showOpenDialog(openFileButton.getScene().getWindow());
+        if (file == null) {
+            return; // Cancelled
+        }
+        lastOpenDirectory = file.getParentFile();
+        setShown(fileMessage, false);
+        // Prevent a second open while this one is still reading.
+        openFileButton.setDisable(true);
+
+        fileExecutor.submit(() -> {
+            FileReadResult result;
+            try {
+                result = fileReader.readFile(file.toPath());
+            } catch (RuntimeException e) {
+                // The user only sees "could not be read", so leave the
+                // real cause in stderr for debugging.
+                e.printStackTrace();
+                // A fixed message: error() rejects a blank one, and the
+                // message shown comes from the error kind anyway.
+                result = FileReadResult.error("Unexpected error while reading the file");
+            }
+            FileReadResult finalResult = result;
+            Platform.runLater(() -> showFileResult(file.getName(), finalResult));
+        });
+    }
+
+    /**
+     * Put a read file into the Text mode box, or explain why it could
+     * not be opened. FX thread only.
+     *
+     * @param fileName the file's name, for the message
+     * @param result   what FileReader returned
+     */
+    private void showFileResult(String fileName, FileReadResult result) {
+        openFileButton.setDisable(false);
+        if (result.isError()) {
+            fileMessage.setText(fileErrorMessage(fileName, result.getErrorKind()));
+            setShown(fileMessage, true);
+            return;
+        }
+        codeArea.replaceText(result.getContent());
+        codeArea.moveTo(0);
+        codeArea.showParagraphAtTop(0);
+        codeArea.requestFocus();
+    }
+
+    /**
+     * The message shown under "Open file" when a file is rejected.
+     *
+     * @param fileName the file's name
+     * @param kind     why FileReader rejected it
+     * @return a sentence naming the file and the reason
+     */
+    static String fileErrorMessage(String fileName, FileReadErrorKind kind) {
+        String quoted = "“" + fileName + "”";
+        return switch (kind) {
+            case BINARY -> quoted + " looks like a binary file, so it cannot be opened as text.";
+            case OVER_SIZE_LIMIT -> quoted + " is larger than 2 MB, the most Text mode can open.";
+            case NOT_FOUND -> quoted + " could not be found.";
+            case IO_ERROR -> quoted + " could not be read.";
+        };
+    }
+
+    /**
+     * Show or hide a node and remove it from layout when hidden.
+     *
+     * @param node  the node to update
+     * @param shown true to show the node
+     */
+    private static void setShown(Node node, boolean shown) {
+        node.setVisible(shown);
+        node.setManaged(shown);
     }
 
     /** Restart the debounce timer so runMatch fires after the delay. */
@@ -231,9 +493,9 @@ public class WorkspaceController implements WorkspaceContract {
         int flags = currentFlagBitmask();
         // Folder mode only needs the pattern checked here; matching against
         // the files is the folder pane's job.
-        boolean inFolderMode = folderMode;
-        String text = inFolderMode ? "" : textContent;
-        if (inFolderMode) {
+        String text = folderMode ? "" : textContent;
+        long version = textVersion;
+        if (folderMode) {
             folderPane.setPattern(regex, flags);
         }
 
@@ -242,24 +504,51 @@ public class WorkspaceController implements WorkspaceContract {
         AtomicBoolean currentCancel = cancelFlag;
 
         executor.submit(() -> {
+            MatchServiceResult result;
             try {
-                Pattern pattern = Pattern.compile(regex, flags);
-                MatchServiceResult result = matchService.findMatches(pattern, text, currentCancel);
-                Platform.runLater(() -> {
-                    if (!currentCancel.get()) {
-                        displayResult(regex, result, !inFolderMode);
-                    }
-                });
-            } catch (Exception e) {
+                result = computeMatches(regex, flags, text, currentCancel);
+            } catch (RuntimeException e) {
                 e.printStackTrace();
-                Platform.runLater(() -> {
-                    if (!currentCancel.get()) {
-                        clearState();
-                        showError("Unexpected error: " + e, -1);
-                    }
-                });
+                result = MatchServiceResult.error("Unexpected error: " + e.getMessage(), -1);
             }
+            MatchServiceResult finalResult = result;
+            Platform.runLater(() -> {
+                // Drop the result if the text was edited while it ran;
+                // the rematch scheduled by that edit replaces it.
+                if (!currentCancel.get() && version == textVersion) {
+                    displayResult(regex, finalResult);
+                }
+            });
         });
+    }
+
+    /**
+     * Compile and run the pattern through MatchService. Runs on the
+     * background executor. A syntax error becomes an error result
+     * carrying Java's description and position, so the caret can be
+     * shown under the error (WS-13).
+     *
+     * @param regex  the pattern text
+     * @param flags  the Pattern flags bitmask
+     * @param text   the text to search
+     * @param cancel the cancel flag for this run
+     * @return the match result
+     */
+    private MatchServiceResult computeMatches(String regex, int flags, String text, AtomicBoolean cancel) {
+        if (regex == null || regex.isEmpty()) {
+            // WS-14: no matching at all. An empty pattern would otherwise
+            // produce an empty match at every position in the text.
+            return MatchServiceResult.empty();
+        }
+        Pattern pattern;
+        try {
+            pattern = matchService.compilePattern(regex, flags);
+        } catch (PatternSyntaxException e) {
+            return MatchServiceResult.error(e.getDescription(), e.getIndex());
+        } catch (IllegalArgumentException e) {
+            return MatchServiceResult.error(e.getMessage(), -1);
+        }
+        return matchService.findMatches(pattern, text, cancel);
     }
 
     /**
@@ -280,29 +569,227 @@ public class WorkspaceController implements WorkspaceContract {
      * Route a match result to the appropriate UI display.
      * Priority: error > warning > success. Empty regex clears all.
      *
-     * @param regex     the pattern that produced the result
-     * @param result    the result from MatchService
-     * @param showCount true to show this result's match count; false in
-     *                  Folder mode, where the folder totals are shown instead
+     * @param regex  the pattern that produced the result
+     * @param result the result from MatchService
      */
-    private void displayResult(String regex, MatchServiceResult result, boolean showCount) {
+    private void displayResult(String regex, MatchServiceResult result) {
         clearState();
+        currentMatches = List.of();
+        currentColorOrdinals = new int[0];
+        // The old index points into the old list, so it means nothing now.
+        selectedMatchIndex = -1;
+        // Only called when the result belongs to the current text.
+        matchesTextVersion = textVersion;
 
-        if (regex == null || regex.isEmpty()) {
+        if (regex != null && !regex.isEmpty()) {
+            if (result.isError()) {
+                showError(result.getErrorDescription(), result.getErrorIndex());
+            } else if (result.hasWarning()) {
+                showError(result.getWarning(), -1);
+            } else if (result.isSuccess()) {
+                currentMatches = result.getMatches();
+                currentColorOrdinals = HighlightPlanner.colorOrdinals(currentMatches);
+                if (folderMode) {
+                    applyFolderSummary();
+                } else {
+                    showSummary(result.getTotalCount());
+                }
+            }
+        }
+
+        // Errors, warnings, and an empty pattern clear the highlights (WS-13, WS-14).
+        refreshHighlights();
+    }
+
+    /**
+     * Select a match, move the caret to its start, and scroll it into
+     * view if it is off screen (WS-21, WS-31). The Matches panel (W-4)
+     * calls this when a row is clicked. Does nothing while the text has
+     * been edited since the last match result, because the stored
+     * offsets may no longer fit the text; the pending rematch replaces
+     * them within moments.
+     *
+     * @param index index into the current matches, or -1 to clear the
+     *              selection
+     * @throws IllegalArgumentException if index is not -1 and not a
+     *         valid match index
+     */
+    public void selectMatch(int index) {
+        if (index < -1 || index >= currentMatches.size()) {
+            throw new IllegalArgumentException(
+                    "Match index " + index + " is out of range for " + currentMatches.size() + " matches");
+        }
+        if (matchesTextVersion != textVersion) {
+            return;
+        }
+        if (index >= 0) {
+            int start = currentMatches.get(index).getStart();
+            // Moving the caret fires onCaretMoved, which picks the match
+            // under the caret. Set the index afterwards so a zero-length
+            // match stays selected rather than a neighbor ending there.
+            codeArea.moveTo(start);
+            scrollIntoView(codeArea.offsetToPosition(start, Bias.Forward).getMajor());
+        }
+        setSelectedMatchIndex(index);
+    }
+
+    /**
+     * Select the match under the caret, or none if the caret is outside
+     * every match (WS-21). Skipped while the stored matches belong to
+     * older text, which also covers caret moves caused by typing.
+     *
+     * @param position the new caret offset
+     */
+    private void onCaretMoved(int position) {
+        if (matchesTextVersion != textVersion) {
+            return;
+        }
+        setSelectedMatchIndex(HighlightPlanner.matchIndexAt(currentMatches, position));
+    }
+
+    /**
+     * Change the selected match and restyle if it actually changed, so
+     * caret moves inside one match cost nothing.
+     *
+     * @param index the new selected index, or -1 for none
+     */
+    private void setSelectedMatchIndex(int index) {
+        if (index == selectedMatchIndex) {
+            return;
+        }
+        selectedMatchIndex = index;
+        refreshHighlights();
+    }
+
+    /**
+     * Center a paragraph in the view unless it is already visible, so
+     * selecting a match on screen does not jump the view.
+     *
+     * @param paragraph index of the paragraph to show
+     */
+    private void scrollIntoView(int paragraph) {
+        int[] visible = visibleParagraphRange();
+        if (visible == null || paragraph < visible[0] || paragraph > visible[1]) {
+            codeArea.showParagraphAtCenter(paragraph);
+        }
+    }
+
+    /**
+     * Restyle the content view so the highlight window covers the
+     * visible paragraphs plus a buffer on each side (WS-21, WS-33).
+     * Styles left over from the previous window are cleared in the
+     * same call. Skipped while the stored matches belong to older
+     * text; the rematch scheduled by the edit refreshes them.
+     */
+    private void refreshHighlights() {
+        if (matchesTextVersion != textVersion) {
             return;
         }
 
-        if (result.isError()) {
-            showError(result.getErrorDescription(), result.getErrorIndex());
-        } else if (result.hasWarning()) {
-            showError(result.getWarning(), -1);
-        } else if (result.isSuccess()) {
-            if (showCount) {
-                showSummary(result.getTotalCount());
-            } else {
-                applyFolderSummary();
-            }
+        int lastParagraph = codeArea.getParagraphs().size() - 1;
+        int[] visible = visibleParagraphRange();
+        int firstVisible;
+        int lastVisible;
+        if (visible == null) {
+            // Not laid out yet, or hidden in Folder mode: style the top of
+            // the text. The viewport listener corrects it once it is shown.
+            firstVisible = 0;
+            lastVisible = Math.min(lastParagraph, FALLBACK_VISIBLE_PARAGRAPHS);
+        } else {
+            firstVisible = visible[0];
+            lastVisible = visible[1];
         }
+
+        windowFirstParagraph = Math.max(0, firstVisible - HIGHLIGHT_BUFFER_PARAGRAPHS);
+        windowLastParagraph = Math.min(lastParagraph, lastVisible + HIGHLIGHT_BUFFER_PARAGRAPHS);
+        int windowStart = codeArea.getAbsolutePosition(windowFirstParagraph, 0);
+        int windowEnd = codeArea.getAbsolutePosition(
+                windowLastParagraph, codeArea.getParagraph(windowLastParagraph).length());
+
+        HighlightPlanner.Plan plan =
+                HighlightPlanner.plan(currentMatches, currentColorOrdinals, selectedMatchIndex, windowStart, windowEnd);
+
+        // Cover the old window too, so its highlights are cleared.
+        int length = codeArea.getLength();
+        int applyFrom = Math.min(windowStart, Math.min(styledFrom, length));
+        int applyTo = Math.max(windowEnd, Math.min(styledTo, length));
+        codeArea.setStyleSpans(applyFrom, toStyleSpans(plan.spans(), applyFrom, applyTo));
+        emptyMatchOverlay.setPositions(plan.emptyMatchPositions());
+
+        styledFrom = windowStart;
+        styledTo = windowEnd;
+    }
+
+    /**
+     * Convert planned spans into RichTextFX style spans covering
+     * [from, to), with no style in the gaps so old highlights clear.
+     *
+     * @param spans planned spans in text order, all inside [from, to)
+     * @param from  first offset to style
+     * @param to    offset just past the last one to style
+     * @return style spans whose total length is to - from
+     */
+    private static StyleSpans<Collection<String>> toStyleSpans(List<HighlightPlanner.Span> spans, int from, int to) {
+        StyleSpansBuilder<Collection<String>> builder = new StyleSpansBuilder<>();
+        int position = from;
+        for (HighlightPlanner.Span span : spans) {
+            if (span.start() > position) {
+                builder.add(Collections.emptyList(), span.start() - position);
+            }
+            builder.add(Collections.singletonList(span.styleClass()), span.end() - span.start());
+            position = span.end();
+        }
+        // Always add the tail, even when empty: the builder needs at least one span.
+        builder.add(Collections.emptyList(), to - position);
+        return builder.create();
+    }
+
+    /**
+     * Called when the visible paragraphs change, from scrolling, resizing,
+     * or edits. Queues a highlight refresh only once the viewport nears
+     * the edge of the highlighted window, so scrolling within the buffer
+     * costs nothing. The refresh runs after the current layout pass,
+     * because restyling inside RichTextFX's layout is not safe.
+     */
+    private void onViewportChanged() {
+        if (refreshQueued) {
+            return;
+        }
+        int[] visible = visibleParagraphRange();
+        if (visible == null) {
+            return;
+        }
+        int lastParagraph = codeArea.getParagraphs().size() - 1;
+        boolean covered = windowFirstParagraph <= Math.max(0, visible[0] - HIGHLIGHT_MARGIN_PARAGRAPHS)
+                && windowLastParagraph >= Math.min(lastParagraph, visible[1] + HIGHLIGHT_MARGIN_PARAGRAPHS);
+        if (covered) {
+            return;
+        }
+        refreshQueued = true;
+        Platform.runLater(() -> {
+            refreshQueued = false;
+            refreshHighlights();
+        });
+    }
+
+    /**
+     * Find the first and last visible paragraphs, as indexes into all
+     * paragraphs. RichTextFX's lastVisibleParToAllParIndex() throws when
+     * no paragraphs are visible, which happens briefly mid-scroll while
+     * cells are recycled, so the empty case is checked first.
+     *
+     * @return {first, last}, or null if none are visible right now
+     */
+    private int[] visibleParagraphRange() {
+        if (codeArea.getVisibleParagraphs().isEmpty()) {
+            return null;
+        }
+        int first = codeArea.firstVisibleParToAllParIndex();
+        int last = codeArea.lastVisibleParToAllParIndex();
+        if (first < 0 || last < 0) {
+            return null;
+        }
+        return new int[] {first, last};
     }
 
     /**
@@ -311,19 +798,23 @@ public class WorkspaceController implements WorkspaceContract {
      * @param count number of matches found
      */
     private void showSummary(long count) {
-        String text;
-        if (count == 1) {
-            text = "1 match";
-        } else {
-            text = count + " matches";
-        }
-        showSummaryText(text);
-    }
-
-    private void showSummaryText(String text) {
-        summaryLabel.setText(text);
+        summaryLabel.setText(formatSummary(count));
         summaryLabel.setVisible(true);
         summaryLabel.setManaged(true);
+    }
+
+    /**
+     * Build the summary text for the match count label. Counts above
+     * 999 are comma-grouped for readability.
+     *
+     * @param count total number of matches found
+     * @return formatted summary string
+     */
+    static String formatSummary(long count) {
+        if (count == 1) {
+            return "1 match";
+        }
+        return String.format("%,d matches", count);
     }
 
     /**
@@ -417,20 +908,28 @@ public class WorkspaceController implements WorkspaceContract {
     }
 
     /**
-     * Sets the text content to match against. Called by the
-     * text view (W-2) or folder scanner (W-3) when content changes.
+     * Sets the text content to match against. Called by the Text mode
+     * CodeArea on every edit, or by the folder scanner (W-3) when the
+     * shown file changes. Must be called on the FX thread.
+     *
+     * <p>To change what Text mode shows, replace the CodeArea's text
+     * instead (as loadExercise does); its listener calls this. Calling
+     * this directly in Text mode would match text the user cannot see.
      *
      * @param text the text content to search
      */
     public void setTextContent(String text) {
         this.textContent = text != null ? text : "";
+        textVersion++;
         scheduleMatch();
     }
 
     @Override
     public boolean hasUnsavedWork() {
         String pattern = patternInput.getText();
-        return (pattern != null && !pattern.isEmpty()) || !textContent.isEmpty();
+        // The Text mode box itself, not textContent, which in Folder mode
+        // (W-3) holds the shown file rather than anything the user typed.
+        return (pattern != null && !pattern.isEmpty()) || codeArea.getLength() > 0;
     }
 
     @Override
@@ -439,13 +938,24 @@ public class WorkspaceController implements WorkspaceContract {
         applyStringFlags(flags);
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>The test strings go into the Text mode CodeArea, so they are
+     * shown, highlighted, and editable; its listener then rematches. A
+     * null list clears the box, since the exercise replaces whatever
+     * was there. Confirming the overwrite is the caller's job
+     * (TUT-14), using hasUnsavedWork. The load is one edit, so Ctrl+Z
+     * in the box brings back the previous text.
+     */
     @Override
     public void loadExercise(String pattern, List<String> testStrings) {
-        modeText.setSelected(true);
+        textModeButton.setSelected(true);
+        setShown(fileMessage, false);
         patternInput.setText(pattern != null ? pattern : "");
-        if (testStrings != null) {
-            setTextContent(String.join("\n", testStrings));
-        }
+        codeArea.replaceText(testStrings != null ? String.join("\n", testStrings) : "");
+        codeArea.moveTo(0);
+        codeArea.showParagraphAtTop(0);
     }
 
     @Override
