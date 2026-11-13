@@ -432,7 +432,7 @@
 }
 
 .match-badge:has-matches {
-    -fx-background-color: -rz-highlight;
+    -fx-background-color: -rz-highlight-0;
     -fx-text-fill: -rz-text;
     -fx-font-weight: bold;
 }

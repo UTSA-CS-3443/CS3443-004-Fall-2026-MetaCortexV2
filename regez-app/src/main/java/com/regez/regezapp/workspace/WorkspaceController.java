@@ -306,7 +306,7 @@ public class WorkspaceController implements WorkspaceContract {
         codeScroll.getStyleClass().add("content-area");
         contentHolder.getChildren().add(0, codeScroll);
 
-        // Stacked directly above the text and below the Folder placeholder.
+        // Stacked directly above the text and below the Folder mode file view.
         emptyMatchOverlay = new EmptyMatchOverlay(codeArea);
         contentHolder.getChildren().add(1, emptyMatchOverlay);
     }
