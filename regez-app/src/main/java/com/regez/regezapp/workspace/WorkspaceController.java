@@ -102,6 +102,8 @@ public class WorkspaceController implements WorkspaceContract {
     /**
      * Provide the settings implementation used to
      * persist the selected regex flags.
+     *
+     * @param settings the settings store used to persist regex flags
      */
     public void setSettings(Settings settings) {
         this.settings = settings;
@@ -157,8 +159,6 @@ public class WorkspaceController implements WorkspaceContract {
         String regex = patternInput.getText();
         int flags = currentFlagBitmask();
         String text = textContent;
-
-        cancelFlag.set(true);
 
         AtomicBoolean currentCancel = new AtomicBoolean();
         cancelFlag = currentCancel;
@@ -223,6 +223,9 @@ public class WorkspaceController implements WorkspaceContract {
      * Cancelled results are ignored.
      * Syntax errors, warnings, and successful
      * results are handled separately.
+     *
+     * @param regex regex pattern used for this matching operation
+     * @param result matching result to display
      */
     private void displayResult(String regex, MatchServiceResult result) {
 
@@ -249,6 +252,8 @@ public class WorkspaceController implements WorkspaceContract {
 
     /**
      * Display the number of successful matches.
+     *
+     * @param count total number of matches found
      */
     private void showSummary(long count) {
         String message = count == 1 ? "1 match" : count + " matches";
@@ -263,6 +268,8 @@ public class WorkspaceController implements WorkspaceContract {
      *
      * The warning text comes directly from MatchService.
      * Warnings are not treated as regex syntax errors.
+     *
+     * @param warning warning text supplied by the matching service
      */
     private void showWarning(String warning) {
         if (warning == null || warning.isBlank()) {
@@ -288,6 +295,9 @@ public class WorkspaceController implements WorkspaceContract {
     /**
      * Display a regex syntax error and optionally
      * show the position of the invalid character.
+     *
+     * @param description description of the syntax error
+     * @param index index of the invalid character, or a negative value if unknown
      */
     private void showError(String description, int index) {
 
@@ -310,6 +320,8 @@ public class WorkspaceController implements WorkspaceContract {
     /**
      * Position the syntax error caret below
      * the invalid pattern character.
+     *
+     * @param index character index at which to position the caret
      */
     private void positionCaret(int index) {
         String prefix = patternInput
@@ -342,6 +354,8 @@ public class WorkspaceController implements WorkspaceContract {
 
     /**
      * Build the bitmask for selected regex flags.
+     *
+     * @return bitmask representing the selected regex flags
      */
     private int currentFlagBitmask() {
         int mask = 0;
@@ -395,6 +409,8 @@ public class WorkspaceController implements WorkspaceContract {
 
     /**
      * Update the text content being searched.
+     *
+     * @param text text to search, or null to clear the content
      */
     public void setTextContent(String text) {
         textContent = text != null ? text : "";
@@ -441,6 +457,8 @@ public class WorkspaceController implements WorkspaceContract {
 
     /**
      * Apply regex flags from their string names.
+     *
+     * @param flags set of regex flag names, or null to leave the flags unchanged
      */
     private void applyStringFlags(Set<String> flags) {
         if (flags == null) {
