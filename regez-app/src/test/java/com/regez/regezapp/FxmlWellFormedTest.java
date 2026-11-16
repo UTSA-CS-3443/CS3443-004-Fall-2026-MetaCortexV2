@@ -78,7 +78,11 @@ class FxmlWellFormedTest {
      */
     private static void assertWellFormed(Path fxmlFile) throws IOException, ParserConfigurationException {
         try {
-            SAXParser parser = SAXParserFactory.newInstance().newSAXParser();
+            SAXParserFactory factory = SAXParserFactory.newInstance();
+            // Without this the parser accepts fx:id on a file that never declares xmlns:fx,
+            // which FXMLLoader rejects.
+            factory.setNamespaceAware(true);
+            SAXParser parser = factory.newSAXParser();
             parser.parse(fxmlFile.toFile(), new DefaultHandler());
         } catch (SAXException e) {
             fail(fxmlFile + " is not well-formed XML: " + e.getMessage(), e);
