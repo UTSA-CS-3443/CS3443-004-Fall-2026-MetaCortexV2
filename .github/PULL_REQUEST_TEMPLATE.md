@@ -14,7 +14,7 @@ Closes #
 
 ## Manual steps run
 
-<!-- Describe the manual testing you performed before opening this PR. -->
+<!-- Describe the manual testing you performed before opening this PR. Confirm that you launched the app (`./mvnw javafx:run -pl regez-app`) after your final commit, including any merge of `main`. -->
 
 ## Checklist
 
