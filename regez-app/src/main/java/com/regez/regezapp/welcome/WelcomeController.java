@@ -1,0 +1,165 @@
+/* *************************************************
+ *  Purpose: Controller for the Welcome screen: the
+ *           three navigation cards and the saved
+ *           patterns list with delete (WEL-1 to
+ *           WEL-3, WEL-5, WEL-6).
+ ************************************************* */
+
+package com.regez.regezapp.welcome;
+
+import com.regez.core.storage.PatternStore;
+import com.regez.core.storage.SavedPattern;
+import java.io.UncheckedIOException;
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
+import java.util.List;
+import java.util.Objects;
+import java.util.function.Consumer;
+import javafx.fxml.FXML;
+import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.Label;
+import javafx.scene.layout.VBox;
+
+/**
+ * Shows the Welcome screen. The shell supplies the pattern store and the
+ * navigation actions, and calls {@link #refreshPatterns()} whenever the
+ * screen is shown so a pattern saved in the Workspace appears at once.
+ */
+public class WelcomeController {
+
+    private static final Logger LOG = System.getLogger(WelcomeController.class.getName());
+    private static final String EMPTY_MESSAGE =
+            "No saved patterns yet. Use “Save pattern” in the Workspace to keep one here.";
+    private static final String DELETE_FAILED_MESSAGE = "The pattern could not be deleted. Please try again.";
+
+    @FXML
+    private VBox patternList;
+
+    private PatternStore store;
+    private Runnable openWorkspace = () -> {};
+    private Runnable openTutorial = () -> {};
+    private Runnable openReference = () -> {};
+    private Consumer<SavedPattern> onEdit;
+
+    /**
+     * Provides the store the saved patterns list reads and deletes from,
+     * then fills the list. Must be called before the screen is shown.
+     *
+     * @param store the saved pattern store
+     * @throws NullPointerException if store is null
+     */
+    public void setPatternStore(PatternStore store) {
+        this.store = Objects.requireNonNull(store, "store");
+        refreshPatterns();
+    }
+
+    /**
+     * Sets the actions the three cards run.
+     *
+     * @param workspace opens the Workspace screen
+     * @param tutorial opens the Tutorial screen
+     * @param reference opens the Reference screen
+     * @throws NullPointerException if any action is null
+     */
+    public void setNavigation(Runnable workspace, Runnable tutorial, Runnable reference) {
+        this.openWorkspace = Objects.requireNonNull(workspace, "workspace");
+        this.openTutorial = Objects.requireNonNull(tutorial, "tutorial");
+        this.openReference = Objects.requireNonNull(reference, "reference");
+    }
+
+    /**
+     * Sets what "Edit" does for a saved pattern (WEL-4, built in H-2).
+     * Until it is set, "Edit" is shown but disabled.
+     *
+     * @param onEdit called with the chosen entry, or null to disable "Edit"
+     */
+    public void setOnEdit(Consumer<SavedPattern> onEdit) {
+        this.onEdit = onEdit;
+        refreshPatterns();
+    }
+
+    /** Rebuilds the saved patterns list from the store. */
+    public void refreshPatterns() {
+        if (store == null) {
+            return;
+        }
+        List<SavedPattern> patterns = store.getAll();
+        if (patterns.isEmpty()) {
+            Label empty = new Label(EMPTY_MESSAGE);
+            empty.getStyleClass().add("saved-patterns-empty");
+            patternList.getChildren().setAll(empty);
+            return;
+        }
+        patternList.getChildren().clear();
+        for (SavedPattern saved : patterns) {
+            patternList.getChildren().add(new SavedPatternRow(saved, onEdit, this::confirmAndDelete));
+        }
+    }
+
+    /** Runs the Workspace card's action. */
+    @FXML
+    private void showWorkspace() {
+        openWorkspace.run();
+    }
+
+    /** Runs the Tutorial card's action. */
+    @FXML
+    private void showTutorial() {
+        openTutorial.run();
+    }
+
+    /** Runs the Reference card's action. */
+    @FXML
+    private void showReference() {
+        openReference.run();
+    }
+
+    /**
+     * Asks before deleting a saved pattern, then deletes it and refreshes
+     * the list (WEL-5). A failed write leaves the entry in place and tells
+     * the user.
+     *
+     * @param saved the entry to delete
+     */
+    private void confirmAndDelete(SavedPattern saved) {
+        if (!confirmDelete(saved.getName())) {
+            return;
+        }
+        try {
+            store.delete(saved.getName());
+        } catch (UncheckedIOException e) {
+            LOG.log(Level.WARNING, "Could not delete saved pattern " + saved.getName(), e);
+            showDeleteFailed();
+        }
+        refreshPatterns();
+    }
+
+    /**
+     * Shows the delete confirmation dialog.
+     *
+     * @param name the saved pattern's name, shown in the dialog
+     * @return true if the user chose "Delete"
+     */
+    private boolean confirmDelete(String name) {
+        ButtonType delete = new ButtonType("Delete", ButtonBar.ButtonData.OK_DONE);
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        alert.initOwner(patternList.getScene().getWindow());
+        alert.setTitle("Delete saved pattern?");
+        alert.setHeaderText("Delete “" + name + "”?");
+        alert.setContentText("This removes it from your saved patterns. This cannot be undone.");
+        alert.getButtonTypes().setAll(delete, ButtonType.CANCEL);
+        return alert.showAndWait().filter(response -> response == delete).isPresent();
+    }
+
+    /** Tells the user a delete could not be written to disk. */
+    private void showDeleteFailed() {
+        Alert alert = new Alert(Alert.AlertType.ERROR);
+        alert.initOwner(patternList.getScene().getWindow());
+        alert.setTitle("Delete failed");
+        alert.setHeaderText(null);
+        alert.setContentText(DELETE_FAILED_MESSAGE);
+        alert.showAndWait();
+    }
+}
