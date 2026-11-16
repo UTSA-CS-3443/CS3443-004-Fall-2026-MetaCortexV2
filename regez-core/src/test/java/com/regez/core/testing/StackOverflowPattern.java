@@ -11,7 +11,7 @@ public final class StackOverflowPattern {
     public static final String REGEX = "(a|aa)+b";
 
     /** Input that triggers a stack overflow with {@link #REGEX}. */
-    public static final String TEXT = "a".repeat(5000);
+    public static final String TEXT = "a".repeat(50_000);
 
     private StackOverflowPattern() {}
 }
