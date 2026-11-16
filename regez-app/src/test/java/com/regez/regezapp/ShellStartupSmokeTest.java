@@ -11,7 +11,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.fail;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-import java.net.URL;
 import java.nio.file.Path;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
@@ -81,10 +80,11 @@ class ShellStartupSmokeTest {
      * @throws TimeoutException if the load does not finish within the time limit
      */
     private static Parent loadShellOnFxThread() throws InterruptedException, ExecutionException, TimeoutException {
-        URL shellFxml = RegEzApplication.class.getResource(SHELL_FXML);
-        assertNotNull(shellFxml, SHELL_FXML + " was not found next to RegEzApplication");
+        assertNotNull(
+                RegEzApplication.class.getResource(SHELL_FXML), SHELL_FXML + " was not found next to RegEzApplication");
         // A FutureTask carries anything thrown on the JavaFX thread back to the test thread.
-        FutureTask<Parent> loadTask = new FutureTask<>(() -> FXMLLoader.load(shellFxml));
+        FutureTask<Parent> loadTask =
+                new FutureTask<>(() -> FXMLLoader.load(RegEzApplication.class.getResource(SHELL_FXML)));
         Platform.startup(loadTask);
         return loadTask.get(LOAD_TIMEOUT_SECONDS, TimeUnit.SECONDS);
     }
