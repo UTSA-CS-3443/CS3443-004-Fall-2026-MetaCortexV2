@@ -75,6 +75,7 @@ public class ShellController {
         workspace = loadWith(workspaceLoader);
         WorkspaceController controller = workspaceLoader.getController();
         controller.setSettings(settings);
+        patternStore.ifPresent(controller::setPatternStore);
         workspaceContract = controller;
 
         tutorial = load("/com/regez/regezapp/tutorial/tutorial.fxml");

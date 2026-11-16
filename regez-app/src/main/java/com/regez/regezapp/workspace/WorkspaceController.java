@@ -4,7 +4,8 @@
  *           match highlights and selection, "Open
  *           file", Folder mode pane and file view,
  *           pattern input, flag toggles, debounce,
- *           match summary, and error display.
+ *           match summary, error display, and "Save
+ *           pattern".
  *           Implements WorkspaceContract so other
  *           screens can push work into the Workspace.
  ************************************************* */
@@ -17,15 +18,21 @@ import com.regez.core.io.FileReader;
 import com.regez.core.matching.MatchPositions;
 import com.regez.core.matching.MatchService;
 import com.regez.core.matching.MatchServiceResult;
+import com.regez.core.storage.PatternStore;
+import com.regez.core.storage.SavedPattern;
 import com.regez.core.storage.Settings;
 import com.regez.regezapp.workspace.folder.FileViewPane;
 import com.regez.regezapp.workspace.folder.FolderModePane;
 import java.io.File;
+import java.io.UncheckedIOException;
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -40,11 +47,15 @@ import javafx.fxml.FXML;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar.ButtonData;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
@@ -52,6 +63,7 @@ import javafx.scene.layout.VBox;
 import javafx.scene.text.Font;
 import javafx.scene.text.Text;
 import javafx.stage.FileChooser;
+import javafx.stage.Window;
 import javafx.util.Duration;
 import org.fxmisc.flowless.VirtualizedScrollPane;
 import org.fxmisc.richtext.CodeArea;
@@ -71,6 +83,13 @@ public class WorkspaceController implements WorkspaceContract {
     private static final Duration DEBOUNCE_DELAY = Duration.millis(150);
     private static final PseudoClass ERROR_CLASS = PseudoClass.getPseudoClass("error");
     private static final PseudoClass WARNING_CLASS = PseudoClass.getPseudoClass("warning");
+    private static final Logger LOG = System.getLogger(WorkspaceController.class.getName());
+
+    /** Tooltip on "Save pattern" when the shell has no pattern store. */
+    static final String SAVE_UNAVAILABLE_TOOLTIP = "Saved patterns could not be loaded, so saving is unavailable. "
+            + "Check that the RegEz storage folder can be read and written.";
+
+    private static final String SAVE_FAILED_MESSAGE = "The pattern could not be saved. Please try again.";
 
     /** Paragraphs styled above and below the visible ones (WS-33). */
     private static final int HIGHLIGHT_BUFFER_PARAGRAPHS = 50;
@@ -135,6 +154,24 @@ public class WorkspaceController implements WorkspaceContract {
 
     @FXML
     private StackPane folderContent;
+
+    @FXML
+    private StackPane savePatternHolder;
+
+    @FXML
+    private Button savePatternButton;
+
+    /** Saves into the shell's single store; null when it could not be opened. */
+    private PatternSaver patternSaver;
+
+    /** Holder tooltip explaining why "Save pattern" is disabled. */
+    private final Tooltip saveUnavailableTooltip = new Tooltip(SAVE_UNAVAILABLE_TOOLTIP);
+
+    /**
+     * Name of the saved entry the Workspace is linked to, set by Welcome
+     * "Edit" (loadPattern) and by saving, or null when not linked.
+     */
+    private String linkedPatternName;
 
     /** Text mode content view (WS-2, WS-23). */
     private CodeArea codeArea;
@@ -251,6 +288,20 @@ public class WorkspaceController implements WorkspaceContract {
     }
 
     /**
+     * Provide the shell's single PatternStore and enable "Save pattern".
+     * Never called when the store could not be opened, which leaves the
+     * button disabled with a tooltip saying why.
+     *
+     * @param store the shared pattern store
+     * @throws NullPointerException if store is null
+     */
+    public void setPatternStore(PatternStore store) {
+        patternSaver = new PatternSaver(store);
+        savePatternButton.setDisable(false);
+        Tooltip.uninstall(savePatternHolder, saveUnavailableTooltip);
+    }
+
+    /**
      * Wire FXML bindings and configure the debounce listener chain.
      * Flag restore is deferred until setSettings is called.
      */
@@ -275,6 +326,70 @@ public class WorkspaceController implements WorkspaceContract {
         initContentView();
         initFolderMode();
         initSourceToggle();
+        Tooltip.install(savePatternHolder, saveUnavailableTooltip);
+    }
+
+    /**
+     * Ask for a name and save the current pattern and flags (WS-50).
+     * Allowed even with a syntax error. Any save that would replace an
+     * existing entry is confirmed first (WS-51). A successful save links
+     * the Workspace to the saved entry; Welcome lists it the next time it
+     * is shown (WS-52).
+     */
+    @FXML
+    private void savePattern() {
+        if (patternSaver == null) {
+            return;
+        }
+        String pattern = patternInput.getText();
+        int flags = currentFlagBitmask();
+        String linked = patternSaver.exists(linkedPatternName) ? linkedPatternName : null;
+        Optional<String> name =
+                SavePatternDialog.show(ownerWindow(), linked, PatternSaver.hasSyntaxError(pattern, flags));
+        if (name.isEmpty()) {
+            return;
+        }
+        try {
+            patternSaver
+                    .save(name.get(), pattern, flags, this::confirmOverwrite)
+                    .map(SavedPattern::getName)
+                    .ifPresent(saved -> linkedPatternName = saved);
+        } catch (UncheckedIOException e) {
+            LOG.log(Level.WARNING, "Could not save pattern " + name.get(), e);
+            showSaveFailed();
+        }
+    }
+
+    /**
+     * Show the overwrite confirmation naming the saved pattern.
+     *
+     * @param prompt the pattern to replace and the text to show
+     * @return true if the user chose "Overwrite"
+     */
+    private boolean confirmOverwrite(PatternSaver.OverwritePrompt prompt) {
+        ButtonType overwrite = new ButtonType("Overwrite", ButtonData.OK_DONE);
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        alert.initOwner(ownerWindow());
+        alert.setTitle("Overwrite saved pattern?");
+        alert.setHeaderText(prompt.header());
+        alert.setContentText(prompt.content());
+        alert.getButtonTypes().setAll(overwrite, ButtonType.CANCEL);
+        return alert.showAndWait().filter(response -> response == overwrite).isPresent();
+    }
+
+    /** Tell the user a save could not be written to disk. */
+    private void showSaveFailed() {
+        Alert alert = new Alert(Alert.AlertType.ERROR);
+        alert.initOwner(ownerWindow());
+        alert.setTitle("Save failed");
+        alert.setHeaderText(null);
+        alert.setContentText(SAVE_FAILED_MESSAGE);
+        alert.showAndWait();
+    }
+
+    /** @return the window the Workspace is shown in, for dialog modality */
+    private Window ownerWindow() {
+        return savePatternButton.getScene().getWindow();
     }
 
     /**
@@ -974,8 +1089,15 @@ public class WorkspaceController implements WorkspaceContract {
         return (pattern != null && !pattern.isEmpty()) || codeArea.getLength() > 0;
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Links the Workspace to the entry, so "Save pattern" offers
+     * "Update" and "Save as new" (WS-50).
+     */
     @Override
     public void loadPattern(String name, String pattern, Set<String> flags) {
+        linkedPatternName = name;
         patternInput.setText(pattern != null ? pattern : "");
         applyStringFlags(flags);
     }
@@ -992,6 +1114,7 @@ public class WorkspaceController implements WorkspaceContract {
      */
     @Override
     public void loadExercise(String pattern, List<String> testStrings) {
+        linkedPatternName = null;
         textModeButton.setSelected(true);
         setShown(fileMessage, false);
         patternInput.setText(pattern != null ? pattern : "");
