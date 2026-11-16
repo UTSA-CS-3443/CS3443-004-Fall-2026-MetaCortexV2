@@ -1,18 +1,27 @@
 /* *************************************************
  *  Purpose: Top-level controller that owns the tab
- *           bar, loads each screen's FXML, and holds
- *           the shared WorkspaceContract instance.
+ *           bar, loads each screen's FXML, and creates
+ *           the single Settings and PatternStore
+ *           instances every screen shares.
  ************************************************* */
 
 package com.regez.regezapp.shell;
 
+import com.regez.core.storage.JsonPatternStore;
 import com.regez.core.storage.JsonSettings;
+import com.regez.core.storage.PatternStore;
+import com.regez.core.storage.Settings;
 import com.regez.core.storage.StorageLocation;
+import com.regez.regezapp.welcome.WelcomeController;
 import com.regez.regezapp.workspace.WorkspaceContract;
 import com.regez.regezapp.workspace.WorkspaceController;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
+import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 import javafx.css.PseudoClass;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
@@ -22,6 +31,7 @@ import javafx.scene.layout.BorderPane;
 
 public class ShellController {
     private static final PseudoClass ACTIVE = PseudoClass.getPseudoClass("active");
+    private static final Logger LOG = System.getLogger(ShellController.class.getName());
 
     @FXML
     private BorderPane root;
@@ -44,21 +54,27 @@ public class ShellController {
     private Parent reference;
 
     private WorkspaceContract workspaceContract;
+    private WelcomeController welcomeController;
 
     @FXML
     private void initialize() {
-        welcome = load("/com/regez/regezapp/welcome/welcome.fxml");
+        // One Settings and one PatternStore instance for every screen: two
+        // instances on the same file would each overwrite the other's
+        // changes, and a store only sees writes made through itself.
+        Path storage = StorageLocation.defaultDirectory();
+        Settings settings = new JsonSettings(storage.resolve(StorageLocation.SETTINGS_FILE));
+        Optional<PatternStore> patternStore = openPatternStore(storage, settings);
 
-        FXMLLoader workspaceLoader =
-                new FXMLLoader(ShellController.class.getResource("/com/regez/regezapp/workspace/workspace.fxml"));
-        try {
-            workspace = workspaceLoader.load();
-        } catch (IOException e) {
-            throw new UncheckedIOException("Could not load workspace.fxml", e);
-        }
+        FXMLLoader welcomeLoader = loader("/com/regez/regezapp/welcome/welcome.fxml");
+        welcome = loadWith(welcomeLoader);
+        welcomeController = welcomeLoader.getController();
+        welcomeController.setNavigation(this::showWorkspace, this::showTutorial, this::showReference);
+        patternStore.ifPresent(welcomeController::setPatternStore);
+
+        FXMLLoader workspaceLoader = loader("/com/regez/regezapp/workspace/workspace.fxml");
+        workspace = loadWith(workspaceLoader);
         WorkspaceController controller = workspaceLoader.getController();
-        controller.setSettings(
-                new JsonSettings(StorageLocation.defaultDirectory().resolve(StorageLocation.SETTINGS_FILE)));
+        controller.setSettings(settings);
         workspaceContract = controller;
 
         tutorial = load("/com/regez/regezapp/tutorial/tutorial.fxml");
@@ -70,8 +86,10 @@ public class ShellController {
         return workspaceContract;
     }
 
+    /** Shows Welcome, refreshing its list so new saves appear (WS-52). */
     @FXML
     private void showHome() {
+        welcomeController.refreshPatterns();
         show(welcome, homeTab);
     }
 
@@ -97,11 +115,60 @@ public class ShellController {
         }
     }
 
-    private Parent load(String path) {
+    /**
+     * Opens the saved patterns file. A failure is logged rather than thrown
+     * so the rest of the app still opens; Welcome then says the list is
+     * unavailable.
+     *
+     * @param storage the app's storage folder
+     * @param settings the shared settings, which record whether the
+     *     examples were seeded
+     * @return the store, or empty if the file could not be read or written
+     */
+    private static Optional<PatternStore> openPatternStore(Path storage, Settings settings) {
+        Path file = storage.resolve(StorageLocation.PATTERNS_FILE);
         try {
-            return FXMLLoader.load(ShellController.class.getResource(path));
+            return Optional.of(new JsonPatternStore(file, settings));
+        } catch (UncheckedIOException e) {
+            LOG.log(Level.ERROR, "Could not open saved patterns file " + file, e);
+            return Optional.empty();
+        }
+    }
+
+    /**
+     * Loads a screen whose controller the shell does not need.
+     *
+     * @param path the classpath location of the FXML file
+     * @return the loaded screen
+     * @throws UncheckedIOException if the FXML cannot be loaded
+     */
+    private Parent load(String path) {
+        return loadWith(loader(path));
+    }
+
+    /**
+     * Creates a loader for a screen's FXML so its controller can be read
+     * after loading.
+     *
+     * @param path the classpath location of the FXML file
+     * @return a loader for that file
+     */
+    private static FXMLLoader loader(String path) {
+        return new FXMLLoader(ShellController.class.getResource(path));
+    }
+
+    /**
+     * Loads a screen with the given loader.
+     *
+     * @param loader the loader for the screen's FXML
+     * @return the loaded screen
+     * @throws UncheckedIOException if the FXML cannot be loaded
+     */
+    private static Parent loadWith(FXMLLoader loader) {
+        try {
+            return loader.load();
         } catch (IOException e) {
-            throw new UncheckedIOException("Could not load " + path, e);
+            throw new UncheckedIOException("Could not load " + loader.getLocation(), e);
         }
     }
 }

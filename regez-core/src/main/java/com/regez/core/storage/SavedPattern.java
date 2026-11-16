@@ -2,21 +2,26 @@ package com.regez.core.storage;
 
 import java.time.Instant;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
 
 /**
  * Purpose: An immutable saved pattern entry. A pattern that does not
- *          compile is still a valid entry; it just carries a warning
- *          so the list can show a warning icon.
+ *          compile is still a valid entry; it carries the compile error
+ *          so the list can show a warning icon and explain it.
  */
 public final class SavedPattern {
+
+    /** Description used when the saved flags contain undefined bits. */
+    static final String INVALID_FLAGS_DESCRIPTION = "The saved flags are not valid";
 
     private final String name;
     private final String pattern;
     private final int flags;
     private final Instant created;
     private final Instant updated;
-    private final boolean warning;
+    private final PatternError error;
 
     SavedPattern(String name, String pattern, int flags, Instant created, Instant updated) {
         this.name = Objects.requireNonNull(name, "name");
@@ -24,16 +29,25 @@ public final class SavedPattern {
         this.flags = flags;
         this.created = Objects.requireNonNull(created, "created");
         this.updated = Objects.requireNonNull(updated, "updated");
-        this.warning = !compiles(pattern, flags);
+        this.error = findError(pattern, flags);
     }
 
-    private static boolean compiles(String pattern, int flags) {
+    /**
+     * Compiles the pattern once to find out whether, and why, it fails.
+     *
+     * @param pattern the regular expression text
+     * @param flags the Java Pattern flags
+     * @return the error, or null if the pattern compiles
+     */
+    private static PatternError findError(String pattern, int flags) {
         try {
             Pattern.compile(pattern, flags);
-            return true;
+            return null;
+        } catch (PatternSyntaxException e) {
+            return new PatternError(e.getDescription(), Math.max(e.getIndex(), PatternError.NO_INDEX));
         } catch (IllegalArgumentException e) {
-            // Covers PatternSyntaxException and unknown flag bits.
-            return false;
+            // Pattern.compile throws this only for undefined flag bits.
+            return new PatternError(INVALID_FLAGS_DESCRIPTION, PatternError.NO_INDEX);
         }
     }
 
@@ -64,6 +78,11 @@ public final class SavedPattern {
 
     /** @return true if the pattern does not compile with its flags */
     public boolean hasWarning() {
-        return warning;
+        return error != null;
+    }
+
+    /** @return why the pattern does not compile, or empty if it does */
+    public Optional<PatternError> getError() {
+        return Optional.ofNullable(error);
     }
 }
