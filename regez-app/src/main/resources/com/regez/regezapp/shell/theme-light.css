@@ -490,6 +490,7 @@
 
 .saved-pattern-text {
     -fx-text-fill: -rz-text;
+    -fx-min-width: 0;
 }
 
 /* Icon plus "!" glyph and tooltip, so the warning is not color alone */

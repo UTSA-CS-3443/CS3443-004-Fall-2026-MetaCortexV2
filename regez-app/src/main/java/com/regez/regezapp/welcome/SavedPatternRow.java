@@ -89,7 +89,6 @@ final class SavedPatternRow extends HBox {
         Label label = new Label(text);
         label.getStyleClass().add(styleClass);
         label.setTextOverrun(OverrunStyle.ELLIPSIS);
-        label.setMinWidth(0);
         Tooltip fullText = new Tooltip(text);
         label.widthProperty().addListener((observable, oldWidth, newWidth) -> {
             label.setTooltip(isTruncated(label) ? fullText : null);
