@@ -1,14 +1,16 @@
 /* *************************************************
  *  Purpose: Controller for the Welcome screen: the
  *           three navigation cards and the saved
- *           patterns list with delete (WEL-1 to
- *           WEL-3, WEL-5, WEL-6).
+ *           patterns list with edit and delete
+ *           (WEL-1 to WEL-6).
  ************************************************* */
 
 package com.regez.regezapp.welcome;
 
 import com.regez.core.storage.PatternStore;
 import com.regez.core.storage.SavedPattern;
+import com.regez.regezapp.workspace.OverwriteDialog;
+import com.regez.regezapp.workspace.WorkspaceContract;
 import java.io.UncheckedIOException;
 import java.lang.System.Logger;
 import java.lang.System.Logger.Level;
@@ -73,13 +75,18 @@ public class WelcomeController {
     }
 
     /**
-     * Sets what "Edit" does for a saved pattern (WEL-4, built in H-2).
-     * Until it is set, "Edit" is shown but disabled.
+     * Provides the Workspace that "Edit" loads saved patterns into
+     * (WEL-4). Until it is set, "Edit" is shown but disabled.
      *
-     * @param onEdit called with the chosen entry, or null to disable "Edit"
+     * @param workspace the Workspace contract
+     * @throws NullPointerException if workspace is null
      */
-    public void setOnEdit(Consumer<SavedPattern> onEdit) {
-        this.onEdit = onEdit;
+    public void setWorkspace(WorkspaceContract workspace) {
+        PatternEditFlow flow = new PatternEditFlow(
+                workspace,
+                () -> OverwriteDialog.confirmOverwrite(patternList.getScene().getWindow()),
+                () -> openWorkspace.run());
+        this.onEdit = flow::edit;
         refreshPatterns();
     }
 

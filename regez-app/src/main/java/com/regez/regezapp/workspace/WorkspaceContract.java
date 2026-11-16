@@ -24,8 +24,8 @@ public interface WorkspaceContract {
     boolean hasUnsavedWork();
 
     /**
-     * Replace the pattern and flags and link to the saved entry.
-     * Called by Welcome "Edit" (WEL-4).
+     * Replace the pattern and flags, reset to an empty Text mode box,
+     * and link to the saved entry. Called by Welcome "Edit" (WEL-4).
      *
      * @param name    the saved pattern's display name
      * @param pattern the regex pattern string

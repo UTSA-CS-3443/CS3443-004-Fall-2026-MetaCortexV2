@@ -1093,13 +1093,14 @@ public class WorkspaceController implements WorkspaceContract {
      * {@inheritDoc}
      *
      * <p>Links the Workspace to the entry, so "Save pattern" offers
-     * "Update" and "Save as new" (WS-50).
+     * "Update" and "Save as new" (WS-50). The Workspace is reset to an
+     * empty Text mode box, as the overwrite dialog warns (WEL-4).
      */
     @Override
     public void loadPattern(String name, String pattern, Set<String> flags) {
         linkedPatternName = name;
-        patternInput.setText(pattern != null ? pattern : "");
         applyStringFlags(flags);
+        resetTo(pattern, "");
     }
 
     /**
@@ -1115,10 +1116,22 @@ public class WorkspaceController implements WorkspaceContract {
     @Override
     public void loadExercise(String pattern, List<String> testStrings) {
         linkedPatternName = null;
+        resetTo(pattern, testStrings != null ? String.join("\n", testStrings) : "");
+    }
+
+    /**
+     * Switches to Text mode and replaces the pattern and the Text mode
+     * box, leaving the caret at the top. The text change is one edit, so
+     * Ctrl+Z in the box brings back the previous text.
+     *
+     * @param pattern the new pattern, or null for an empty one
+     * @param text the new Text mode content
+     */
+    private void resetTo(String pattern, String text) {
         textModeButton.setSelected(true);
         setShown(fileMessage, false);
         patternInput.setText(pattern != null ? pattern : "");
-        codeArea.replaceText(testStrings != null ? String.join("\n", testStrings) : "");
+        codeArea.replaceText(text);
         codeArea.moveTo(0);
         codeArea.showParagraphAtTop(0);
     }
