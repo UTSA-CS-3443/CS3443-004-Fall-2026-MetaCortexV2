@@ -9,19 +9,22 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.regez.core.matching.MatchService;
 import com.regez.core.testing.CatastrophicPattern;
+import com.regez.core.testing.StackOverflowPattern;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.Test;
 
 class GraderTest {
 
     private final Grader grader = new Grader(new MatchService());
+    private final AtomicBoolean cancelFlag = new AtomicBoolean();
 
     // --- Find mode ---
 
     @Test
     void findModePassesWhenMatchAnywhere() {
-        GradeResult result =
-                grader.grade("hello", 0, List.of(new GradeTestCase("say hello world", true)), MatchMode.FIND);
+        GradeResult result = grader.grade(
+                "hello", 0, List.of(new GradeTestCase("say hello world", true)), MatchMode.FIND, cancelFlag);
 
         assertTrue(result.passed());
         assertEquals(TestCaseOutcome.PASS, result.results().get(0).outcome());
@@ -29,7 +32,8 @@ class GraderTest {
 
     @Test
     void findModeFailsWhenNoMatch() {
-        GradeResult result = grader.grade("hello", 0, List.of(new GradeTestCase("goodbye", true)), MatchMode.FIND);
+        GradeResult result =
+                grader.grade("hello", 0, List.of(new GradeTestCase("goodbye", true)), MatchMode.FIND, cancelFlag);
 
         assertFalse(result.passed());
         assertEquals(TestCaseOutcome.FAIL, result.results().get(0).outcome());
@@ -37,7 +41,8 @@ class GraderTest {
 
     @Test
     void findModeShouldNotMatchPassesWhenNoMatch() {
-        GradeResult result = grader.grade("hello", 0, List.of(new GradeTestCase("goodbye", false)), MatchMode.FIND);
+        GradeResult result =
+                grader.grade("hello", 0, List.of(new GradeTestCase("goodbye", false)), MatchMode.FIND, cancelFlag);
 
         assertTrue(result.passed());
         assertEquals(TestCaseOutcome.PASS, result.results().get(0).outcome());
@@ -45,7 +50,8 @@ class GraderTest {
 
     @Test
     void findModeShouldNotMatchFailsWhenMatchFound() {
-        GradeResult result = grader.grade("hello", 0, List.of(new GradeTestCase("hello world", false)), MatchMode.FIND);
+        GradeResult result =
+                grader.grade("hello", 0, List.of(new GradeTestCase("hello world", false)), MatchMode.FIND, cancelFlag);
 
         assertFalse(result.passed());
         assertEquals(TestCaseOutcome.FAIL, result.results().get(0).outcome());
@@ -55,15 +61,16 @@ class GraderTest {
 
     @Test
     void fullMatchPassesOnExactMatch() {
-        GradeResult result = grader.grade("hello", 0, List.of(new GradeTestCase("hello", true)), MatchMode.FULL_MATCH);
+        GradeResult result =
+                grader.grade("hello", 0, List.of(new GradeTestCase("hello", true)), MatchMode.FULL_MATCH, cancelFlag);
 
         assertTrue(result.passed());
     }
 
     @Test
     void fullMatchFailsOnPartialMatch() {
-        GradeResult result =
-                grader.grade("hello", 0, List.of(new GradeTestCase("hello world", true)), MatchMode.FULL_MATCH);
+        GradeResult result = grader.grade(
+                "hello", 0, List.of(new GradeTestCase("hello world", true)), MatchMode.FULL_MATCH, cancelFlag);
 
         assertFalse(result.passed());
         assertEquals(TestCaseOutcome.FAIL, result.results().get(0).outcome());
@@ -77,7 +84,8 @@ class GraderTest {
                 "[invalid",
                 0,
                 List.of(new GradeTestCase("abc", true), new GradeTestCase("xyz", false)),
-                MatchMode.FIND);
+                MatchMode.FIND,
+                cancelFlag);
 
         assertFalse(result.passed());
         assertNotNull(result.patternError());
@@ -88,26 +96,48 @@ class GraderTest {
         }
     }
 
+    // --- Null and empty regex ---
+
+    @Test
+    void nullRegexReturnsAllNeutral() {
+        GradeResult result = grader.grade(null, 0, List.of(new GradeTestCase("abc", true)), MatchMode.FIND, cancelFlag);
+
+        assertFalse(result.passed());
+        assertNull(result.patternError());
+        assertEquals(TestCaseOutcome.NEUTRAL, result.results().get(0).outcome());
+    }
+
+    @Test
+    void emptyRegexReturnsAllNeutral() {
+        GradeResult result = grader.grade("", 0, List.of(new GradeTestCase("abc", true)), MatchMode.FIND, cancelFlag);
+
+        assertFalse(result.passed());
+        assertNull(result.patternError());
+        assertEquals(TestCaseOutcome.NEUTRAL, result.results().get(0).outcome());
+    }
+
     // --- First failure message ---
 
     @Test
     void firstFailureUsesCustomMessage() {
-        GradeResult result =
-                grader.grade("abc", 0, List.of(new GradeTestCase("xyz", true, "Uppercase F failed.")), MatchMode.FIND);
+        GradeResult result = grader.grade(
+                "abc", 0, List.of(new GradeTestCase("xyz", true, "Uppercase F failed.")), MatchMode.FIND, cancelFlag);
 
         assertEquals("Uppercase F failed.", result.firstFailureMessage());
     }
 
     @Test
     void firstFailureFallbackShouldMatch() {
-        GradeResult result = grader.grade("abc", 0, List.of(new GradeTestCase("xyz", true)), MatchMode.FIND);
+        GradeResult result =
+                grader.grade("abc", 0, List.of(new GradeTestCase("xyz", true)), MatchMode.FIND, cancelFlag);
 
         assertEquals("'xyz' should match but does not", result.firstFailureMessage());
     }
 
     @Test
     void firstFailureFallbackShouldNotMatch() {
-        GradeResult result = grader.grade("abc", 0, List.of(new GradeTestCase("abc", false)), MatchMode.FIND);
+        GradeResult result =
+                grader.grade("abc", 0, List.of(new GradeTestCase("abc", false)), MatchMode.FIND, cancelFlag);
 
         assertEquals("'abc' should not match but does", result.firstFailureMessage());
     }
@@ -121,7 +151,8 @@ class GraderTest {
                         new GradeTestCase("abc", true),
                         new GradeTestCase("xyz", true, "First custom"),
                         new GradeTestCase("123", true, "Second custom")),
-                MatchMode.FIND);
+                MatchMode.FIND,
+                cancelFlag);
 
         assertEquals("First custom", result.firstFailureMessage());
         assertEquals(2, result.totalTests() - result.passedTests());
@@ -129,7 +160,8 @@ class GraderTest {
 
     @Test
     void noFailureMessageWhenAllPass() {
-        GradeResult result = grader.grade("abc", 0, List.of(new GradeTestCase("abc", true)), MatchMode.FIND);
+        GradeResult result =
+                grader.grade("abc", 0, List.of(new GradeTestCase("abc", true)), MatchMode.FIND, cancelFlag);
 
         assertNull(result.firstFailureMessage());
     }
@@ -138,7 +170,7 @@ class GraderTest {
 
     @Test
     void emptyTestCasesDoesNotPass() {
-        GradeResult result = grader.grade("abc", 0, List.of(), MatchMode.FIND);
+        GradeResult result = grader.grade("abc", 0, List.of(), MatchMode.FIND, cancelFlag);
 
         assertFalse(result.passed());
         assertEquals(0, result.totalTests());
@@ -149,60 +181,118 @@ class GraderTest {
 
     @Test
     void timeoutReturnsNeutralNotFail() {
-        Grader shortTimeout = new Grader(new MatchService(), 100);
+        Grader shortTimeout = new Grader(new MatchService(100));
 
         GradeResult result = shortTimeout.grade(
                 CatastrophicPattern.REGEX,
                 0,
                 List.of(new GradeTestCase(CatastrophicPattern.TEXT, true)),
-                MatchMode.FIND);
+                MatchMode.FIND,
+                cancelFlag);
 
         assertEquals(TestCaseOutcome.NEUTRAL, result.results().get(0).outcome());
     }
 
     @Test
     void timeoutDoesNotAwardFalsePass() {
-        Grader shortTimeout = new Grader(new MatchService(), 100);
+        Grader shortTimeout = new Grader(new MatchService(100));
 
         GradeResult result = shortTimeout.grade(
                 CatastrophicPattern.REGEX,
                 0,
                 List.of(new GradeTestCase(CatastrophicPattern.TEXT, false)),
-                MatchMode.FIND);
+                MatchMode.FIND,
+                cancelFlag);
 
         assertEquals(TestCaseOutcome.NEUTRAL, result.results().get(0).outcome());
         assertFalse(result.passed());
     }
 
     @Test
-    void timeoutFeedbackUsesMatchServiceMessage() {
-        Grader shortTimeout = new Grader(new MatchService(), 100);
+    void timeoutFeedbackUsesExactTimeoutWarning() {
+        Grader shortTimeout = new Grader(new MatchService(100));
 
         GradeResult result = shortTimeout.grade(
                 CatastrophicPattern.REGEX,
                 0,
                 List.of(new GradeTestCase(CatastrophicPattern.TEXT, true)),
-                MatchMode.FIND);
+                MatchMode.FIND,
+                cancelFlag);
 
-        String feedback = result.results().get(0).message();
-        assertNotNull(feedback);
-        assertTrue(
-                feedback.equals(MatchService.TIMEOUT_WARNING) || feedback.equals(MatchService.TOO_COMPLEX_WARNING),
-                "Feedback should use a MatchService warning constant");
+        assertEquals(MatchService.TIMEOUT_WARNING, result.results().get(0).message());
+    }
+
+    @Test
+    void timeoutFirstFeedbackMessageReturnsWarning() {
+        Grader shortTimeout = new Grader(new MatchService(100));
+
+        GradeResult result = shortTimeout.grade(
+                CatastrophicPattern.REGEX,
+                0,
+                List.of(new GradeTestCase(CatastrophicPattern.TEXT, true)),
+                MatchMode.FIND,
+                cancelFlag);
+
+        assertNull(result.patternError());
+        assertNull(result.firstFailureMessage());
+        assertEquals(MatchService.TIMEOUT_WARNING, result.firstFeedbackMessage());
+    }
+
+    @Test
+    void firstFeedbackMessagePrefersFailOverNeutral() {
+        GradeResult result = grader.grade(
+                "abc",
+                0,
+                List.of(new GradeTestCase("xyz", true, "Custom fail"), new GradeTestCase("abc", true)),
+                MatchMode.FIND,
+                cancelFlag);
+
+        assertEquals("Custom fail", result.firstFeedbackMessage());
+    }
+
+    @Test
+    void firstFeedbackMessageNullWhenAllPass() {
+        GradeResult result =
+                grader.grade("abc", 0, List.of(new GradeTestCase("abc", true)), MatchMode.FIND, cancelFlag);
+
+        assertNull(result.firstFeedbackMessage());
+    }
+
+    // --- Stack overflow ---
+
+    @Test
+    void stackOverflowReturnsNeutralWithComplexityWarning() {
+        GradeResult result = grader.grade(
+                StackOverflowPattern.REGEX,
+                0,
+                List.of(new GradeTestCase(StackOverflowPattern.TEXT, true)),
+                MatchMode.FULL_MATCH,
+                cancelFlag);
+
+        assertEquals(TestCaseOutcome.NEUTRAL, result.results().get(0).outcome());
+        assertEquals(MatchService.TOO_COMPLEX_WARNING, result.results().get(0).message());
+        assertEquals(MatchService.TOO_COMPLEX_WARNING, result.firstFeedbackMessage());
     }
 
     // --- Null checks ---
 
     @Test
     void gradeRejectsNullTestCases() {
-        assertThrows(IllegalArgumentException.class, () -> grader.grade("abc", 0, null, MatchMode.FIND));
+        assertThrows(IllegalArgumentException.class, () -> grader.grade("abc", 0, null, MatchMode.FIND, cancelFlag));
     }
 
     @Test
     void gradeRejectsNullMode() {
         assertThrows(
                 IllegalArgumentException.class,
-                () -> grader.grade("abc", 0, List.of(new GradeTestCase("x", true)), null));
+                () -> grader.grade("abc", 0, List.of(new GradeTestCase("x", true)), null, cancelFlag));
+    }
+
+    @Test
+    void gradeRejectsNullCancelFlag() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> grader.grade("abc", 0, List.of(new GradeTestCase("x", true)), MatchMode.FIND, null));
     }
 
     // --- Flags ---
@@ -213,7 +303,8 @@ class GraderTest {
                 "hello",
                 java.util.regex.Pattern.CASE_INSENSITIVE,
                 List.of(new GradeTestCase("HELLO", true)),
-                MatchMode.FIND);
+                MatchMode.FIND,
+                cancelFlag);
 
         assertTrue(result.passed());
     }

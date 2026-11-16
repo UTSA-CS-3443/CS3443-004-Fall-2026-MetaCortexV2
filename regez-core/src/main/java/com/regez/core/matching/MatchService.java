@@ -65,6 +65,15 @@ public class MatchService {
     }
 
     /**
+     * Returns the timeout in milliseconds used for matching.
+     *
+     * @return the timeout in milliseconds
+     */
+    public long getTimeoutMillis() {
+        return timeoutMillis;
+    }
+
+    /**
      * Compiles a regular expression using the specified flags.
      *
      * @param regex the regular expression to compile

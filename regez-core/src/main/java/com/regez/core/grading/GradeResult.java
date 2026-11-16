@@ -67,4 +67,24 @@ public record GradeResult(List<GradeTestCaseResult> results, String patternError
                 .findFirst()
                 .orElse(null);
     }
+
+    /**
+     * Returns the first actionable feedback message across all
+     * non-passing outcomes. Checks FAIL outcomes first, then
+     * NEUTRAL outcomes (e.g. timeout or complexity warnings).
+     *
+     * @return the first feedback message, or null if all passed
+     */
+    public String firstFeedbackMessage() {
+        String failure = firstFailureMessage();
+        if (failure != null) {
+            return failure;
+        }
+        return results.stream()
+                .filter(r -> r.outcome() == TestCaseOutcome.NEUTRAL)
+                .map(GradeTestCaseResult::message)
+                .filter(m -> m != null)
+                .findFirst()
+                .orElse(null);
+    }
 }
