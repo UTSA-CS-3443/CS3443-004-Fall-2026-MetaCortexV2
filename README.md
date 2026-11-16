@@ -65,11 +65,12 @@ mvn spotless:check
 ```
 
 ## Run Commands
-Build once from the root so both modules are compiled, then launch the app:
+Install from the root so the app can find `regez-core`, then launch the app:
 ```bash
-mvn compile
+mvn install -DskipTests
 mvn javafx:run -pl regez-app
 ```
 
-After changing only `regez-app` code you can re-run without rebuilding core.
-After changing `regez-core` code, run `mvn compile` from the root again before launching.
+The launch command takes `regez-core` from your local Maven cache, not from the source tree.
+After changing only `regez-app` code you can re-run without reinstalling.
+After changing `regez-core` code, including by pulling or merging `main`, run `mvn install -DskipTests` from the root again before launching, or the app runs the old core code.
