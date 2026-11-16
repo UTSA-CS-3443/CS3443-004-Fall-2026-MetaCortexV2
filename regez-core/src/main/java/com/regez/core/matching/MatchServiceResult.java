@@ -13,6 +13,7 @@ public class MatchServiceResult {
 
     private final List<MatchInfo> matches;
     private final long totalCount;
+    private final MatchPositions allPositions;
     private final String errorDescription;
     private final int errorIndex;
     private final String warning;
@@ -21,12 +22,14 @@ public class MatchServiceResult {
     private MatchServiceResult(
             List<MatchInfo> matches,
             long totalCount,
+            MatchPositions allPositions,
             String errorDescription,
             int errorIndex,
             String warning,
             boolean cancelled) {
         this.matches = matches;
         this.totalCount = totalCount;
+        this.allPositions = allPositions;
         this.errorDescription = errorDescription;
         this.errorIndex = errorIndex;
         this.warning = warning;
@@ -52,7 +55,37 @@ public class MatchServiceResult {
         if (totalCount < matches.size()) {
             throw new IllegalArgumentException("Total count must not be less than stored matches: " + totalCount);
         }
-        return new MatchServiceResult(List.copyOf(matches), totalCount, null, -1, null, false);
+        return new MatchServiceResult(List.copyOf(matches), totalCount, null, null, -1, null, false);
+    }
+
+    /**
+     * Creates a successful result that also carries the position of
+     * every match, including those past the stored-match cap. The total
+     * count is the number of positions.
+     *
+     * @param matches the list of matches to store
+     * @param allPositions the position of every match, in find() order
+     * @return a success result
+     * @throws IllegalArgumentException if matches or allPositions is null,
+     *         or the stored matches are not the first positions
+     */
+    public static MatchServiceResult success(List<MatchInfo> matches, MatchPositions allPositions) {
+        if (matches == null) {
+            throw new IllegalArgumentException("Matches list must not be null");
+        }
+        if (allPositions == null) {
+            throw new IllegalArgumentException("Positions must not be null");
+        }
+        if (allPositions.size() < matches.size()) {
+            throw new IllegalArgumentException("Positions must include every stored match");
+        }
+        for (int i = 0; i < matches.size(); i++) {
+            MatchInfo match = matches.get(i);
+            if (match.getStart() != allPositions.getStart(i) || match.getEnd() != allPositions.getEnd(i)) {
+                throw new IllegalArgumentException("Stored match " + i + " does not match its position");
+            }
+        }
+        return new MatchServiceResult(List.copyOf(matches), allPositions.size(), allPositions, null, -1, null, false);
     }
 
     /**
@@ -61,7 +94,7 @@ public class MatchServiceResult {
      * @return an empty result with no matches and no error
      */
     public static MatchServiceResult empty() {
-        return new MatchServiceResult(Collections.emptyList(), 0, null, -1, null, false);
+        return new MatchServiceResult(Collections.emptyList(), 0, MatchPositions.empty(), null, -1, null, false);
     }
 
     /**
@@ -75,7 +108,8 @@ public class MatchServiceResult {
         if (description == null) {
             throw new IllegalArgumentException("Error description must not be null");
         }
-        return new MatchServiceResult(Collections.emptyList(), 0, description, index, null, false);
+        return new MatchServiceResult(
+                Collections.emptyList(), 0, MatchPositions.empty(), description, index, null, false);
     }
 
     /**
@@ -91,7 +125,7 @@ public class MatchServiceResult {
         if (warning == null) {
             throw new IllegalArgumentException("Warning must not be null");
         }
-        return new MatchServiceResult(Collections.emptyList(), 0, null, -1, warning, false);
+        return new MatchServiceResult(Collections.emptyList(), 0, MatchPositions.empty(), null, -1, warning, false);
     }
 
     /**
@@ -101,7 +135,7 @@ public class MatchServiceResult {
      * @return a cancelled result with no matches
      */
     public static MatchServiceResult cancelled() {
-        return new MatchServiceResult(Collections.emptyList(), 0, null, -1, null, true);
+        return new MatchServiceResult(Collections.emptyList(), 0, MatchPositions.empty(), null, -1, null, true);
     }
 
     /**
@@ -120,6 +154,34 @@ public class MatchServiceResult {
      */
     public List<MatchInfo> getMatches() {
         return matches;
+    }
+
+    /**
+     * Returns whether this result carries the position of every match.
+     * Only a success built without positions, from a total count, lacks
+     * them; empty, error, warning, and cancelled results have no
+     * matches, so their positions are present but empty.
+     *
+     * @return true if getAllPositions() can be called
+     */
+    public boolean hasAllPositions() {
+        return allPositions != null;
+    }
+
+    /**
+     * Returns the position of every match, including those past the
+     * stored-match cap, so the content view can highlight all of them
+     * (WS-21). Ask MatchService to record them; they are not recorded
+     * by default, to save memory when only counts are needed.
+     *
+     * @return the positions of all totalCount matches
+     * @throws IllegalStateException if positions were not recorded
+     */
+    public MatchPositions getAllPositions() {
+        if (allPositions == null) {
+            throw new IllegalStateException("All match positions were not recorded for this result");
+        }
+        return allPositions;
     }
 
     /**

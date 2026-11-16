@@ -22,7 +22,8 @@
         { "string": "a q", "failure-message": "A space is not a lowercase letter." }
       ],
       "hint": "A lookahead at the start can check for q without consuming characters, then the rest of the pattern matches the letters.",
-      "solution": "^(?=.*q)[a-z]+$"
+      "solution": "^(?=.*q)[a-z]+$",
+      "solution-note": "^(?=.*q)[a-z]+$ uses a lookahead to require a q somewhere, then [a-z]+ matches the full string of lowercase letters."
     },
     {
       "id": "9.2",
@@ -39,7 +40,9 @@
         { "string": "JavaScript", "failure-message": "Java immediately followed by Script should not match." },
         { "string": "javascript", "failure-message": "Even lowercase javascript should not match." }
       ],
-      "solution": "Java(?!Script)"
+      "hint": "Place a negative lookahead after Java to forbid Script from following it.",
+      "solution": "Java(?!Script)",
+      "solution-note": "Java(?!Script) matches Java only when the text immediately after is not Script."
     },
     {
       "id": "9.3",
@@ -56,7 +59,8 @@
         { "string": "cost $7", "failure-message": "The $ is immediately before 7." }
       ],
       "hint": "Use a negative lookbehind for $. Then make sure a match can only start at the front of a number, not part way through one.",
-      "solution": "(?<!\\$)\\b\\d+"
+      "solution": "(?<!\\$)\\b\\d+",
+      "solution-note": "(?<!\\$)\\b\\d+ uses a negative lookbehind to exclude $ and a word boundary to start at the front of the number."
     },
     {
       "id": "9.4",
@@ -72,7 +76,9 @@
         { "string": "@bob", "failure-message": "The @ is immediately before bob." },
         { "string": "mail @bob now", "failure-message": "The @ is immediately before bob." }
       ],
-      "solution": "(?<!@)bob"
+      "hint": "Use a negative lookbehind to check that @ does not appear immediately before bob.",
+      "solution": "(?<!@)bob",
+      "solution-note": "(?<!@)bob matches bob only when the character just before it is not @."
     },
     {
       "id": "9.5",
@@ -90,7 +96,9 @@
         { "string": "ab1", "failure-message": "Only three characters; six are required." },
         { "string": "ABC123", "failure-message": "No lowercase letter; uppercase does not count." }
       ],
-      "solution": "^(?=.*\\d)(?=.*[a-z]).{6,}$"
+      "hint": "Stack two lookaheads at the start, one for a digit and one for a lowercase letter, then match six or more characters.",
+      "solution": "^(?=.*\\d)(?=.*[a-z]).{6,}$",
+      "solution-note": "^(?=.*\\d)(?=.*[a-z]).{6,}$ uses two lookaheads to require both a digit and a letter, then .{6,} enforces the minimum length."
     }
   ]
 }

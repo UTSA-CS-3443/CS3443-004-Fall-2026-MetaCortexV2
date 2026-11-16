@@ -463,3 +463,163 @@
 .file-view-body {
     -fx-font-size: 13px;
 }
+
+/* ── Welcome screen (WEL-1 to WEL-3) ────────────── */
+
+.welcome-screen {
+    -fx-spacing: 0;
+}
+
+.welcome-heading {
+    -fx-font-family: "JetBrains Mono";
+    -fx-font-size: 56px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -rz-text;
+}
+
+.welcome-tagline {
+    -fx-font-size: 18px;
+    -fx-text-fill: -rz-text-muted;
+    -fx-padding: 4 0 32 0;
+}
+
+.welcome-cards {
+    -fx-spacing: 24;
+}
+
+/* The whole card is a button (WEL-2) */
+.welcome-card {
+    -fx-background-color: -rz-border, -rz-surface;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 8, 7;
+    -fx-padding: 24 20;
+    -fx-alignment: top-left;
+    -fx-content-display: graphic-only;
+    -fx-cursor: hand;
+}
+
+.welcome-card:hover {
+    -fx-background-color: -rz-accent, -rz-hover;
+}
+
+.welcome-card:focus-visible {
+    -fx-background-color: -rz-accent, -rz-surface, -rz-accent, -rz-surface;
+    -fx-background-insets: 0, 1, 3, 5;
+    -fx-background-radius: 8, 7, 6, 4;
+}
+
+.welcome-card:hover:focus-visible {
+    -fx-background-color: -rz-accent, -rz-hover, -rz-accent, -rz-hover;
+}
+
+.welcome-card-body {
+    -fx-spacing: 8;
+}
+
+.welcome-card-number {
+    -fx-font-family: "JetBrains Mono";
+    -fx-font-size: 13px;
+    -fx-text-fill: -rz-text-muted;
+}
+
+.welcome-card-title {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -rz-text;
+}
+
+.welcome-card-text {
+    -fx-text-fill: -rz-text-muted;
+    -fx-line-spacing: 4;
+}
+
+.welcome-section-heading {
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -rz-text;
+    -fx-padding: 40 0 16 0;
+}
+
+/* Saved patterns list (WEL-3, WEL-6) */
+.saved-patterns-scroll,
+.saved-patterns-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
+.saved-patterns-scroll {
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
+.saved-patterns-list {
+    -fx-background-color: -rz-surface;
+    -fx-border-color: -rz-border;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+}
+
+.saved-pattern-row {
+    -fx-padding: 12 16 12 16;
+    -fx-spacing: 16;
+    -fx-border-color: transparent transparent -rz-divider transparent;
+}
+
+.saved-pattern-row:hover {
+    -fx-background-color: -rz-hover;
+}
+
+.saved-pattern-name {
+    -fx-text-fill: -rz-text;
+    -fx-pref-width: 240;
+    -fx-min-width: 120;
+}
+
+.saved-pattern-text {
+    -fx-text-fill: -rz-text;
+    -fx-min-width: 0;
+}
+
+/* Icon plus "!" glyph and tooltip, so the warning is not color alone */
+.saved-pattern-warning {
+    -fx-text-fill: -rz-on-accent;
+    -fx-background-color: -rz-error;
+    -fx-background-radius: 10;
+    -fx-min-width: 20;
+    -fx-min-height: 20;
+    -fx-max-width: 20;
+    -fx-max-height: 20;
+    -fx-alignment: center;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+/* Keyboard focus ring; the error tooltip also shows while focused */
+.saved-pattern-warning:focus-visible {
+    -fx-background-color: -rz-accent, -rz-surface, -rz-error;
+    -fx-background-insets: -3, -1, 0;
+    -fx-background-radius: 13, 11, 10;
+}
+
+.saved-pattern-button {
+    -fx-background-color: -rz-border, -rz-surface;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 6, 5;
+    -fx-text-fill: -rz-text;
+    -fx-padding: 6 14;
+    -fx-cursor: hand;
+}
+
+.saved-pattern-button:hover {
+    -fx-background-color: -rz-border, -rz-hover;
+}
+
+.saved-pattern-button:focus-visible {
+    -fx-background-color: -rz-accent, -rz-surface;
+    -fx-background-insets: 0, 2;
+    -fx-background-radius: 6, 4;
+}
+
+.saved-patterns-empty {
+    -fx-text-fill: -rz-text-muted;
+    -fx-padding: 16 24;
+}
