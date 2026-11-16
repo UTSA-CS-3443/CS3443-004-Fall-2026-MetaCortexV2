@@ -1,8 +1,8 @@
 /* *************************************************
  *  Purpose: Runs the Welcome "Edit" flow: ask before
- *           overwriting Workspace work, then load the
- *           saved pattern linked to its entry and open
- *           the Workspace (WEL-4).
+ *           replacing the Workspace pattern, then load
+ *           the saved pattern linked to its entry and
+ *           open the Workspace (WEL-4).
  ************************************************* */
 
 package com.regez.regezapp.welcome;
@@ -28,8 +28,8 @@ final class PatternEditFlow {
      * Creates the flow.
      *
      * @param workspace the Workspace the pattern is loaded into
-     * @param confirmOverwrite shows the overwrite dialog and returns true
-     *     if the user confirmed
+     * @param confirmOverwrite shows the replace-pattern dialog and returns
+     *     true if the user confirmed
      * @param openWorkspace switches to the Workspace screen
      * @throws NullPointerException if any argument is null
      */
@@ -40,9 +40,10 @@ final class PatternEditFlow {
     }
 
     /**
-     * Loads the entry into the Workspace and opens it. When the Workspace
-     * holds a pattern or text, the user is asked first; cancelling leaves
-     * both the Workspace and the current screen unchanged.
+     * Loads the entry into the Workspace and opens it. The Workspace text
+     * is kept, so the user is asked first only when a pattern would be
+     * replaced; cancelling leaves the Workspace and the current screen
+     * unchanged.
      *
      * @param saved the entry to edit
      * @return true if the pattern was loaded, false if the user cancelled
@@ -50,7 +51,7 @@ final class PatternEditFlow {
      */
     boolean edit(SavedPattern saved) {
         Objects.requireNonNull(saved, "saved");
-        if (workspace.hasUnsavedWork() && !confirmOverwrite.getAsBoolean()) {
+        if (workspace.hasPattern() && !confirmOverwrite.getAsBoolean()) {
             return false;
         }
         workspace.loadPattern(saved.getName(), saved.getPattern(), RegexFlags.fromBitmask(saved.getFlags()));

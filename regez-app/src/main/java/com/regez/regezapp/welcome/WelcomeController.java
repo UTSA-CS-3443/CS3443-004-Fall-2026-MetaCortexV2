@@ -84,7 +84,8 @@ public class WelcomeController {
     public void setWorkspace(WorkspaceContract workspace) {
         PatternEditFlow flow = new PatternEditFlow(
                 workspace,
-                () -> OverwriteDialog.confirmOverwrite(patternList.getScene().getWindow()),
+                () -> OverwriteDialog.confirmReplacePattern(
+                        patternList.getScene().getWindow()),
                 () -> openWorkspace.run());
         this.onEdit = flow::edit;
         refreshPatterns();

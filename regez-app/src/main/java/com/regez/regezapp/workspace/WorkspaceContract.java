@@ -24,8 +24,17 @@ public interface WorkspaceContract {
     boolean hasUnsavedWork();
 
     /**
-     * Replace the pattern and flags, reset to an empty Text mode box,
-     * and link to the saved entry. Called by Welcome "Edit" (WEL-4).
+     * Check whether the pattern input holds a pattern that loading a
+     * saved one would replace. Welcome "Edit" asks before replacing it
+     * (WEL-4); the text is kept, so text alone is not checked.
+     *
+     * @return true when the pattern input is not empty
+     */
+    boolean hasPattern();
+
+    /**
+     * Replace the pattern and flags and link to the saved entry, keeping
+     * the text and mode as they are. Called by Welcome "Edit" (WEL-4).
      *
      * @param name    the saved pattern's display name
      * @param pattern the regex pattern string

@@ -1,8 +1,8 @@
 /* *************************************************
  *  Purpose: Tests PatternEditFlow, the Welcome "Edit"
- *           flow that asks before overwriting the
- *           Workspace and loads a linked pattern
- *           (WEL-4).
+ *           flow that asks before replacing the
+ *           Workspace pattern and loads a linked
+ *           pattern (WEL-4).
  ************************************************* */
 
 package com.regez.regezapp.welcome;
@@ -83,10 +83,23 @@ class PatternEditFlowTest {
         assertEquals(Set.of("i", "m"), workspace.loadedFlags);
     }
 
-    /** Existing work asks first, and confirming loads and opens. */
+    /** Text alone is kept, so there is nothing to confirm. */
     @Test
-    void editWithUnsavedWorkConfirmedLoads() {
-        workspace.hasWork = true;
+    void editWithOnlyTextLoadsWithoutAsking() {
+        workspace.hasText = true;
+
+        boolean loaded = flowAnswering(false).edit(saved());
+
+        assertTrue(loaded);
+        assertEquals(0, confirmCalls);
+        assertEquals(NAME, workspace.loadedName);
+        assertEquals(1, openCalls);
+    }
+
+    /** An existing pattern asks first, and confirming loads and opens. */
+    @Test
+    void editWithExistingPatternConfirmedLoads() {
+        workspace.hasPattern = true;
 
         boolean loaded = flowAnswering(true).edit(saved());
 
@@ -98,8 +111,8 @@ class PatternEditFlowTest {
 
     /** Cancelling the dialog loads nothing and stays on Welcome. */
     @Test
-    void editWithUnsavedWorkCancelledChangesNothing() {
-        workspace.hasWork = true;
+    void editWithExistingPatternCancelledChangesNothing() {
+        workspace.hasPattern = true;
 
         boolean loaded = flowAnswering(false).edit(saved());
 
@@ -136,14 +149,20 @@ class PatternEditFlowTest {
 
     /** Workspace double that records what was loaded. */
     private static final class RecordingWorkspace implements WorkspaceContract {
-        private boolean hasWork;
+        private boolean hasPattern;
+        private boolean hasText;
         private String loadedName;
         private String loadedPattern;
         private Set<String> loadedFlags;
 
         @Override
         public boolean hasUnsavedWork() {
-            return hasWork;
+            return hasPattern || hasText;
+        }
+
+        @Override
+        public boolean hasPattern() {
+            return hasPattern;
         }
 
         @Override

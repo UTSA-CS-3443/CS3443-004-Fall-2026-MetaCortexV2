@@ -21,6 +21,11 @@ public class StubWorkspaceContract implements WorkspaceContract {
     }
 
     @Override
+    public boolean hasPattern() {
+        return false;
+    }
+
+    @Override
     public void loadPattern(String name, String pattern, Set<String> flags) {
         // no-op until the real Workspace is built
     }

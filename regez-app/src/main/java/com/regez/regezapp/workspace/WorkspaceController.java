@@ -1083,24 +1083,29 @@ public class WorkspaceController implements WorkspaceContract {
 
     @Override
     public boolean hasUnsavedWork() {
-        String pattern = patternInput.getText();
         // The Text mode box itself, not textContent, which in Folder mode
         // (W-3) holds the shown file rather than anything the user typed.
-        return (pattern != null && !pattern.isEmpty()) || codeArea.getLength() > 0;
+        return hasPattern() || codeArea.getLength() > 0;
+    }
+
+    @Override
+    public boolean hasPattern() {
+        String pattern = patternInput.getText();
+        return pattern != null && !pattern.isEmpty();
     }
 
     /**
      * {@inheritDoc}
      *
      * <p>Links the Workspace to the entry, so "Save pattern" offers
-     * "Update" and "Save as new" (WS-50). The Workspace is reset to an
-     * empty Text mode box, as the overwrite dialog warns (WEL-4).
+     * "Update" and "Save as new" (WS-50). The text and mode are left as
+     * they are, so the pattern can be tried on what is already loaded.
      */
     @Override
     public void loadPattern(String name, String pattern, Set<String> flags) {
         linkedPatternName = name;
+        patternInput.setText(pattern != null ? pattern : "");
         applyStringFlags(flags);
-        resetTo(pattern, "");
     }
 
     /**
@@ -1116,22 +1121,10 @@ public class WorkspaceController implements WorkspaceContract {
     @Override
     public void loadExercise(String pattern, List<String> testStrings) {
         linkedPatternName = null;
-        resetTo(pattern, testStrings != null ? String.join("\n", testStrings) : "");
-    }
-
-    /**
-     * Switches to Text mode and replaces the pattern and the Text mode
-     * box, leaving the caret at the top. The text change is one edit, so
-     * Ctrl+Z in the box brings back the previous text.
-     *
-     * @param pattern the new pattern, or null for an empty one
-     * @param text the new Text mode content
-     */
-    private void resetTo(String pattern, String text) {
         textModeButton.setSelected(true);
         setShown(fileMessage, false);
         patternInput.setText(pattern != null ? pattern : "");
-        codeArea.replaceText(text);
+        codeArea.replaceText(testStrings != null ? String.join("\n", testStrings) : "");
         codeArea.moveTo(0);
         codeArea.showParagraphAtTop(0);
     }
