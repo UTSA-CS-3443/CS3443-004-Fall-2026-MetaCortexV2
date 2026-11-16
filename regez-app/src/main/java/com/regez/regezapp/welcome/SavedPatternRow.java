@@ -9,6 +9,7 @@ package com.regez.regezapp.welcome;
 import com.regez.core.storage.SavedPattern;
 import java.util.Optional;
 import java.util.function.Consumer;
+import javafx.geometry.Bounds;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -26,6 +27,8 @@ final class SavedPatternRow extends HBox {
 
     private static final String WARNING_GLYPH = "!";
     private static final String WARNING_PREFIX = "This pattern has a syntax error: ";
+    /** Space in pixels between the icon and its keyboard-shown tooltip. */
+    private static final double TOOLTIP_GAP = 4;
 
     /**
      * Builds a row for one saved pattern.
@@ -60,6 +63,8 @@ final class SavedPatternRow extends HBox {
     /**
      * Builds the warning icon. It is hidden when the pattern compiles but
      * keeps its space, so names line up whether or not a row has one.
+     * When shown, it takes keyboard focus and shows its error while
+     * focused, so keyboard users can read it too.
      *
      * @param saved the saved pattern the icon belongs to
      * @return the icon label
@@ -70,10 +75,35 @@ final class SavedPatternRow extends HBox {
         Optional<String> error = PatternWarning.describe(saved);
         icon.setVisible(error.isPresent());
         error.ifPresent(message -> {
-            icon.setTooltip(new Tooltip(WARNING_PREFIX + message));
+            Tooltip tooltip = new Tooltip(WARNING_PREFIX + message);
+            icon.setTooltip(tooltip);
             icon.setAccessibleText(WARNING_PREFIX + message);
+            icon.setFocusTraversable(true);
+            icon.focusedProperty().addListener((observable, wasFocused, isFocused) -> {
+                showWhileFocused(icon, tooltip, isFocused);
+            });
         });
         return icon;
+    }
+
+    /**
+     * Shows the tooltip just below the icon when it gains focus and hides
+     * it when focus leaves. JavaFX only shows tooltips on mouse hover.
+     *
+     * @param icon the warning icon
+     * @param tooltip the icon's tooltip
+     * @param isFocused whether the icon now has focus
+     */
+    private static void showWhileFocused(Label icon, Tooltip tooltip, boolean isFocused) {
+        if (!isFocused) {
+            tooltip.hide();
+            return;
+        }
+        Bounds bounds = icon.localToScreen(icon.getBoundsInLocal());
+        if (bounds == null) {
+            return;
+        }
+        tooltip.show(icon, bounds.getMinX(), bounds.getMaxY() + TOOLTIP_GAP);
     }
 
     /**

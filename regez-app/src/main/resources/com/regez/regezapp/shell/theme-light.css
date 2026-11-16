@@ -507,6 +507,13 @@
     -fx-font-weight: bold;
 }
 
+/* Keyboard focus ring; the error tooltip also shows while focused */
+.saved-pattern-warning:focus-visible {
+    -fx-background-color: -rz-accent, -rz-surface, -rz-error;
+    -fx-background-insets: -3, -1, 0;
+    -fx-background-radius: 13, 11, 10;
+}
+
 .saved-pattern-button {
     -fx-background-color: -rz-border, -rz-surface;
     -fx-background-insets: 0, 1;
