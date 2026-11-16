@@ -32,6 +32,8 @@ public class WelcomeController {
     private static final Logger LOG = System.getLogger(WelcomeController.class.getName());
     private static final String EMPTY_MESSAGE =
             "No saved patterns yet. Use “Save pattern” in the Workspace to keep one here.";
+    private static final String UNAVAILABLE_MESSAGE =
+            "Saved patterns could not be loaded. Check that the RegEz storage folder can be read and written.";
     private static final String DELETE_FAILED_MESSAGE = "The pattern could not be deleted. Please try again.";
 
     @FXML
@@ -45,7 +47,8 @@ public class WelcomeController {
 
     /**
      * Provides the store the saved patterns list reads and deletes from,
-     * then fills the list. Must be called before the screen is shown.
+     * then fills the list. The shell skips this call when the store could
+     * not be opened.
      *
      * @param store the saved pattern store
      * @throws NullPointerException if store is null
@@ -80,22 +83,36 @@ public class WelcomeController {
         refreshPatterns();
     }
 
-    /** Rebuilds the saved patterns list from the store. */
+    /**
+     * Rebuilds the saved patterns list from the store. Shows a message
+     * instead when there are no saved patterns, or when no store was set
+     * because it could not be opened.
+     */
     public void refreshPatterns() {
         if (store == null) {
+            showMessage(UNAVAILABLE_MESSAGE);
             return;
         }
         List<SavedPattern> patterns = store.getAll();
         if (patterns.isEmpty()) {
-            Label empty = new Label(EMPTY_MESSAGE);
-            empty.getStyleClass().add("saved-patterns-empty");
-            patternList.getChildren().setAll(empty);
+            showMessage(EMPTY_MESSAGE);
             return;
         }
         patternList.getChildren().clear();
         for (SavedPattern saved : patterns) {
             patternList.getChildren().add(new SavedPatternRow(saved, onEdit, this::confirmAndDelete));
         }
+    }
+
+    /**
+     * Replaces the list with a single line of text.
+     *
+     * @param message the text to show
+     */
+    private void showMessage(String message) {
+        Label label = new Label(message);
+        label.getStyleClass().add("saved-patterns-empty");
+        patternList.getChildren().setAll(label);
     }
 
     /** Runs the Workspace card's action. */
