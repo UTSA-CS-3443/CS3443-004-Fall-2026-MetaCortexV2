@@ -26,7 +26,13 @@ jobs:
           cache: maven
 
       - name: Build and run tests
+        if: runner.os != 'Linux'
         run: mvn verify --batch-mode --no-transfer-progress
+
+      # ShellStartupSmokeTest starts JavaFX, which needs a display; xvfb provides a virtual one.
+      - name: Build and run tests (virtual display)
+        if: runner.os == 'Linux'
+        run: xvfb-run --auto-servernum mvn verify --batch-mode --no-transfer-progress
 
   import-policy:
     name: Import policy checks
