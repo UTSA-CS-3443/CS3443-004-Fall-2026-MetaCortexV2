@@ -1,75 +1,68 @@
 /* *************************************************
- *  Purpose: Tests PatternWarning, which builds the
- *           warning-icon tooltip text for saved
- *           patterns that do not compile (WEL-3).
+ *  Purpose: Tests PatternWarning, which formats a
+ *           saved pattern's compile error into the
+ *           warning-icon tooltip text (WEL-3).
  ************************************************* */
 
 package com.regez.regezapp.welcome;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.util.Optional;
-import java.util.regex.Pattern;
+import com.regez.core.storage.PatternError;
 import org.junit.jupiter.api.Test;
 
 class PatternWarningTest {
 
-    /** A pattern that compiles has no warning. */
+    /** An error inside the pattern reports the 1-based column. */
     @Test
-    void describeValidPatternReturnsEmpty() {
-        assertTrue(PatternWarning.describe("\\d{5}", 0).isEmpty());
+    void formatErrorInsidePatternIncludesColumn() {
+        PatternError error = new PatternError("Illegal character range", 5);
+
+        assertEquals("Illegal character range at character 6", PatternWarning.format(error, 7));
     }
 
-    /** An empty pattern compiles, so it has no warning. */
+    /** An error at the first character reports column 1. */
     @Test
-    void describeEmptyPatternReturnsEmpty() {
-        assertTrue(PatternWarning.describe("", 0).isEmpty());
+    void formatErrorAtFirstCharacterReportsColumnOne() {
+        PatternError error = new PatternError("Dangling meta character '*'", 0);
+
+        assertEquals("Dangling meta character '*' at character 1", PatternWarning.format(error, 2));
     }
 
-    /** A valid pattern with real flags has no warning. */
+    /** An error on the last character still reports its column. */
     @Test
-    void describeValidPatternWithFlagsReturnsEmpty() {
-        int flags = Pattern.CASE_INSENSITIVE | Pattern.MULTILINE;
-        assertTrue(PatternWarning.describe("^abc$", flags).isEmpty());
-    }
+    void formatErrorOnLastCharacterReportsColumn() {
+        PatternError error = new PatternError("Unexpected character", 3);
 
-    /** A syntax error inside the pattern reports the 1-based column. */
-    @Test
-    void describeSyntaxErrorIncludesDescriptionAndColumn() {
-        Optional<String> warning = PatternWarning.describe("ab[z-a]", 0);
-
-        assertEquals(Optional.of("Illegal character range at character 6"), warning);
+        assertEquals("Unexpected character at character 4", PatternWarning.format(error, 4));
     }
 
     /** An error Java places past the last character reads as the end. */
     @Test
-    void describeErrorPastLastCharacterSaysEndOfPattern() {
-        Optional<String> warning = PatternWarning.describe("ab(c", 0);
+    void formatErrorPastLastCharacterSaysEndOfPattern() {
+        PatternError error = new PatternError("Unclosed group", 4);
 
-        assertEquals(Optional.of("Unclosed group at the end of the pattern"), warning);
+        assertEquals("Unclosed group at the end of the pattern", PatternWarning.format(error, 4));
     }
 
-    /** An error at the start of the pattern reports column 1. */
+    /** An error with no position is shown as its description alone. */
     @Test
-    void describeErrorAtFirstCharacterReportsColumnOne() {
-        Optional<String> warning = PatternWarning.describe("*a", 0);
+    void formatErrorWithoutIndexShowsDescriptionOnly() {
+        PatternError error = new PatternError("The saved flags are not valid", PatternError.NO_INDEX);
 
-        assertEquals(Optional.of("Dangling meta character '*' at character 1"), warning);
+        assertEquals("The saved flags are not valid", PatternWarning.format(error, 3));
     }
 
-    /** Unknown flag bits make Pattern.compile fail without a position. */
+    /** A null error is a programming error. */
     @Test
-    void describeUnknownFlagBitsReportsFlagError() {
-        Optional<String> warning = PatternWarning.describe("abc", 1 << 30);
-
-        assertEquals(Optional.of(PatternWarning.UNKNOWN_FLAGS_MESSAGE), warning);
+    void formatNullErrorThrows() {
+        assertThrows(NullPointerException.class, () -> PatternWarning.format(null, 0));
     }
 
-    /** A null pattern is a programming error, not a saved-pattern warning. */
+    /** A null saved pattern is a programming error. */
     @Test
-    void describeNullPatternThrows() {
-        assertThrows(NullPointerException.class, () -> PatternWarning.describe(null, 0));
+    void describeNullSavedPatternThrows() {
+        assertThrows(NullPointerException.class, () -> PatternWarning.describe(null));
     }
 }

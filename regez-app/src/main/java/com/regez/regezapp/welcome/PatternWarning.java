@@ -1,67 +1,55 @@
 /* *************************************************
- *  Purpose: Builds the tooltip text for the warning
- *           icon shown beside a saved pattern that
- *           does not compile (WEL-3).
+ *  Purpose: Formats the compile error a saved pattern
+ *           carries into tooltip text for its warning
+ *           icon (WEL-3).
  ************************************************* */
 
 package com.regez.regezapp.welcome;
 
+import com.regez.core.storage.PatternError;
+import com.regez.core.storage.SavedPattern;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.regex.Pattern;
-import java.util.regex.PatternSyntaxException;
 
 /**
- * Describes why a saved pattern fails to compile, in words suitable for
- * a tooltip. SavedPattern only records that a pattern is invalid; this
- * recovers the reason for display.
+ * Turns a saved pattern's compile error into words suitable for a
+ * tooltip. Core finds the error; this class only formats it.
  */
 final class PatternWarning {
-
-    /** Shown when the stored flags contain bits Pattern does not accept. */
-    static final String UNKNOWN_FLAGS_MESSAGE = "The saved flags are not valid";
 
     private PatternWarning() {}
 
     /**
-     * Compiles the pattern with its flags and describes any failure.
+     * Describes why a saved pattern does not compile.
      *
-     * @param pattern the regular expression text
-     * @param flags the Java Pattern flags saved with it
-     * @return the error description, or empty if the pattern compiles
-     * @throws NullPointerException if pattern is null
+     * @param saved the saved pattern
+     * @return the tooltip text, or empty if the pattern compiles
+     * @throws NullPointerException if saved is null
      */
-    static Optional<String> describe(String pattern, int flags) {
-        Objects.requireNonNull(pattern, "pattern");
-        try {
-            Pattern.compile(pattern, flags);
-            return Optional.empty();
-        } catch (PatternSyntaxException e) {
-            return Optional.of(formatSyntaxError(e, pattern.length()));
-        } catch (IllegalArgumentException e) {
-            // Pattern.compile throws this only for undefined flag bits.
-            return Optional.of(UNKNOWN_FLAGS_MESSAGE);
-        }
+    static Optional<String> describe(SavedPattern saved) {
+        Objects.requireNonNull(saved, "saved");
+        return saved.getError().map(error -> format(error, saved.getPattern().length()));
     }
 
     /**
-     * Formats a syntax error as its description plus where it occurred.
-     * Java reports errors such as an unclosed group at an index equal to
-     * the pattern length, which is past the last character, so that case
+     * Formats an error as its description plus where it occurred. Java
+     * reports errors such as an unclosed group at an index equal to the
+     * pattern length, which is past the last character, so that case
      * reads "at the end of the pattern".
      *
-     * @param error the exception from Pattern.compile
+     * @param error the compile error
      * @param patternLength the length of the pattern that failed
      * @return text such as "Dangling meta character '*' at character 1"
+     * @throws NullPointerException if error is null
      */
-    private static String formatSyntaxError(PatternSyntaxException error, int patternLength) {
-        int index = error.getIndex();
-        if (index < 0) {
-            return error.getDescription();
+    static String format(PatternError error, int patternLength) {
+        Objects.requireNonNull(error, "error");
+        if (!error.hasIndex()) {
+            return error.description();
         }
-        if (index >= patternLength) {
-            return error.getDescription() + " at the end of the pattern";
+        if (error.index() >= patternLength) {
+            return error.description() + " at the end of the pattern";
         }
-        return error.getDescription() + " at character " + (index + 1);
+        return error.description() + " at character " + (error.index() + 1);
     }
 }

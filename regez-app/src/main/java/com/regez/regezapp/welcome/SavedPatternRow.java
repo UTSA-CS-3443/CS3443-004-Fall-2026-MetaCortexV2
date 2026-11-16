@@ -67,8 +67,7 @@ final class SavedPatternRow extends HBox {
     private static Label warningIcon(SavedPattern saved) {
         Label icon = new Label(WARNING_GLYPH);
         icon.getStyleClass().add("saved-pattern-warning");
-        Optional<String> error =
-                saved.hasWarning() ? PatternWarning.describe(saved.getPattern(), saved.getFlags()) : Optional.empty();
+        Optional<String> error = PatternWarning.describe(saved);
         icon.setVisible(error.isPresent());
         error.ifPresent(message -> {
             icon.setTooltip(new Tooltip(WARNING_PREFIX + message));
