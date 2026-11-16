@@ -378,6 +378,92 @@
     -fx-stroke-line-cap: round;
 }
 
+/* ── Folder mode ────────────────────────────────── */
+
+.folder-pane {
+    -fx-spacing: 8;
+}
+
+.folder-path {
+    -fx-font-size: 12px;
+}
+
+.folder-button {
+    -fx-background-color: -rz-surface;
+    -fx-text-fill: -rz-text;
+    -fx-border-color: -rz-border;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-padding: 4 12;
+    -fx-cursor: hand;
+}
+
+.folder-button:hover {
+    -fx-background-color: -rz-hover;
+}
+
+.folder-button:disabled {
+    -fx-opacity: 0.5;
+}
+
+.folder-tree {
+    -fx-background-color: -rz-surface;
+    -fx-border-color: -rz-border;
+}
+
+.folder-tree .tree-cell {
+    -fx-text-fill: -rz-text;
+    -fx-background-color: transparent;
+}
+
+.folder-tree .tree-cell:selected {
+    -fx-background-color: -rz-hover;
+}
+
+.folder-tree .tree-cell:skipped .folder-node-name {
+    -fx-text-fill: -rz-flag-off;
+}
+
+.match-badge {
+    -fx-text-fill: -rz-text-muted;
+    -fx-font-size: 11px;
+    -fx-padding: 0 6;
+    -fx-background-radius: 8;
+}
+
+.match-badge:has-matches {
+    -fx-background-color: -rz-highlight-0;
+    -fx-text-fill: -rz-text;
+    -fx-font-weight: bold;
+}
+
+.folder-footer {
+    -fx-text-fill: -rz-text-muted;
+    -fx-font-size: 12px;
+}
+
+.folder-cap-warning {
+    -fx-text-fill: -rz-error;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+/* ── Folder mode file view ──────────────────────── */
+
+.file-view {
+    -fx-spacing: 8;
+    -fx-padding: 16 0 0 0;
+}
+
+.file-view-header {
+    -fx-font-size: 12px;
+    -fx-text-fill: -rz-text-muted;
+}
+
+.file-view-body {
+    -fx-font-size: 13px;
+}
+
 /* ── Welcome screen (WEL-1 to WEL-3) ────────────── */
 
 .welcome-screen {
