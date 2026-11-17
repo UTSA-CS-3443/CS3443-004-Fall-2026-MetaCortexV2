@@ -21,6 +21,9 @@ import com.regez.core.storage.Settings;
 import com.regez.regezapp.workspace.folder.FileViewPane;
 import com.regez.regezapp.workspace.folder.FolderModePane;
 import java.io.File;
+import java.io.UncheckedIOException;
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -68,6 +71,7 @@ import org.fxmisc.richtext.model.TwoDimensional.Bias;
  */
 public class WorkspaceController implements WorkspaceContract {
 
+    private static final Logger LOG = System.getLogger(WorkspaceController.class.getName());
     private static final Duration DEBOUNCE_DELAY = Duration.millis(150);
     private static final PseudoClass ERROR_CLASS = PseudoClass.getPseudoClass("error");
 
@@ -892,25 +896,25 @@ public class WorkspaceController implements WorkspaceContract {
         if (settings == null) {
             return;
         }
-        try {
-            int saved = settings.getLastFlags();
-            for (Map.Entry<ToggleButton, Integer> entry : flagButtons.entrySet()) {
-                entry.getKey().setSelected((saved & entry.getValue()) != 0);
-            }
-        } catch (RuntimeException e) {
-            System.err.println("Could not restore flags: " + e.getMessage());
+        int saved = settings.getLastFlags();
+        for (Map.Entry<ToggleButton, Integer> entry : flagButtons.entrySet()) {
+            entry.getKey().setSelected((saved & entry.getValue()) != 0);
         }
     }
 
-    /** Persist the current flag toggle state to settings. */
+    /**
+     * Persist the current flag toggle state to settings. A failed write is
+     * logged, not thrown: this runs on the FX thread from a toggle, and the
+     * toggle itself still applies for the session.
+     */
     private void saveFlags() {
         if (settings == null) {
             return;
         }
         try {
             settings.setLastFlags(currentFlagBitmask());
-        } catch (RuntimeException e) {
-            System.err.println("Could not save flags: " + e.getMessage());
+        } catch (UncheckedIOException e) {
+            LOG.log(Level.WARNING, "Could not save flags to settings", e);
         }
     }
 
