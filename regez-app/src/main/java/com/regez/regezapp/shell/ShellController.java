@@ -129,10 +129,10 @@ public class ShellController {
      * and the notice under the top bar says they will not be saved.
      *
      * <p>With in-memory settings the "examples seeded" flag starts false
-     * every launch, so the pattern store re-runs seeding. Seeding skips
-     * names already present, so the only effect is that a deleted example
-     * comes back; that is acceptable for a session that cannot save
-     * settings anyway.
+     * every launch, so the pattern store (if it opens) re-runs seeding.
+     * Seeding skips names already present, so the only effect is that a
+     * deleted or renamed example comes back; that is acceptable for a
+     * session that cannot save settings anyway.
      *
      * @param storage the app's storage folder
      * @return the file-backed settings, or in-memory settings if the file

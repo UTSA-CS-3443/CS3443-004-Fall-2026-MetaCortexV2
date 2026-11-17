@@ -18,14 +18,17 @@ public class JsonSettings implements Settings {
     private final FileData data;
 
     /**
-     * Opens (or creates) the settings file.
+     * Opens (or creates) the settings file and writes it once, so storage
+     * that cannot be written fails here at startup rather than on the
+     * first setting change.
      *
      * @param file the JSON file to use
-     * @throws java.io.UncheckedIOException if the file cannot be read or replaced
+     * @throws java.io.UncheckedIOException if the file cannot be read or written
      */
     public JsonSettings(Path file) {
         this.file = file;
         this.data = JsonFileStore.load(file, FileData.class, SCHEMA_VERSION, FileData::new, JsonSettings::validate);
+        JsonFileStore.save(file, data);
     }
 
     @Override
