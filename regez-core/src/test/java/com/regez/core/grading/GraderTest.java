@@ -274,6 +274,44 @@ class GraderTest {
         assertEquals(MatchService.TOO_COMPLEX_WARNING, result.firstFeedbackMessage());
     }
 
+    // --- Cancellation ---
+
+    @Test
+    void cancelledGradeReturnsNeutralInsteadOfThrowing() {
+        GradeResult result = grader.grade(
+                "abc",
+                0,
+                List.of(new GradeTestCase("abc", true), new GradeTestCase("xyz", false)),
+                MatchMode.FIND,
+                new AtomicBoolean(true));
+
+        assertEquals(2, result.totalTests());
+        assertTrue(result.results().stream().allMatch(r -> r.outcome() == TestCaseOutcome.NEUTRAL));
+        assertFalse(result.passed());
+        assertNull(result.patternError());
+    }
+
+    // --- Pattern error feedback ---
+
+    @Test
+    void firstFeedbackMessageReturnsPatternErrorForInvalidPattern() {
+        GradeResult result =
+                grader.grade("[invalid", 0, List.of(new GradeTestCase("abc", true)), MatchMode.FIND, cancelFlag);
+
+        assertNotNull(result.patternError());
+        assertEquals(result.patternError(), result.firstFeedbackMessage());
+    }
+
+    // --- Blank custom message ---
+
+    @Test
+    void blankFailureMessageFallsBackToGeneratedMessage() {
+        GradeResult result =
+                grader.grade("abc", 0, List.of(new GradeTestCase("xyz", true, "  ")), MatchMode.FIND, cancelFlag);
+
+        assertEquals("'xyz' should match but does not", result.firstFailureMessage());
+    }
+
     // --- Null checks ---
 
     @Test

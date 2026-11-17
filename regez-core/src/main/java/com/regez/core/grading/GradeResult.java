@@ -69,13 +69,17 @@ public record GradeResult(List<GradeTestCaseResult> results, String patternError
     }
 
     /**
-     * Returns the first actionable feedback message across all
-     * non-passing outcomes. Checks FAIL outcomes first, then
-     * NEUTRAL outcomes (e.g. timeout or complexity warnings).
+     * Returns the most useful feedback message for this result.
+     * The pattern error comes first, since nothing was graded when
+     * it is set. Otherwise checks FAIL outcomes, then NEUTRAL
+     * outcomes (e.g. timeout or complexity warnings).
      *
-     * @return the first feedback message, or null if all passed
+     * @return the first feedback message, or null if there is none
      */
     public String firstFeedbackMessage() {
+        if (patternError != null) {
+            return patternError;
+        }
         String failure = firstFailureMessage();
         if (failure != null) {
             return failure;
