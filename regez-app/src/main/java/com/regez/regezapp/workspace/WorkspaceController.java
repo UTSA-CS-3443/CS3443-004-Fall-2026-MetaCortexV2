@@ -2,11 +2,11 @@
  *  Purpose: Controls the Workspace screen's Text and
  *           Folder toggle, Text mode content view with
  *           match highlights and selection, "Open
- *           file", pattern input, flag toggles,
- *           debounce, match summary, and error
- *           display. Implements WorkspaceContract so
- *           other screens can push work into the
- *           Workspace.
+ *           file", Folder mode pane and file view,
+ *           pattern input, flag toggles, debounce,
+ *           match summary, and error display.
+ *           Implements WorkspaceContract so other
+ *           screens can push work into the Workspace.
  ************************************************* */
 
 package com.regez.regezapp.workspace;
@@ -18,6 +18,8 @@ import com.regez.core.matching.MatchPositions;
 import com.regez.core.matching.MatchService;
 import com.regez.core.matching.MatchServiceResult;
 import com.regez.core.storage.Settings;
+import com.regez.regezapp.workspace.folder.FileViewPane;
+import com.regez.regezapp.workspace.folder.FolderModePane;
 import java.io.File;
 import java.util.Collection;
 import java.util.Collections;
@@ -44,7 +46,9 @@ import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.scene.text.Font;
 import javafx.scene.text.Text;
 import javafx.stage.FileChooser;
@@ -127,7 +131,10 @@ public class WorkspaceController implements WorkspaceContract {
     private StackPane contentHolder;
 
     @FXML
-    private StackPane folderPlaceholder;
+    private VBox sourceColumn;
+
+    @FXML
+    private StackPane folderContent;
 
     /** Text mode content view (WS-2, WS-23). */
     private CodeArea codeArea;
@@ -177,6 +184,15 @@ public class WorkspaceController implements WorkspaceContract {
      * Read and written on the FX thread only.
      */
     private long textVersion;
+
+    /** Folder mode: the scan tree in the left column, and the file view in the center. */
+    private final FolderModePane folderPane = new FolderModePane();
+
+    private final FileViewPane fileView = new FileViewPane();
+    private boolean folderMode;
+
+    /** Folder-wide totals, e.g. "12 matches in 3 files", or null when there is nothing to report. */
+    private String folderSummary;
 
     /**
      * Positions of every match from the last successful run, in text
@@ -257,6 +273,7 @@ public class WorkspaceController implements WorkspaceContract {
         }
 
         initContentView();
+        initFolderMode();
         initSourceToggle();
     }
 
@@ -293,9 +310,47 @@ public class WorkspaceController implements WorkspaceContract {
         codeScroll.getStyleClass().add("content-area");
         contentHolder.getChildren().add(0, codeScroll);
 
-        // Stacked directly above the text and below the Folder placeholder.
+        // Stacked directly above the text and below the Folder mode file view.
         emptyMatchOverlay = new EmptyMatchOverlay(codeArea);
         contentHolder.getChildren().add(1, emptyMatchOverlay);
+    }
+
+    /**
+     * Add the Folder mode pane under the source toggle and its file view
+     * to the content holder. Both stay hidden until Folder mode is chosen.
+     */
+    private void initFolderMode() {
+        sourceColumn.getChildren().add(folderPane);
+        VBox.setVgrow(folderPane, Priority.ALWAYS);
+        folderContent.getChildren().add(fileView);
+        folderPane.setOnFileSelected((path, content) -> {
+            if (path == null) {
+                fileView.clear();
+            } else {
+                fileView.show(path, content);
+            }
+        });
+        folderPane.setOnTotalsChanged(this::showFolderTotals);
+    }
+
+    /**
+     * Show the folder-wide match totals under the pattern, unless the
+     * pattern is currently showing an error.
+     *
+     * @param totals e.g. "12 matches in 3 files", or null to hide
+     */
+    private void showFolderTotals(String totals) {
+        folderSummary = totals;
+        if (folderMode && !errorBox.isVisible()) {
+            applyFolderSummary();
+        }
+    }
+
+    private void applyFolderSummary() {
+        if (folderSummary != null) {
+            summaryLabel.setText(folderSummary);
+        }
+        setShown(summaryLabel, folderSummary != null);
     }
 
     /**
@@ -316,8 +371,10 @@ public class WorkspaceController implements WorkspaceContract {
 
     /**
      * Show the Text mode content view and "Open file" button in Text
-     * mode, or the Folder mode placeholder in Folder mode. Switching
-     * hides the other mode's view without clearing it (SH-4).
+     * mode, or the Folder mode pane and file view in Folder mode.
+     * Switching hides the other mode's view without clearing it (SH-4).
+     * Entering Folder mode hands the current pattern to the folder
+     * pane, which has not been following it.
      */
     private void applySourceMode() {
         boolean textMode = textModeButton.isSelected();
@@ -328,7 +385,13 @@ public class WorkspaceController implements WorkspaceContract {
             // The message is about Text mode's last open; drop it on leaving.
             setShown(fileMessage, false);
         }
-        setShown(folderPlaceholder, !textMode);
+        folderMode = !textMode;
+        setShown(folderPane, folderMode);
+        setShown(folderContent, folderMode);
+        if (folderMode) {
+            folderPane.setPattern(patternInput.getText(), currentFlagBitmask());
+        }
+        scheduleMatch();
     }
 
     /**
@@ -433,8 +496,13 @@ public class WorkspaceController implements WorkspaceContract {
     private void runMatch() {
         String regex = patternInput.getText();
         int flags = currentFlagBitmask();
-        String text = textContent;
+        // Folder mode only needs the pattern checked here; matching against
+        // the files is the folder pane's job.
+        String text = folderMode ? "" : textContent;
         long version = textVersion;
+        if (folderMode) {
+            folderPane.setPattern(regex, flags);
+        }
 
         cancelFlag.set(true);
         cancelFlag = new AtomicBoolean();
@@ -534,7 +602,11 @@ public class WorkspaceController implements WorkspaceContract {
             } else if (result.isSuccess()) {
                 currentMatches = result.getAllPositions();
                 currentColorOrdinals = HighlightPlanner.colorOrdinals(currentMatches);
-                showSummary(result.getTotalCount());
+                if (folderMode) {
+                    applyFolderSummary();
+                } else {
+                    showSummary(result.getTotalCount());
+                }
             }
         }
 

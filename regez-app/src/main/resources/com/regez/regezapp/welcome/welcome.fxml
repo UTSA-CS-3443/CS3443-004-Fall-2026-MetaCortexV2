@@ -1,11 +1,55 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
-<?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
-<VBox styleClass="screen" xmlns:fx="http://javafx.com/fxml">
-  <Label text="Welcome" styleClass="screen-title"/>
-  <Label text="Placeholder. Built in H-1." styleClass="screen-note"/>
-  <TextField promptText="Type here, switch screens, and come back" maxWidth="480"/>
+<VBox styleClass="screen, welcome-screen" xmlns:fx="http://javafx.com/fxml"
+      fx:controller="com.regez.regezapp.welcome.WelcomeController">
+  <Label text="/RegEz/" styleClass="welcome-heading"/>
+  <Label text="Learn regular expressions by watching them match in real time." styleClass="welcome-tagline"/>
+
+  <HBox styleClass="welcome-cards" minHeight="-Infinity">
+    <Button styleClass="welcome-card" onAction="#showWorkspace" HBox.hgrow="ALWAYS" maxWidth="Infinity" prefWidth="0" minHeight="-Infinity"
+            accessibleText="Workspace. Test a pattern against typed text or a folder on your computer.">
+      <graphic>
+        <VBox styleClass="welcome-card-body">
+          <Label text="01" styleClass="welcome-card-number"/>
+          <Label text="Workspace" styleClass="welcome-card-title"/>
+          <Label text="Test a pattern against typed text&#10;or a folder on your computer.&#10;Matches update as you type."
+                 styleClass="welcome-card-text"/>
+        </VBox>
+      </graphic>
+    </Button>
+    <Button styleClass="welcome-card" onAction="#showTutorial" HBox.hgrow="ALWAYS" maxWidth="Infinity" prefWidth="0" minHeight="-Infinity"
+            accessibleText="Tutorial. Short lessons, each with hands-on exercises.">
+      <graphic>
+        <VBox styleClass="welcome-card-body">
+          <Label text="02" styleClass="welcome-card-number"/>
+          <Label text="Tutorial" styleClass="welcome-card-title"/>
+          <Label text="Short lessons, each with hands-on&#10;exercises that check your&#10;pattern as you type."
+                 styleClass="welcome-card-text"/>
+        </VBox>
+      </graphic>
+    </Button>
+    <Button styleClass="welcome-card" onAction="#showReference" HBox.hgrow="ALWAYS" maxWidth="Infinity" prefWidth="0" minHeight="-Infinity"
+            accessibleText="Reference. Every regex token on one page.">
+      <graphic>
+        <VBox styleClass="welcome-card-body">
+          <Label text="03" styleClass="welcome-card-number"/>
+          <Label text="Reference" styleClass="welcome-card-title"/>
+          <Label text="Every regex token on one page,&#10;like the formula sheet in the&#10;back of a textbook."
+                 styleClass="welcome-card-text"/>
+        </VBox>
+      </graphic>
+    </Button>
+  </HBox>
+
+  <Label text="Saved patterns" styleClass="welcome-section-heading"/>
+  <ScrollPane styleClass="saved-patterns-scroll" fitToWidth="true" VBox.vgrow="ALWAYS"
+              maxHeight="-Infinity" minHeight="80">
+    <VBox fx:id="patternList" styleClass="saved-patterns-list"/>
+  </ScrollPane>
 </VBox>

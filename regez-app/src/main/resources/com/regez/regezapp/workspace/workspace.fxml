@@ -19,7 +19,7 @@
   </fx:define>
 
   <!-- Left column (SOURCE) -->
-  <VBox styleClass="workspace-left" prefWidth="240" minWidth="240" maxWidth="240">
+  <VBox fx:id="sourceColumn" styleClass="workspace-left" prefWidth="300" minWidth="300" maxWidth="300">
     <Label text="SOURCE" styleClass="workspace-section-heading"/>
 
     <!-- "Text" / "Folder" segmented toggle (WS-1); Text is the default -->
@@ -90,11 +90,8 @@
     <!-- Content area. The controller adds the Text mode CodeArea here;
          FXML cannot build RichTextFX's generic VirtualizedScrollPane cleanly. -->
     <StackPane fx:id="contentHolder" VBox.vgrow="ALWAYS" styleClass="content-holder">
-      <!-- Folder mode placeholder until W-3 -->
-      <StackPane fx:id="folderPlaceholder" styleClass="content-placeholder"
-                 visible="false" managed="false">
-        <Label text="Folder mode is not built yet (W-3)" styleClass="screen-note"/>
-      </StackPane>
+      <!-- Folder mode file view, added in code -->
+      <StackPane fx:id="folderContent" visible="false" managed="false"/>
     </StackPane>
   </VBox>
 
