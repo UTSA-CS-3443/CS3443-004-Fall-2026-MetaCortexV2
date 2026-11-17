@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.control.ToggleButton?>
+<?import javafx.scene.control.ToggleGroup?>
 <?import javafx.scene.control.Tooltip?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.StackPane?>
@@ -9,132 +12,94 @@
 
 <HBox xmlns:fx="http://javafx.com/fxml"
       fx:controller="com.regez.regezapp.workspace.WorkspaceController"
-      spacing="0"
-      styleClass="workspace-root">
+      spacing="0" styleClass="workspace-root">
 
-  <!-- Left column: SOURCE -->
-  <VBox styleClass="workspace-left"
-        prefWidth="240"
-        minWidth="240"
-        maxWidth="240">
-    <Label text="SOURCE"
-           styleClass="workspace-section-heading"/>
+  <fx:define>
+    <ToggleGroup fx:id="sourceToggleGroup"/>
+  </fx:define>
+
+  <!-- Left column (SOURCE) -->
+  <VBox styleClass="workspace-left" prefWidth="240" minWidth="240" maxWidth="240">
+    <Label text="SOURCE" styleClass="workspace-section-heading"/>
+
+    <!-- "Text" / "Folder" segmented toggle (WS-1); Text is the default -->
+    <HBox styleClass="source-toggle">
+      <ToggleButton fx:id="textModeButton" text="Text" toggleGroup="$sourceToggleGroup"
+                    selected="true" styleClass="source-toggle-button, left"
+                    maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+      <ToggleButton fx:id="folderModeButton" text="Folder" toggleGroup="$sourceToggleGroup"
+                    styleClass="source-toggle-button, right"
+                    maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+    </HBox>
+
+    <!-- Text mode only (WS-2) -->
+    <Button fx:id="openFileButton" text="Open file" styleClass="source-button"
+            maxWidth="Infinity" onAction="#openFile"/>
+
+    <!-- Why a file could not be opened (binary, over 2 MB, unreadable) -->
+    <Label fx:id="fileMessage" styleClass="source-message" wrapText="true"
+           managed="false" visible="false"/>
   </VBox>
 
   <!-- Center column -->
-  <VBox styleClass="workspace-center"
-        HBox.hgrow="ALWAYS">
+  <VBox styleClass="workspace-center" HBox.hgrow="ALWAYS">
 
-    <!-- Regular expression input -->
-    <VBox spacing="6"
-          styleClass="pattern-section">
+    <!-- Pattern input section -->
+    <VBox spacing="6" styleClass="pattern-section">
 
-      <Label text="REGULAR EXPRESSION"
-             styleClass="workspace-section-heading"/>
+      <Label text="REGULAR EXPRESSION" styleClass="workspace-section-heading"/>
 
-      <HBox fx:id="patternFrame"
-            styleClass="pattern-frame"
-            alignment="CENTER_LEFT">
+      <!-- /pattern/flags frame -->
+      <HBox fx:id="patternFrame" styleClass="pattern-frame" alignment="CENTER_LEFT">
+        <Label text="/" styleClass="pattern-delimiter, mono"/>
+        <TextField fx:id="patternInput" styleClass="pattern-field, mono"
+                   promptText="type a pattern" HBox.hgrow="ALWAYS"/>
+        <Label text="/" styleClass="pattern-delimiter, mono"/>
 
-        <Label text="/"
-               styleClass="pattern-delimiter, mono"/>
-
-        <TextField fx:id="patternInput"
-                   styleClass="pattern-field, mono"
-                   promptText="type a pattern"
-                   HBox.hgrow="ALWAYS"/>
-
-        <Label text="/"
-               styleClass="pattern-delimiter, mono"/>
-
-        <HBox styleClass="flag-toggles"
-              spacing="0"
-              alignment="CENTER_LEFT">
-
-          <ToggleButton fx:id="flagI"
-                        text="i"
-                        styleClass="flag-toggle, mono">
-            <tooltip>
-              <Tooltip text="Case insensitive"/>
-            </tooltip>
+        <!-- Flag toggles -->
+        <HBox styleClass="flag-toggles" spacing="0" alignment="CENTER_LEFT">
+          <ToggleButton fx:id="flagI" text="i" styleClass="flag-toggle, mono">
+            <tooltip><Tooltip text="Case insensitive" /></tooltip>
           </ToggleButton>
-
-          <ToggleButton fx:id="flagM"
-                        text="m"
-                        styleClass="flag-toggle, mono">
-            <tooltip>
-              <Tooltip text="Multiline: ^ and $ match each line"/>
-            </tooltip>
+          <ToggleButton fx:id="flagM" text="m" styleClass="flag-toggle, mono">
+            <tooltip><Tooltip text="Multiline: ^ and $ match each line" /></tooltip>
           </ToggleButton>
-
-          <ToggleButton fx:id="flagS"
-                        text="s"
-                        styleClass="flag-toggle, mono">
-            <tooltip>
-              <Tooltip text="Dotall: . matches line breaks"/>
-            </tooltip>
+          <ToggleButton fx:id="flagS" text="s" styleClass="flag-toggle, mono">
+            <tooltip><Tooltip text="Dotall: . matches line breaks" /></tooltip>
           </ToggleButton>
-
-          <ToggleButton fx:id="flagX"
-                        text="x"
-                        styleClass="flag-toggle, mono">
-            <tooltip>
-              <Tooltip text="Comments: spaces ignored, # starts a comment"/>
-            </tooltip>
+          <ToggleButton fx:id="flagX" text="x" styleClass="flag-toggle, mono">
+            <tooltip><Tooltip text="Comments: spaces ignored, # starts a comment" /></tooltip>
           </ToggleButton>
-
         </HBox>
       </HBox>
 
-      <!-- Syntax error caret -->
-      <Label fx:id="caretLabel"
-             styleClass="error-caret, mono"
-             managed="false"
-             visible="false"/>
+      <!-- Error caret — positioned between pattern frame and error box -->
+      <Label fx:id="caretLabel" styleClass="error-caret, mono" managed="false" visible="false"/>
 
       <!-- Match summary -->
-      <Label fx:id="summaryLabel"
-             styleClass="match-summary"
-             managed="false"
-             visible="false"/>
+      <Label fx:id="summaryLabel" styleClass="match-summary" managed="false" visible="false"/>
 
-      <!-- W-5: Error and warning messages -->
-      <HBox fx:id="errorBox"
-            styleClass="error-box"
-            managed="false"
-            visible="false"
-            alignment="TOP_LEFT"
-            spacing="8">
-
-        <Label text="!"
-               styleClass="error-badge"/>
-
-        <Label fx:id="errorLabel"
-               styleClass="error-description"
-               wrapText="true"
-               maxWidth="Infinity"
-               HBox.hgrow="ALWAYS"/>
-
+      <!-- Error display -->
+      <HBox fx:id="errorBox" styleClass="error-box" managed="false" visible="false"
+            alignment="CENTER_LEFT" spacing="8">
+        <Label text="!" styleClass="error-badge"/>
+        <Label fx:id="errorLabel" styleClass="error-description" wrapText="true"/>
       </HBox>
-
     </VBox>
 
-    <!-- Content area placeholder -->
-    <StackPane VBox.vgrow="ALWAYS"
-               styleClass="content-placeholder">
-      <Label text="Content view (W-2)"
-             styleClass="screen-note"/>
+    <!-- Content area. The controller adds the Text mode CodeArea here;
+         FXML cannot build RichTextFX's generic VirtualizedScrollPane cleanly. -->
+    <StackPane fx:id="contentHolder" VBox.vgrow="ALWAYS" styleClass="content-holder">
+      <!-- Folder mode placeholder until W-3 -->
+      <StackPane fx:id="folderPlaceholder" styleClass="content-placeholder"
+                 visible="false" managed="false">
+        <Label text="Folder mode is not built yet (W-3)" styleClass="screen-note"/>
+      </StackPane>
     </StackPane>
-
   </VBox>
 
-  <!-- Right column: MATCHES -->
-  <VBox styleClass="workspace-right"
-        prefWidth="260"
-        minWidth="260"
-        maxWidth="260">
-    <Label text="MATCHES"
-           styleClass="workspace-section-heading"/>
+  <!-- Right column (MATCHES) — placeholder for W-4 -->
+  <VBox styleClass="workspace-right" prefWidth="260" minWidth="260" maxWidth="260">
+    <Label text="MATCHES" styleClass="workspace-section-heading"/>
   </VBox>
-
 </HBox>

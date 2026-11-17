@@ -1,6 +1,7 @@
 package com.regez.core.matching;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -21,6 +22,12 @@ import java.util.regex.PatternSyntaxException;
 public class MatchService {
 
     private static final String EMPTY_MATCH_LABEL = "(empty match)";
+
+    /** Starting size of the position arrays; they double as matches are found. */
+    private static final int INITIAL_POSITION_CAPACITY = 1024;
+
+    /** Largest array size the JVM reliably allocates. */
+    private static final int MAX_POSITION_CAPACITY = Integer.MAX_VALUE - 8;
 
     private static final String COMMON_CAUSES = "Common causes: a repeat inside another repeat, like `(a+)+`; "
             + "alternatives that can match the same text inside a repeat, like `(a|a)*`; "
@@ -131,6 +138,30 @@ public class MatchService {
      *         null
      */
     public MatchServiceResult findMatches(Pattern pattern, String text, AtomicBoolean cancelFlag) {
+        return findMatches(pattern, text, cancelFlag, false);
+    }
+
+    /**
+     * Finds all matches of a pre-compiled pattern within the provided
+     * text, optionally recording the position of every match. The
+     * stored match list stays capped at 10,000 either way; recorded
+     * positions cover all matches, so the content view can highlight
+     * matches past the cap (WS-21, WS-33). Recording costs two ints per
+     * match, so only ask for it for the text on screen, not for every
+     * file in a folder scan.
+     *
+     * @param pattern the compiled regular expression
+     * @param text the text to search
+     * @param cancelFlag set to true to cancel the match
+     * @param recordAllPositions true to record every match's position,
+     *        available from MatchServiceResult.getAllPositions()
+     * @return a MatchServiceResult containing matches, count, and
+     *         any error or warning
+     * @throws IllegalArgumentException if pattern or cancelFlag is
+     *         null
+     */
+    public MatchServiceResult findMatches(
+            Pattern pattern, String text, AtomicBoolean cancelFlag, boolean recordAllPositions) {
         if (pattern == null) {
             throw new IllegalArgumentException("Pattern must not be null");
         }
@@ -145,13 +176,28 @@ public class MatchService {
         List<MatchInfo> stored = new ArrayList<>();
         long totalCount = 0;
         int maxStored = MatchServiceResult.getMaxStoredMatches();
+        int[] starts = recordAllPositions ? new int[INITIAL_POSITION_CAPACITY] : null;
+        int[] ends = recordAllPositions ? new int[INITIAL_POSITION_CAPACITY] : null;
 
         try {
             while (matcher.find()) {
+                int start = matcher.start();
+                int end = matcher.end();
+                if (recordAllPositions) {
+                    // The count is never past the arrays' capacity, which
+                    // grownCapacity keeps within int range, so this cast
+                    // is exact.
+                    int index = (int) totalCount;
+                    if (index == starts.length) {
+                        int grown = grownCapacity(starts.length);
+                        starts = Arrays.copyOf(starts, grown);
+                        ends = Arrays.copyOf(ends, grown);
+                    }
+                    starts[index] = start;
+                    ends[index] = end;
+                }
                 totalCount++;
                 if (stored.size() < maxStored) {
-                    int start = matcher.start();
-                    int end = matcher.end();
                     String matched = (start == end) ? EMPTY_MATCH_LABEL : matcher.group();
                     stored.add(new MatchInfo(start, end, matched));
                 }
@@ -164,6 +210,26 @@ public class MatchService {
             return MatchServiceResult.warning(TOO_COMPLEX_WARNING);
         }
 
+        if (recordAllPositions) {
+            int count = (int) totalCount;
+            MatchPositions positions = new MatchPositions(Arrays.copyOf(starts, count), Arrays.copyOf(ends, count));
+            return MatchServiceResult.success(stored, positions);
+        }
         return MatchServiceResult.success(stored, totalCount);
+    }
+
+    /**
+     * Doubles a position array's capacity, stopping at the largest array
+     * size the JVM can allocate.
+     *
+     * @param current the current capacity
+     * @return the new capacity, larger than current
+     * @throws OutOfMemoryError if current is already the largest size
+     */
+    private static int grownCapacity(int current) {
+        if (current >= MAX_POSITION_CAPACITY) {
+            throw new OutOfMemoryError("Too many matches to record their positions");
+        }
+        return (int) Math.min((long) current * 2, MAX_POSITION_CAPACITY);
     }
 }
