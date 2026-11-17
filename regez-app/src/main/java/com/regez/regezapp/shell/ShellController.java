@@ -7,6 +7,7 @@
 
 package com.regez.regezapp.shell;
 
+import com.regez.core.storage.InMemorySettings;
 import com.regez.core.storage.JsonPatternStore;
 import com.regez.core.storage.JsonSettings;
 import com.regez.core.storage.PatternStore;
@@ -27,14 +28,21 @@ import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.layout.BorderPane;
 
 public class ShellController {
     private static final PseudoClass ACTIVE = PseudoClass.getPseudoClass("active");
     private static final Logger LOG = System.getLogger(ShellController.class.getName());
+    private static final String SETTINGS_UNAVAILABLE_MESSAGE =
+            "Settings could not be opened, so changes this session will not be saved. "
+                    + "Check that the RegEz storage folder can be read and written.";
 
     @FXML
     private BorderPane root;
+
+    @FXML
+    private Label settingsNotice;
 
     @FXML
     private Button homeTab;
@@ -62,7 +70,7 @@ public class ShellController {
         // instances on the same file would each overwrite the other's
         // changes, and a store only sees writes made through itself.
         Path storage = StorageLocation.defaultDirectory();
-        Settings settings = new JsonSettings(storage.resolve(StorageLocation.SETTINGS_FILE));
+        Settings settings = openSettings(storage);
         Optional<PatternStore> patternStore = openPatternStore(storage, settings);
 
         FXMLLoader welcomeLoader = loader("/com/regez/regezapp/welcome/welcome.fxml");
@@ -112,6 +120,34 @@ public class ShellController {
         root.setCenter(screen);
         for (Button b : List.of(homeTab, workspaceTab, tutorialTab, referenceTab)) {
             b.pseudoClassStateChanged(ACTIVE, b == tab);
+        }
+    }
+
+    /**
+     * Opens the settings file. A failure is logged rather than thrown so
+     * the app still opens: settings then live in memory for this session
+     * and the notice under the top bar says they will not be saved.
+     *
+     * <p>With in-memory settings the "examples seeded" flag starts false
+     * every launch, so the pattern store re-runs seeding. Seeding skips
+     * names already present, so the only effect is that a deleted example
+     * comes back; that is acceptable for a session that cannot save
+     * settings anyway.
+     *
+     * @param storage the app's storage folder
+     * @return the file-backed settings, or in-memory settings if the file
+     *     could not be read or written
+     */
+    private Settings openSettings(Path storage) {
+        Path file = storage.resolve(StorageLocation.SETTINGS_FILE);
+        try {
+            return new JsonSettings(file);
+        } catch (UncheckedIOException e) {
+            LOG.log(Level.ERROR, "Could not open settings file " + file, e);
+            settingsNotice.setText(SETTINGS_UNAVAILABLE_MESSAGE);
+            settingsNotice.setVisible(true);
+            settingsNotice.setManaged(true);
+            return new InMemorySettings();
         }
     }
 
