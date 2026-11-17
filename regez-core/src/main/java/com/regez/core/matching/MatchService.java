@@ -29,7 +29,7 @@ public class MatchService {
     /** Largest array size the JVM reliably allocates. */
     private static final int MAX_POSITION_CAPACITY = Integer.MAX_VALUE - 8;
 
-    private static final String COMMON_CAUSES = "Common causes: a repeat inside another repeat, like `(a+)+`; "
+    private static final String COMMON_CAUSES = "Common causes: a repeat inside another repeat, like `(a+)+\\1$`; "
             + "alternatives that can match the same text inside a repeat, like `(a|a)*`; "
             + "several wildcards in a row, like `.*.*`. "
             + "Try making the pattern more specific.";
