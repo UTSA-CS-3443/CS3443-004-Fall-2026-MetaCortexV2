@@ -70,6 +70,7 @@ public class WorkspaceController implements WorkspaceContract {
 
     private static final Duration DEBOUNCE_DELAY = Duration.millis(150);
     private static final PseudoClass ERROR_CLASS = PseudoClass.getPseudoClass("error");
+    private static final PseudoClass WARNING_CLASS = PseudoClass.getPseudoClass("warning");
 
     /** Paragraphs styled above and below the visible ones (WS-33). */
     private static final int HIGHLIGHT_BUFFER_PARAGRAPHS = 50;
@@ -483,6 +484,7 @@ public class WorkspaceController implements WorkspaceContract {
 
     /** Restart the debounce timer so runMatch fires after the delay. */
     private void scheduleMatch() {
+        cancelFlag.set(true);
         debounce.playFromStart();
     }
 
@@ -568,6 +570,8 @@ public class WorkspaceController implements WorkspaceContract {
         caretLabel.setVisible(false);
         caretLabel.setManaged(false);
         patternFrame.pseudoClassStateChanged(ERROR_CLASS, false);
+        patternFrame.pseudoClassStateChanged(WARNING_CLASS, false);
+        errorBox.pseudoClassStateChanged(WARNING_CLASS, false);
     }
 
     /**
@@ -578,6 +582,10 @@ public class WorkspaceController implements WorkspaceContract {
      * @param result the result from MatchService
      */
     private void displayResult(String regex, MatchServiceResult result) {
+        if (result.isCancelled()) {
+            return;
+        }
+
         clearState();
         currentMatches = MatchPositions.empty();
         currentColorOrdinals = new int[0];
@@ -590,7 +598,7 @@ public class WorkspaceController implements WorkspaceContract {
             if (result.isError()) {
                 showError(result.getErrorDescription(), result.getErrorIndex());
             } else if (result.hasWarning()) {
-                showError(result.getWarning(), -1);
+                showWarning(result.getWarning());
             } else if (result.isSuccess()) {
                 currentMatches = result.getAllPositions();
                 currentColorOrdinals = HighlightPlanner.colorOrdinals(currentMatches);
@@ -822,6 +830,33 @@ public class WorkspaceController implements WorkspaceContract {
             return "1 match";
         }
         return String.format("%,d matches", count);
+    }
+
+    /**
+     * W-5: Display timeout and too-complex warnings.
+     *
+     * The warning text comes directly from MatchService.
+     * Warnings are not treated as regex syntax errors.
+     *
+     * @param warning warning text supplied by the matching service
+     */
+    private void showWarning(String warning) {
+        if (warning == null || warning.isBlank()) {
+            return;
+        }
+
+        errorLabel.setText(warning);
+        errorLabel.setWrapText(true);
+
+        patternFrame.pseudoClassStateChanged(ERROR_CLASS, false);
+        patternFrame.pseudoClassStateChanged(WARNING_CLASS, true);
+        errorBox.pseudoClassStateChanged(WARNING_CLASS, true);
+
+        caretLabel.setVisible(false);
+        caretLabel.setManaged(false);
+
+        errorBox.setVisible(true);
+        errorBox.setManaged(true);
     }
 
     /**

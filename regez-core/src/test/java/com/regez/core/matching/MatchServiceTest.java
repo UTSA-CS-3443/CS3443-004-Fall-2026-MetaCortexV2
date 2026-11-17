@@ -304,7 +304,7 @@ class MatchServiceTest {
     @Test
     void timeoutWarningListsCommonCauses() {
         assertTrue(MatchService.TIMEOUT_WARNING.startsWith("This pattern took too long and was stopped."));
-        assertTrue(MatchService.TIMEOUT_WARNING.contains("`(a+)+`"));
+        assertTrue(MatchService.TIMEOUT_WARNING.contains("`(a+)+\\1$`"));
         assertTrue(MatchService.TIMEOUT_WARNING.contains("`(a|a)*`"));
         assertTrue(MatchService.TIMEOUT_WARNING.contains("`.*.*`"));
         assertTrue(MatchService.TIMEOUT_WARNING.endsWith("Try making the pattern more specific."));
