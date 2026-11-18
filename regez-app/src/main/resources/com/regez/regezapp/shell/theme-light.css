@@ -754,6 +754,52 @@
     -fx-padding: 24 0 0 0;
 }
 
+/* Gap so cards do not touch the scroll bar or the window's bottom edge */
+.reference-results {
+    -fx-padding: 0 16 24 0;
+}
+
+/* Thin, arrowless scroll bar in place of Modena's default */
+.reference-scroll .scroll-bar:vertical {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+    -fx-pref-width: 8;
+}
+
+.reference-scroll .scroll-bar .track,
+.reference-scroll .scroll-bar .track-background {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+
+.reference-scroll .scroll-bar .thumb {
+    -fx-background-color: -rz-border;
+    -fx-background-insets: 0;
+    -fx-background-radius: 4;
+}
+
+.reference-scroll .scroll-bar .thumb:hover,
+.reference-scroll .scroll-bar .thumb:pressed {
+    -fx-background-color: -rz-flag-off;
+}
+
+.reference-scroll .scroll-bar .increment-button,
+.reference-scroll .scroll-bar .decrement-button {
+    -fx-padding: 0;
+    -fx-pref-height: 0;
+    -fx-background-color: transparent;
+}
+
+.reference-scroll .scroll-bar .increment-arrow,
+.reference-scroll .scroll-bar .decrement-arrow {
+    -fx-shape: " ";
+    -fx-padding: 0;
+}
+
+.reference-scroll .corner {
+    -fx-background-color: transparent;
+}
+
 .reference-grid {
     -fx-hgap: 24;
     -fx-vgap: 24;
