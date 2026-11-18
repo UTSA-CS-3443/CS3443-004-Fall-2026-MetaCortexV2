@@ -31,6 +31,28 @@ public final class JsonContentLoader {
 
     private static final int SUPPORTED_SCHEMA_VERSION = 1;
     private static final String SCHEMA_VERSION_FIELD = "schema-version";
+
+    private static final String ID_FIELD = "id";
+    private static final String TITLE_FIELD = "title";
+    private static final String EXPLANATION_FIELD = "explanation";
+    private static final String EXERCISES_FIELD = "exercises";
+    private static final String PROMPT_FIELD = "prompt";
+    private static final String MATCH_MODE_FIELD = "match-mode";
+    private static final String SOLUTION_FIELD = "solution";
+    private static final String SHOULD_MATCH_FIELD = "should-match";
+    private static final String SHOULD_NOT_MATCH_FIELD = "should-not-match";
+    private static final String HINT_FIELD = "hint";
+    private static final String SOLUTION_NOTE_FIELD = "solution-note";
+    private static final String STRING_FIELD = "string";
+    private static final String FAILURE_MESSAGE_FIELD = "failure-message";
+
+    private static final String CATEGORIES_FIELD = "categories";
+    private static final String CATEGORY_FIELD = "category";
+    private static final String TOKENS_FIELD = "tokens";
+    private static final String TOKEN_FIELD = "token";
+    private static final String MEANING_FIELD = "meaning";
+    private static final String INSERT_FIELD = "insert";
+
     private static final String MATCH_MODE_FIND = "find";
     private static final String MATCH_MODE_FULL = "full";
 
@@ -82,7 +104,7 @@ public final class JsonContentLoader {
     public List<ReferenceCategory> loadReferenceCategories() {
         String file = ContentFiles.REFERENCE_FILE;
         JsonObject json = loadDocument(file);
-        JsonArray categories = requireArray(json, "categories", file);
+        JsonArray categories = requireArray(json, CATEGORIES_FIELD, file);
         List<ReferenceCategory> result = new ArrayList<>();
         for (int i = 0; i < categories.size(); i++) {
             result.add(parseCategory(requireObject(categories.get(i), file + " categories[" + i + "]")));
@@ -152,11 +174,11 @@ public final class JsonContentLoader {
      * @throws ContentLoadException if the lesson does not conform to the content schema
      */
     private static Lesson parseLesson(JsonObject json, String file) {
-        String id = requireString(json, "id", file);
-        String title = requireString(json, "title", file);
-        String explanation = requireString(json, "explanation", file);
+        String id = requireString(json, ID_FIELD, file);
+        String title = requireString(json, TITLE_FIELD, file);
+        String explanation = requireString(json, EXPLANATION_FIELD, file);
 
-        JsonArray exerciseArray = requireArray(json, "exercises", file);
+        JsonArray exerciseArray = requireArray(json, EXERCISES_FIELD, file);
         List<Exercise> exercises = new ArrayList<>();
         for (int i = 0; i < exerciseArray.size(); i++) {
             JsonObject exercise = requireObject(exerciseArray.get(i), file + " exercises[" + i + "]");
@@ -175,16 +197,16 @@ public final class JsonContentLoader {
      * @throws ContentLoadException if the exercise does not conform to the content schema
      */
     private static Exercise parseExercise(JsonObject json, String file) {
-        String id = requireString(json, "id", file);
+        String id = requireString(json, ID_FIELD, file);
         String context = file + " exercise " + id;
-        String title = requireString(json, "title", context);
-        String prompt = requireString(json, "prompt", context);
-        MatchMode matchMode = parseMatchMode(requireString(json, "match-mode", context), context);
-        String solution = requireString(json, "solution", context);
-        List<TestString> shouldMatch = parseTestStrings(json, "should-match", context);
-        List<TestString> shouldNotMatch = parseTestStrings(json, "should-not-match", context);
-        String hint = optionalString(json, "hint", context);
-        String solutionNote = optionalString(json, "solution-note", context);
+        String title = requireString(json, TITLE_FIELD, context);
+        String prompt = requireString(json, PROMPT_FIELD, context);
+        MatchMode matchMode = parseMatchMode(requireString(json, MATCH_MODE_FIELD, context), context);
+        String solution = requireString(json, SOLUTION_FIELD, context);
+        List<TestString> shouldMatch = parseTestStrings(json, SHOULD_MATCH_FIELD, context);
+        List<TestString> shouldNotMatch = parseTestStrings(json, SHOULD_NOT_MATCH_FIELD, context);
+        String hint = optionalString(json, HINT_FIELD, context);
+        String solutionNote = optionalString(json, SOLUTION_NOTE_FIELD, context);
 
         return construct(
                 () -> new Exercise(
@@ -224,8 +246,8 @@ public final class JsonContentLoader {
         for (int i = 0; i < array.size(); i++) {
             String entryContext = context + " " + field + "[" + i + "]";
             JsonObject entry = requireObject(array.get(i), entryContext);
-            String string = requireString(entry, "string", entryContext);
-            String failureMessage = requireString(entry, "failure-message", entryContext);
+            String string = requireString(entry, STRING_FIELD, entryContext);
+            String failureMessage = requireString(entry, FAILURE_MESSAGE_FIELD, entryContext);
             result.add(construct(() -> new TestString(string, failureMessage), entryContext));
         }
         return result;
@@ -239,16 +261,16 @@ public final class JsonContentLoader {
      * @throws ContentLoadException if the category does not conform to the content schema
      */
     private static ReferenceCategory parseCategory(JsonObject json) {
-        String name = requireString(json, "category", ContentFiles.REFERENCE_FILE);
+        String name = requireString(json, CATEGORY_FIELD, ContentFiles.REFERENCE_FILE);
         String context = ContentFiles.REFERENCE_FILE + " category '" + name + "'";
-        JsonArray tokenArray = requireArray(json, "tokens", context);
+        JsonArray tokenArray = requireArray(json, TOKENS_FIELD, context);
         List<ReferenceToken> tokens = new ArrayList<>();
         for (int i = 0; i < tokenArray.size(); i++) {
             String tokenContext = context + " tokens[" + i + "]";
             JsonObject obj = requireObject(tokenArray.get(i), tokenContext);
-            String token = requireString(obj, "token", tokenContext);
-            String meaning = requireString(obj, "meaning", tokenContext);
-            String insert = optionalString(obj, "insert", tokenContext);
+            String token = requireString(obj, TOKEN_FIELD, tokenContext);
+            String meaning = requireString(obj, MEANING_FIELD, tokenContext);
+            String insert = optionalString(obj, INSERT_FIELD, tokenContext);
             tokens.add(construct(() -> new ReferenceToken(token, meaning, insert), tokenContext));
         }
         return construct(() -> new ReferenceCategory(name, tokens), context);
