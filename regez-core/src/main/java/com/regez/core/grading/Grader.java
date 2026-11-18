@@ -1,14 +1,12 @@
 package com.regez.core.grading;
 
+import com.regez.core.matching.MatchMode;
+import com.regez.core.matching.MatchOutcome;
 import com.regez.core.matching.MatchService;
-import com.regez.core.matching.MatchTimeoutException;
-import com.regez.core.matching.TimeoutCharSequence;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.CancellationException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
@@ -85,60 +83,20 @@ public class Grader {
             if (stopReason == null) {
                 long remainingNanos = deadlineNanos - System.nanoTime();
                 MatchOutcome outcome = runMatch(pattern, testCase.input(), mode, remainingNanos, cancelFlag);
-                if (!outcome.stopsGrading()) {
+                if (outcome.isConclusive()) {
                     results.add(buildMatchResult(testCase, outcome));
                     continue;
                 }
                 stopReason = outcome;
             }
-            results.add(new GradeTestCaseResult(testCase, TestCaseOutcome.NEUTRAL, stopReason.feedback()));
+            results.add(new GradeTestCaseResult(testCase, TestCaseOutcome.NEUTRAL, stopReason.warning()));
         }
 
         return new GradeResult(results, null);
     }
 
     /**
-     * What happened when one test string was run against the pattern.
-     * The last three stop grading: every remaining case is reported
-     * NEUTRAL with the same feedback.
-     */
-    private enum MatchOutcome {
-        MATCHED(null),
-        NOT_MATCHED(null),
-        TIMED_OUT(MatchService.TIMEOUT_WARNING),
-        TOO_COMPLEX(MatchService.TOO_COMPLEX_WARNING),
-        CANCELLED(null);
-
-        private final String feedback;
-
-        MatchOutcome(String feedback) {
-            this.feedback = feedback;
-        }
-
-        /**
-         * Returns the feedback shown for cases left ungraded by this
-         * outcome.
-         *
-         * @return the warning text, or null when there is nothing to show
-         */
-        private String feedback() {
-            return feedback;
-        }
-
-        /**
-         * Tells whether this outcome ends grading early.
-         *
-         * @return true unless the match ran to completion
-         */
-        private boolean stopsGrading() {
-            return this != MATCHED && this != NOT_MATCHED;
-        }
-    }
-
-    /**
-     * Runs the pattern against one test string within the time left.
-     * Every way TimeoutCharSequence can abort a match is turned into
-     * an outcome here so nothing escapes grade().
+     * Tests one string within the time left before the shared deadline.
      *
      * @param pattern the compiled pattern
      * @param input the test string
@@ -147,27 +105,14 @@ public class Grader {
      * @param cancelFlag set to true to cancel the match
      * @return how the match ended
      */
-    private static MatchOutcome runMatch(
+    private MatchOutcome runMatch(
             Pattern pattern, String input, MatchMode mode, long remainingNanos, AtomicBoolean cancelFlag) {
-        if (cancelFlag.get()) {
-            return MatchOutcome.CANCELLED;
-        }
         if (remainingNanos <= 0) {
             return MatchOutcome.TIMED_OUT;
         }
-        // Less than a millisecond left rounds down to zero, which TimeoutCharSequence rejects.
+        // Less than a millisecond left rounds down to zero, which the match service rejects.
         long timeoutMillis = Math.max(1, TimeUnit.NANOSECONDS.toMillis(remainingNanos));
-        try {
-            Matcher matcher = pattern.matcher(new TimeoutCharSequence(input, timeoutMillis, cancelFlag));
-            boolean found = mode == MatchMode.FULL_MATCH ? matcher.matches() : matcher.find();
-            return found ? MatchOutcome.MATCHED : MatchOutcome.NOT_MATCHED;
-        } catch (MatchTimeoutException e) {
-            return MatchOutcome.TIMED_OUT;
-        } catch (CancellationException e) {
-            return MatchOutcome.CANCELLED;
-        } catch (StackOverflowError e) {
-            return MatchOutcome.TOO_COMPLEX;
-        }
+        return matchService.testMatch(pattern, input, mode, timeoutMillis, cancelFlag);
     }
 
     /**

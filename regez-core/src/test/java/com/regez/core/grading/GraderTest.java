@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.regez.core.matching.MatchMode;
 import com.regez.core.matching.MatchService;
 import com.regez.core.testing.CatastrophicPattern;
 import com.regez.core.testing.StackOverflowPattern;

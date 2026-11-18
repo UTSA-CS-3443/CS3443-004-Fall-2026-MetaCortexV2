@@ -490,4 +490,121 @@ class MatchServiceTest {
         assertTrue(result.isCancelled());
         assertEquals(0, result.getAllPositions().size());
     }
+
+    // --- testMatch ---
+
+    @Test
+    void testMatchFindModeMatchesAnywhere() {
+        MatchOutcome outcome =
+                service.testMatch(Pattern.compile("hello"), "say hello", MatchMode.FIND, 1_000, new AtomicBoolean());
+
+        assertEquals(MatchOutcome.MATCHED, outcome);
+    }
+
+    @Test
+    void testMatchFindModeReportsNoMatch() {
+        MatchOutcome outcome =
+                service.testMatch(Pattern.compile("hello"), "goodbye", MatchMode.FIND, 1_000, new AtomicBoolean());
+
+        assertEquals(MatchOutcome.NOT_MATCHED, outcome);
+    }
+
+    @Test
+    void testMatchFullMatchRejectsPartialMatch() {
+        MatchOutcome outcome = service.testMatch(
+                Pattern.compile("hello"), "hello world", MatchMode.FULL_MATCH, 1_000, new AtomicBoolean());
+
+        assertEquals(MatchOutcome.NOT_MATCHED, outcome);
+    }
+
+    @Test
+    void testMatchFullMatchTriesLaterAlternativesToCoverWholeInput() {
+        // find() stops at the first alternative, "a", so only a real matches() call gets this right.
+        MatchOutcome outcome =
+                service.testMatch(Pattern.compile("a|ab"), "ab", MatchMode.FULL_MATCH, 1_000, new AtomicBoolean());
+
+        assertEquals(MatchOutcome.MATCHED, outcome);
+    }
+
+    @Test
+    void testMatchUsesTheGivenTimeoutNotTheServiceTimeout() {
+        long startNanos = System.nanoTime();
+
+        MatchOutcome outcome = service.testMatch(
+                Pattern.compile(CATASTROPHIC_REGEX), CATASTROPHIC_TEXT, MatchMode.FIND, 100, new AtomicBoolean());
+
+        long elapsedMillis = (System.nanoTime() - startNanos) / 1_000_000;
+        assertEquals(MatchOutcome.TIMED_OUT, outcome);
+        assertTrue(elapsedMillis < TimeoutCharSequence.DEFAULT_TIMEOUT_MILLIS, "took " + elapsedMillis + " ms");
+    }
+
+    @Test
+    void testMatchReportsStackOverflowAsTooComplex() throws InterruptedException {
+        Pattern pattern = Pattern.compile("(a|b)*");
+        String text = "ab".repeat(512 * 1024);
+
+        // Pin the stack size so the overflow does not depend on the JVM's default -Xss.
+        MatchOutcome[] holder = new MatchOutcome[1];
+        Thread worker = new Thread(
+                null,
+                () -> holder[0] = service.testMatch(pattern, text, MatchMode.FULL_MATCH, 10_000, new AtomicBoolean()),
+                "small-stack",
+                256 * 1024);
+        worker.start();
+        worker.join(10_000);
+
+        assertFalse(worker.isAlive(), "match did not finish");
+        assertEquals(MatchOutcome.TOO_COMPLEX, holder[0]);
+    }
+
+    @Test
+    void testMatchReportsCancelInsteadOfThrowing() {
+        MatchOutcome outcome =
+                service.testMatch(Pattern.compile("abc"), "abc", MatchMode.FIND, 1_000, new AtomicBoolean(true));
+
+        assertEquals(MatchOutcome.CANCELLED, outcome);
+    }
+
+    @Test
+    void testMatchReportsCancelOnEmptyInput() {
+        // An empty input never reaches charAt(), so the flag has to be checked up front.
+        MatchOutcome outcome =
+                service.testMatch(Pattern.compile("a*"), "", MatchMode.FULL_MATCH, 1_000, new AtomicBoolean(true));
+
+        assertEquals(MatchOutcome.CANCELLED, outcome);
+    }
+
+    @Test
+    void testMatchRejectsNullArguments() {
+        Pattern pattern = Pattern.compile("abc");
+        AtomicBoolean cancelFlag = new AtomicBoolean();
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> service.testMatch(null, "abc", MatchMode.FIND, 1_000, cancelFlag));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> service.testMatch(pattern, null, MatchMode.FIND, 1_000, cancelFlag));
+        assertThrows(IllegalArgumentException.class, () -> service.testMatch(pattern, "abc", null, 1_000, cancelFlag));
+        assertThrows(
+                IllegalArgumentException.class, () -> service.testMatch(pattern, "abc", MatchMode.FIND, 1_000, null));
+    }
+
+    @Test
+    void testMatchRejectsNonPositiveTimeout() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> service.testMatch(Pattern.compile("abc"), "abc", MatchMode.FIND, 0, new AtomicBoolean()));
+    }
+
+    @Test
+    void onlyAbortedOutcomesCarryAWarningOrStopShort() {
+        assertTrue(MatchOutcome.MATCHED.isConclusive());
+        assertTrue(MatchOutcome.NOT_MATCHED.isConclusive());
+        assertFalse(MatchOutcome.TIMED_OUT.isConclusive());
+        assertFalse(MatchOutcome.TOO_COMPLEX.isConclusive());
+        assertFalse(MatchOutcome.CANCELLED.isConclusive());
+        assertEquals(MatchService.TIMEOUT_WARNING, MatchOutcome.TIMED_OUT.warning());
+        assertEquals(MatchService.TOO_COMPLEX_WARNING, MatchOutcome.TOO_COMPLEX.warning());
+    }
 }
