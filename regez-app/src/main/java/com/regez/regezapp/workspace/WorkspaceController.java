@@ -1083,17 +1083,23 @@ public class WorkspaceController implements WorkspaceContract {
 
     @Override
     public boolean hasUnsavedWork() {
-        String pattern = patternInput.getText();
         // The Text mode box itself, not textContent, which in Folder mode
         // (W-3) holds the shown file rather than anything the user typed.
-        return (pattern != null && !pattern.isEmpty()) || codeArea.getLength() > 0;
+        return hasPattern() || codeArea.getLength() > 0;
+    }
+
+    @Override
+    public boolean hasPattern() {
+        String pattern = patternInput.getText();
+        return pattern != null && !pattern.isEmpty();
     }
 
     /**
      * {@inheritDoc}
      *
      * <p>Links the Workspace to the entry, so "Save pattern" offers
-     * "Update" and "Save as new" (WS-50).
+     * "Update" and "Save as new" (WS-50). The text and mode are left as
+     * they are, so the pattern can be tried on what is already loaded.
      */
     @Override
     public void loadPattern(String name, String pattern, Set<String> flags) {
