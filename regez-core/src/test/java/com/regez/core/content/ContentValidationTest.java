@@ -12,6 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.stream.JsonReader;
 import com.regez.core.grading.GradeResult;
 import com.regez.core.grading.GradeStatus;
 import com.regez.core.grading.Grader;
@@ -19,13 +20,23 @@ import com.regez.core.grading.TestCaseOutcome;
 import com.regez.core.matching.MatchMode;
 import com.regez.core.matching.MatchService;
 import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.io.StringReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
@@ -239,5 +250,93 @@ class ContentValidationTest {
                 registered,
                 "Lesson files on disk do not match ContentFiles.LESSON_FILES. "
                         + "Did you add or remove a lesson JSON file without updating ContentFiles?");
+    }
+
+    @TestFactory
+    List<DynamicTest> contentFilesHaveNoDuplicateKeys() {
+        /* **************************
+         * Verify no object in a bundled content file repeats a
+         * key. Gson keeps the last value without an error, even
+         * in strict mode, so a duplicated "solution" would
+         * silently replace the first.
+         *
+         * @return one DynamicTest per content file
+         ************************** */
+        return Stream.concat(
+                        LESSON_FILES.stream().map(file -> LESSONS_DIR + file), Stream.of(ContentFiles.REFERENCE_FILE))
+                .map(path -> DynamicTest.dynamicTest(path, () -> {
+                    String fullPath = CONTENT_ROOT + path;
+                    try (InputStream stream = getClass().getResourceAsStream(fullPath)) {
+                        assertNotNull(stream, "Resource not found: " + fullPath);
+                        List<String> duplicates =
+                                findDuplicateKeys(new InputStreamReader(stream, StandardCharsets.UTF_8));
+                        assertTrue(duplicates.isEmpty(), path + ": duplicate keys at " + duplicates);
+                    }
+                }))
+                .collect(Collectors.toList());
+    }
+
+    @Test
+    void duplicateKeyCheckReportsEachRepeatedKeyPath() throws IOException {
+        /* **************************
+         * Confirm the duplicate-key check finds repeats at the top
+         * level and inside nested objects and arrays, and ignores
+         * the same key used in sibling objects.
+         ************************** */
+        String json = "{\"id\": 1, \"id\": 2, \"exercises\": [{\"solution\": \"a\", \"solution\": \"b\"},"
+                + " {\"solution\": \"c\"}]}";
+
+        List<String> duplicates = findDuplicateKeys(new StringReader(json));
+
+        assertEquals(List.of("$.id", "$.exercises[0].solution"), duplicates);
+    }
+
+    /* **************************
+     * Find every key that appears more than once in the same
+     * JSON object.
+     *
+     * @param json : the JSON text to check
+     * @return the JSON path of each repeated key, in file order
+     * @throws IOException if the JSON cannot be read
+     ************************** */
+    private static List<String> findDuplicateKeys(Reader json) throws IOException {
+        List<String> duplicates = new ArrayList<>();
+        try (JsonReader reader = new JsonReader(json)) {
+            collectDuplicateKeys(reader, duplicates);
+        }
+        return duplicates;
+    }
+
+    /* **************************
+     * Read one JSON value, recording the path of any key that
+     * repeats within an object it contains.
+     *
+     * @param reader : positioned at the value to read
+     * @param duplicates : receives the path of each repeated key
+     * @throws IOException if the JSON cannot be read
+     ************************** */
+    private static void collectDuplicateKeys(JsonReader reader, List<String> duplicates) throws IOException {
+        switch (reader.peek()) {
+            case BEGIN_OBJECT -> {
+                reader.beginObject();
+                Set<String> names = new HashSet<>();
+                while (reader.hasNext()) {
+                    String name = reader.nextName();
+                    if (!names.add(name)) {
+                        duplicates.add(reader.getPath());
+                    }
+                    collectDuplicateKeys(reader, duplicates);
+                }
+                reader.endObject();
+            }
+            case BEGIN_ARRAY -> {
+                reader.beginArray();
+                while (reader.hasNext()) {
+                    collectDuplicateKeys(reader, duplicates);
+                }
+                reader.endArray();
+            }
+            default -> reader.skipValue();
+        }
     }
 }
