@@ -1,7 +1,7 @@
 # Content File Schema
 
 This document describes the JSON format for lesson and reference content files.
-All field names use hyphens. Optional fields should be omitted entirely (not set to null or empty string).
+All field names use hyphens. Optional fields should be omitted entirely when they do not apply. The loader treats an explicit `null` the same as an omitted field, and rejects an empty or blank string so a typo cannot show an empty hint or insert nothing on click.
 
 ## Lesson file
 
@@ -37,10 +37,10 @@ Location: `regez-core/src/main/resources/com/regez/core/content/lessons/lesson-N
 
 ### Test-string object
 
-| Field | Type | Required |
-|-------|------|----------|
-| `string` | string | yes |
-| `failure-message` | string | yes |
+| Field | Type | Required | Notes |
+|-------|------|----------|-------|
+| `string` | string | yes | May be empty, to test the empty input. |
+| `failure-message` | string | yes | Must not be blank. |
 
 **Special characters:** line breaks as `\n`, literal backslashes as `\\`, tabs as `\t` in JSON. Leading/trailing whitespace is significant.
 
