@@ -230,15 +230,34 @@ public final class JsonContentLoader {
      */
     private static void requireSchemaVersion(JsonObject json, String context) {
         JsonElement element = requireField(json, SCHEMA_VERSION_FIELD, context);
+        String unsupportedMessage = context + ": unsupported " + SCHEMA_VERSION_FIELD + " " + element + ", expected "
+                + SUPPORTED_SCHEMA_VERSION;
         boolean isNumber =
                 element.isJsonPrimitive() && element.getAsJsonPrimitive().isNumber();
-        // Compare the exact value: getAsInt() would truncate 1.5 and wrap
-        // 4294967297 to 1, letting an unsupported file load as version 1.
-        boolean isSupported =
-                isNumber && element.getAsBigDecimal().compareTo(BigDecimal.valueOf(SUPPORTED_SCHEMA_VERSION)) == 0;
-        if (!isSupported) {
-            throw new ContentLoadException(context + ": unsupported " + SCHEMA_VERSION_FIELD + " " + element
-                    + ", expected " + SUPPORTED_SCHEMA_VERSION);
+        if (!isNumber) {
+            throw new ContentLoadException(unsupportedMessage);
+        }
+        if (!isSupportedSchemaVersion(element, unsupportedMessage)) {
+            throw new ContentLoadException(unsupportedMessage);
+        }
+    }
+
+    /**
+     * Compares a numeric schema-version value with the supported version.
+     *
+     * @param number the schema-version value, already known to be a JSON number
+     * @param unsupportedMessage error message used if the number cannot be read
+     * @return true if the value equals the supported version exactly
+     * @throws ContentLoadException if the number is too large to compare
+     */
+    private static boolean isSupportedSchemaVersion(JsonElement number, String unsupportedMessage) {
+        try {
+            // Compare the exact value: getAsInt() would truncate 1.5 and wrap
+            // 4294967297 to 1, letting an unsupported file load as version 1.
+            return number.getAsBigDecimal().compareTo(BigDecimal.valueOf(SUPPORTED_SCHEMA_VERSION)) == 0;
+        } catch (NumberFormatException e) {
+            // Gson refuses numbers with a huge exponent such as 1e100000.
+            throw new ContentLoadException(unsupportedMessage, e);
         }
     }
 
