@@ -74,10 +74,42 @@ class ReferenceFilterTest {
     /** A query matching tokens in several categories keeps each of those categories, in order. */
     @Test
     void matchesAcrossCategoriesKeepOriginalOrder() {
-        // "o" appears in both anchor meanings, in "word", and in "Zero", but not in "A digit".
-        List<ReferenceCategory> result = ReferenceFilter.filter(ALL, "o");
+        // "or" starts no word in any category name, so only token matches count:
+        // "word" in Character classes and "Zero or more" in Quantifiers.
+        List<ReferenceCategory> result = ReferenceFilter.filter(ALL, "or");
 
-        assertEquals(List.of(ANCHORS, new ReferenceCategory("Character classes", List.of(WORD)), QUANTIFIERS), result);
+        assertEquals(List.of(new ReferenceCategory("Character classes", List.of(WORD)), QUANTIFIERS), result);
+    }
+
+    /** A query matching a later word of a category name keeps that whole category. */
+    @Test
+    void categoryNameMatchesStartOfLaterWord() {
+        assertEquals(List.of(CLASSES), ReferenceFilter.filter(ALL, "class"));
+    }
+
+    /** A query spanning several words matches the start of a category name. */
+    @Test
+    void multiWordQueryMatchesStartOfCategoryName() {
+        assertEquals(List.of(CLASSES), ReferenceFilter.filter(ALL, "character cl"));
+    }
+
+    /** Category-name matching ignores case. */
+    @Test
+    void categoryNameMatchIsCaseInsensitive() {
+        assertEquals(List.of(ANCHORS), ReferenceFilter.filter(ALL, "ANCHORS"));
+    }
+
+    /** A query inside a word of a category name, not at its start, does not keep the category. */
+    @Test
+    void categoryNameDoesNotMatchMidWord() {
+        assertTrue(ReferenceFilter.filter(ALL, "nchor").isEmpty());
+    }
+
+    /** A single letter narrows by tokens instead of keeping every category whose name contains it. */
+    @Test
+    void singleLetterDoesNotKeepCategoriesByName() {
+        // Every fixture category name contains an "s", but only "Start of input" matches as a token.
+        assertEquals(List.of(new ReferenceCategory("Anchors", List.of(CARET))), ReferenceFilter.filter(ALL, "s"));
     }
 
     /** Surrounding spaces in the query are ignored. */
@@ -98,15 +130,50 @@ class ReferenceFilterTest {
         assertThrows(NullPointerException.class, () -> ReferenceFilter.filter(ALL, null));
     }
 
-    /** Against the bundled content, "anchor" leaves only the Anchors category (R-1 passing criterion). */
+    /** A null category list is a programming error. */
+    @Test
+    void nullCategoriesThrows() {
+        assertThrows(NullPointerException.class, () -> ReferenceFilter.filter(null, "a"));
+    }
+
+    /** Characters with meaning in regex are matched as plain text. */
+    @Test
+    void regexMetacharacterQueryMatchesLiterally() {
+        List<ReferenceCategory> result = ReferenceFilter.filter(bundled(), "(?");
+
+        assertEquals(List.of("Character classes", "Anchors", "Groups and lookaround", "Flags"), names(result));
+    }
+
+    /** An unbalanced bracket, which would not compile as a regex, filters without throwing. */
+    @Test
+    void unbalancedBracketQueryMatchesLiterally() {
+        assertEquals(List.of("Character classes"), names(ReferenceFilter.filter(bundled(), "[")));
+    }
+
+    /** Against the bundled content, "anchor" leaves only the Anchors category (REF-3). */
     @Test
     void bundledContentAnchorSearchShowsOnlyAnchors() {
-        List<ReferenceCategory> bundled = new JsonContentLoader().loadReferenceCategories();
+        List<ReferenceCategory> result = ReferenceFilter.filter(bundled(), "anchor");
 
-        List<ReferenceCategory> result = ReferenceFilter.filter(bundled, "anchor");
+        assertEquals(List.of("Anchors"), names(result));
+    }
 
-        assertEquals(
-                List.of("Anchors"),
-                result.stream().map(ReferenceCategory::category).toList());
+    /**
+     * Loads the reference content bundled with the app.
+     *
+     * @return the bundled categories
+     */
+    private static List<ReferenceCategory> bundled() {
+        return new JsonContentLoader().loadReferenceCategories();
+    }
+
+    /**
+     * Lists category names, for readable assertions.
+     *
+     * @param categories the categories
+     * @return their names in order
+     */
+    private static List<String> names(List<ReferenceCategory> categories) {
+        return categories.stream().map(ReferenceCategory::category).toList();
     }
 }

@@ -12,17 +12,25 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.regex.Pattern;
 
 /**
  * Filters reference categories by a case-insensitive search query.
  *
- * <p>A token is kept when the query appears in its token text or its
- * meaning. A category whose own name contains the query is kept whole,
- * so searching "anchor" shows every anchor even though no anchor's
- * meaning uses that word. Categories left with no tokens are dropped.
+ * <p>A token is kept when the query appears anywhere in its token text
+ * or its meaning. A category is kept whole when one of the words in its
+ * name starts with the query, so searching a category name such as
+ * "anchor" shows all its tokens even when their meanings don't use that
+ * word. Matching names only at word starts stops a short query like "s"
+ * from matching every name. Categories left with no tokens are dropped.
+ * The query is always plain text, never a regular expression.
  */
 final class ReferenceFilter {
 
+    /** Splits a category name into words. */
+    private static final Pattern WORD_SEPARATOR = Pattern.compile("\\s+");
+
+    /** Not instantiable; use {@link #filter}. */
     private ReferenceFilter() {}
 
     /**
@@ -33,7 +41,7 @@ final class ReferenceFilter {
      * @param query the search text; surrounding whitespace is ignored and
      *     a blank query matches everything
      * @return the matching categories, each holding only its matching
-     *     tokens unless its name matched; empty if nothing matches
+     *     tokens unless a word in its name matched; empty if nothing matches
      * @throws NullPointerException if categories or query is null
      */
     static List<ReferenceCategory> filter(List<ReferenceCategory> categories, String query) {
@@ -44,7 +52,7 @@ final class ReferenceFilter {
         }
         List<ReferenceCategory> result = new ArrayList<>();
         for (ReferenceCategory category : categories) {
-            if (contains(category.category(), needle)) {
+            if (isNameMatch(category.category(), needle)) {
                 result.add(category);
                 continue;
             }
@@ -59,6 +67,27 @@ final class ReferenceFilter {
     }
 
     /**
+     * Checks whether the query is the start of any word in a category name,
+     * or of the whole name when the query has several words.
+     *
+     * @param name the category name
+     * @param needle the lower-cased query
+     * @return true if the name, or one of its words, starts with the query
+     */
+    private static boolean isNameMatch(String name, String needle) {
+        String lowerName = normalize(name);
+        if (lowerName.startsWith(needle)) {
+            return true;
+        }
+        for (String word : WORD_SEPARATOR.split(lowerName)) {
+            if (word.startsWith(needle)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * Checks whether a token's text or meaning contains the query.
      *
      * @param token the token to test
@@ -70,7 +99,8 @@ final class ReferenceFilter {
     }
 
     /**
-     * Checks whether text contains an already lower-cased query, ignoring case.
+     * Checks whether text, lower-cased here, contains the query. The query
+     * must already be lower-cased.
      *
      * @param text the text to search
      * @param needle the lower-cased query
