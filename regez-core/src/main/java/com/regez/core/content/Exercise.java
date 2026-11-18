@@ -4,7 +4,7 @@
  ************************************************* */
 package com.regez.core.content;
 
-import com.regez.core.grading.MatchMode;
+import com.regez.core.matching.MatchMode;
 import java.util.List;
 
 /**

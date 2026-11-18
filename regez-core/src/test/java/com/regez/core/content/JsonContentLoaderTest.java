@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.regez.core.grading.MatchMode;
+import com.regez.core.matching.MatchMode;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
