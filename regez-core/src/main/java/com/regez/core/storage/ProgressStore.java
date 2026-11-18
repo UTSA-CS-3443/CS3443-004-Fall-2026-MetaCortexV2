@@ -1,5 +1,7 @@
 package com.regez.core.storage;
 
+import com.regez.core.grading.ExerciseStatus;
+
 /**
  * Defines operations for remembering tutorial exercise progress between
  * application sessions.
