@@ -5,9 +5,12 @@
 package com.regez.core.content;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.regez.core.grading.GradeTestCase;
 import com.regez.core.matching.MatchMode;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -60,6 +63,47 @@ class ContentRecordValidationTest {
         assertThrows(
                 IllegalArgumentException.class,
                 () -> new Exercise("1.1", "t", "p", MatchMode.FIND, MATCH, NO_MATCH, null, "", null));
+    }
+
+    @Test
+    void toGradeTestCasesListsShouldMatchThenShouldNotMatch() {
+        Exercise ex = new Exercise(
+                "1.1",
+                "t",
+                "p",
+                MatchMode.FIND,
+                List.of(new TestString("a1", "m1"), new TestString("a2", "m2")),
+                List.of(new TestString("b1", "m3")),
+                null,
+                "s",
+                null);
+
+        List<GradeTestCase> testCases = ex.toGradeTestCases();
+
+        assertEquals(
+                List.of(
+                        new GradeTestCase("a1", true, "m1"),
+                        new GradeTestCase("a2", true, "m2"),
+                        new GradeTestCase("b1", false, "m3")),
+                testCases);
+    }
+
+    @Test
+    void toGradeTestCasesMarksExpectedMatchByList() {
+        Exercise ex = new Exercise("1.1", "t", "p", MatchMode.FIND, MATCH, NO_MATCH, null, "s", null);
+
+        List<GradeTestCase> testCases = ex.toGradeTestCases();
+
+        assertTrue(testCases.get(0).expectedMatch());
+        assertFalse(testCases.get(1).expectedMatch());
+    }
+
+    @Test
+    void toGradeTestCasesReturnsUnmodifiableList() {
+        Exercise ex = new Exercise("1.1", "t", "p", MatchMode.FIND, MATCH, NO_MATCH, null, "s", null);
+
+        assertThrows(
+                UnsupportedOperationException.class, () -> ex.toGradeTestCases().add(new GradeTestCase("x", true)));
     }
 
     @Test

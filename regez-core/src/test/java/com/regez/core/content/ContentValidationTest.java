@@ -4,6 +4,7 @@
  ************************************************* */
 package com.regez.core.content;
 
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -14,6 +15,12 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.regez.core.grading.GradeResult;
+import com.regez.core.grading.GradeStatus;
+import com.regez.core.grading.Grader;
+import com.regez.core.grading.TestCaseOutcome;
+import com.regez.core.matching.MatchMode;
+import com.regez.core.matching.MatchService;
 import java.io.File;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -22,9 +29,8 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.regex.Matcher;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Pattern;
-import java.util.regex.PatternSyntaxException;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
@@ -36,6 +42,8 @@ class ContentValidationTest {
     private static final List<String> LESSON_FILES = ContentFiles.LESSON_FILES;
     private static final Pattern LESSON_FILE_PATTERN = Pattern.compile("lesson-(\\d{2})-[a-z-]+\\.json");
     private static final Pattern EXERCISE_ID_PATTERN = Pattern.compile("\\d+\\.\\d+");
+    private static final Grader GRADER = new Grader(new MatchService());
+    private static final int NO_FLAGS = 0;
 
     /* **************************
      * Load and parse a JSON resource from the content directory.
@@ -187,112 +195,131 @@ class ContentValidationTest {
     }
 
     @TestFactory
-    List<DynamicTest> solutionsMatchTestStrings() {
+    List<DynamicTest> solutionsPassGrading() {
         /* **************************
-         * Verify each exercise's draft solution matches all
-         * should-match strings and rejects all should-not-match
-         * strings, using the exercise's match-mode.
+         * Verify each exercise's solution passes when graded by
+         * the same Grader the tutorial uses, so a solution that
+         * the app would mark wrong, time out on, or fail to
+         * compile breaks the build with the exercise id named.
          *
-         * @return one DynamicTest per lesson file
+         * @return one DynamicTest per lesson
          ************************** */
-        return LESSON_FILES.stream()
-                .map(file -> DynamicTest.dynamicTest(file, () -> {
-                    JsonObject lesson = loadResource("lessons/" + file);
-                    JsonArray exercises = lesson.getAsJsonArray("exercises");
-
-                    for (JsonElement element : exercises) {
-                        JsonObject exercise = element.getAsJsonObject();
-                        String exerciseId = exercise.get("id").getAsString();
-                        String solution = exercise.get("solution").getAsString();
-                        String matchMode = exercise.get("match-mode").getAsString();
-
-                        Pattern pattern;
-                        try {
-                            pattern = Pattern.compile(solution);
-                        } catch (PatternSyntaxException e) {
-                            fail(exerciseId + ": solution does not compile: " + e.getMessage());
-                            return;
-                        }
-
-                        for (JsonElement ts : exercise.getAsJsonArray("should-match")) {
-                            String testStr = ts.getAsJsonObject().get("string").getAsString();
-                            Matcher matcher = pattern.matcher(testStr);
-                            boolean matches = matchMode.equals("full") ? matcher.matches() : matcher.find();
-                            assertTrue(
-                                    matches,
-                                    exerciseId + ": solution '" + solution + "' should match '" + testStr + "' ("
-                                            + matchMode + ")");
-                        }
-
-                        for (JsonElement ts : exercise.getAsJsonArray("should-not-match")) {
-                            String testStr = ts.getAsJsonObject().get("string").getAsString();
-                            Matcher matcher = pattern.matcher(testStr);
-                            boolean matches = matchMode.equals("full") ? matcher.matches() : matcher.find();
-                            assertFalse(
-                                    matches,
-                                    exerciseId + ": solution '" + solution + "' should not match '" + testStr + "' ("
-                                            + matchMode + ")");
-                        }
-                    }
-                }))
-                .collect(Collectors.toList());
+        return new JsonContentLoader()
+                .loadLessons().stream()
+                        .map(lesson -> DynamicTest.dynamicTest(
+                                lesson.id(),
+                                () -> assertAll(lesson.exercises().stream()
+                                        .map(exercise -> () -> assertSolutionPasses(exercise)))))
+                        .collect(Collectors.toList());
     }
 
     @Test
-    void badSolutionDoesNotMatchWrongStrings() {
+    void wrongSolutionFailsGrading() {
         /* **************************
-         * Confirm that a wrong solution pattern is rejected
-         * by the regex engine against unrelated test strings.
+         * Confirm that grading reports a wrong solution as
+         * failed rather than passing it through.
          ************************** */
-        String json = "{\"id\":\"0.1\",\"title\":\"Bad\",\"prompt\":\"x\","
-                + "\"match-mode\":\"find\","
-                + "\"should-match\":[{\"string\":\"cat\",\"failure-message\":\"m\"}],"
-                + "\"should-not-match\":[{\"string\":\"dog\",\"failure-message\":\"m\"}],"
-                + "\"solution\":\"dog\"}";
-        JsonObject exercise = JsonParser.parseString(json).getAsJsonObject();
+        Exercise exercise = exercise("dog", MatchMode.FIND, "cat", "dog");
 
-        String solution = exercise.get("solution").getAsString();
-        Pattern pattern = Pattern.compile(solution);
+        GradeResult result = gradeSolution(exercise);
 
-        String testStr = exercise.getAsJsonArray("should-match")
-                .get(0)
-                .getAsJsonObject()
-                .get("string")
-                .getAsString();
-        Matcher matcher = pattern.matcher(testStr);
-        assertFalse(matcher.find(), "Bad solution 'dog' should not match 'cat'");
+        assertEquals(GradeStatus.COMPLETED, result.status());
+        assertFalse(result.passed(), "Solution 'dog' should fail an exercise that expects 'cat'");
     }
 
     @Test
     void fullMatchModeRejectsPartialMatch() {
         /* **************************
-         * Confirm that match-mode "full" uses Matcher.matches()
-         * and rejects a string that only partially matches.
+         * Confirm that grading honors the exercise's match mode:
+         * \d{4} passes in full-match mode because "1234x" is not
+         * a full match, but fails in find mode where it is found.
          ************************** */
-        String json = "{\"id\":\"0.2\",\"title\":\"Full\",\"prompt\":\"x\","
-                + "\"match-mode\":\"full\","
-                + "\"should-match\":[{\"string\":\"1234\",\"failure-message\":\"m\"}],"
-                + "\"should-not-match\":[{\"string\":\"1234x\",\"failure-message\":\"m\"}],"
-                + "\"solution\":\"\\\\d{4}\"}";
-        JsonObject exercise = JsonParser.parseString(json).getAsJsonObject();
+        Exercise fullMatch = exercise("\\d{4}", MatchMode.FULL_MATCH, "1234", "1234x");
+        Exercise find = exercise("\\d{4}", MatchMode.FIND, "1234", "1234x");
 
-        String solution = exercise.get("solution").getAsString();
-        String matchMode = exercise.get("match-mode").getAsString();
-        Pattern pattern = Pattern.compile(solution);
+        assertTrue(gradeSolution(fullMatch).passed(), "\\d{4} should pass when graded in full-match mode");
+        assertFalse(gradeSolution(find).passed(), "\\d{4} should fail when graded in find mode");
+    }
 
-        String shouldMatch = exercise.getAsJsonArray("should-match")
-                .get(0)
-                .getAsJsonObject()
-                .get("string")
-                .getAsString();
-        assertTrue(pattern.matcher(shouldMatch).matches(), "\\d{4} should full-match '1234'");
+    @Test
+    void uncompilableSolutionIsReportedAsInvalid() {
+        /* **************************
+         * Confirm that a solution that does not compile ends
+         * grading as INVALID_PATTERN, which the build test
+         * reports instead of counting it as a pass.
+         ************************** */
+        Exercise exercise = exercise("(unclosed", MatchMode.FIND, "a", "b");
 
-        String shouldNotMatch = exercise.getAsJsonArray("should-not-match")
-                .get(0)
-                .getAsJsonObject()
-                .get("string")
-                .getAsString();
-        assertFalse(pattern.matcher(shouldNotMatch).matches(), "\\d{4} should not full-match '1234x'");
+        GradeResult result = gradeSolution(exercise);
+
+        assertEquals(GradeStatus.INVALID_PATTERN, result.status());
+        assertFalse(result.passed());
+    }
+
+    /* **************************
+     * Grade an exercise's solution against its own test strings
+     * with the tutorial's Grader.
+     *
+     * @param exercise : the exercise to grade
+     * @return the grading result
+     ************************** */
+    private static GradeResult gradeSolution(Exercise exercise) {
+        return GRADER.grade(
+                exercise.solution(), NO_FLAGS, exercise.toGradeTestCases(), exercise.matchMode(), new AtomicBoolean());
+    }
+
+    /* **************************
+     * Assert that an exercise's solution finishes grading and
+     * passes every test string.
+     *
+     * @param exercise : the exercise to check
+     ************************** */
+    private static void assertSolutionPasses(Exercise exercise) {
+        GradeResult result = gradeSolution(exercise);
+        String label = exercise.id() + ": solution '" + exercise.solution() + "'";
+
+        assertEquals(
+                GradeStatus.COMPLETED,
+                result.status(),
+                label + " did not finish grading: " + result.firstFeedbackMessage());
+        assertTrue(result.passed(), label + " failed " + describeFailures(result));
+    }
+
+    /* **************************
+     * Describe each failed test case by its input and what
+     * was expected, for the build failure message.
+     *
+     * @param result : the grading result
+     * @return a comma-separated list of failed cases
+     ************************** */
+    private static String describeFailures(GradeResult result) {
+        return result.results().stream()
+                .filter(r -> r.outcome() == TestCaseOutcome.FAIL)
+                .map(r -> (r.testCase().expectedMatch() ? "should match '" : "should not match '")
+                        + r.testCase().input() + "'")
+                .collect(Collectors.joining(", "));
+    }
+
+    /* **************************
+     * Build a one-case-each exercise for grading tests.
+     *
+     * @param solution : the solution regex
+     * @param mode : the match mode
+     * @param shouldMatch : the string the solution must match
+     * @param shouldNotMatch : the string the solution must not match
+     * @return the exercise
+     ************************** */
+    private static Exercise exercise(String solution, MatchMode mode, String shouldMatch, String shouldNotMatch) {
+        return new Exercise(
+                "0.1",
+                "Test",
+                "x",
+                mode,
+                List.of(new TestString(shouldMatch, "must match")),
+                List.of(new TestString(shouldNotMatch, "must not match")),
+                null,
+                solution,
+                null);
     }
 
     @Test

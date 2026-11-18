@@ -4,7 +4,9 @@
  ************************************************* */
 package com.regez.core.content;
 
+import com.regez.core.grading.GradeTestCase;
 import com.regez.core.matching.MatchMode;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -55,5 +57,33 @@ public record Exercise(
         }
         shouldMatch = List.copyOf(shouldMatch);
         shouldNotMatch = List.copyOf(shouldNotMatch);
+    }
+
+    /**
+     * Converts this exercise's test strings into grader input, so
+     * every caller grades an exercise from the same case list.
+     * Should-match cases come first, then should-not-match cases,
+     * each keeping its custom failure message.
+     *
+     * @return an unmodifiable list of grade test cases
+     */
+    public List<GradeTestCase> toGradeTestCases() {
+        List<GradeTestCase> testCases = new ArrayList<>(shouldMatch.size() + shouldNotMatch.size());
+        addTestCases(testCases, shouldMatch, true);
+        addTestCases(testCases, shouldNotMatch, false);
+        return List.copyOf(testCases);
+    }
+
+    /**
+     * Appends one grade test case per test string.
+     *
+     * @param target the list to append to
+     * @param testStrings the test strings to convert
+     * @param expectedMatch true if the solution should match these strings
+     */
+    private static void addTestCases(List<GradeTestCase> target, List<TestString> testStrings, boolean expectedMatch) {
+        for (TestString testString : testStrings) {
+            target.add(new GradeTestCase(testString.string(), expectedMatch, testString.failureMessage()));
+        }
     }
 }
