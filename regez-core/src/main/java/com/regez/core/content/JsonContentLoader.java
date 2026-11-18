@@ -22,10 +22,13 @@ import java.util.function.Supplier;
 /**
  * Loads content from JSON files bundled as classpath resources.
  *
- * <p>Every content defect (a missing or unreadable file, malformed JSON,
- * a missing or wrongly typed field, or a value a record rejects) is
- * reported as a {@link ContentLoadException} naming the file and, where
+ * <p>A missing or unreadable file, malformed JSON, an unsupported schema
+ * version, a missing or wrongly typed field, or a value a record rejects
+ * is reported as a {@link ContentLoadException} naming the file and, where
  * known, the exercise or category.
+ *
+ * <p>Two defects are not detected here: a duplicated key keeps its last
+ * value, and an unknown key is ignored.
  */
 public final class JsonContentLoader {
 
