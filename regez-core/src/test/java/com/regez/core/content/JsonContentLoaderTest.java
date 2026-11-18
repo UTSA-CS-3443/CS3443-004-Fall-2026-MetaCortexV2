@@ -276,6 +276,14 @@ class JsonContentLoaderTest {
                                 lesson -> lesson.addProperty("schema-version", 2),
                                 "unsupported schema-version"),
                         new ObjectDefect(
+                                "schema-version-fraction",
+                                lesson -> lesson.addProperty("schema-version", 1.5),
+                                "unsupported schema-version"),
+                        new ObjectDefect(
+                                "schema-version-overflow",
+                                lesson -> lesson.addProperty("schema-version", 4294967297L),
+                                "unsupported schema-version"),
+                        new ObjectDefect(
                                 "missing-title", lesson -> lesson.remove("title"), "missing required field 'title'"),
                         new ObjectDefect(
                                 "null-title",

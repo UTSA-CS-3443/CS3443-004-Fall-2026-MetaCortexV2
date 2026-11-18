@@ -14,6 +14,7 @@ import com.regez.core.matching.MatchMode;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -215,7 +216,11 @@ public final class JsonContentLoader {
         JsonElement element = requireField(json, SCHEMA_VERSION_FIELD, context);
         boolean isNumber =
                 element.isJsonPrimitive() && element.getAsJsonPrimitive().isNumber();
-        if (!isNumber || element.getAsInt() != SUPPORTED_SCHEMA_VERSION) {
+        // Compare the exact value: getAsInt() would truncate 1.5 and wrap
+        // 4294967297 to 1, letting an unsupported file load as version 1.
+        boolean isSupported =
+                isNumber && element.getAsBigDecimal().compareTo(BigDecimal.valueOf(SUPPORTED_SCHEMA_VERSION)) == 0;
+        if (!isSupported) {
             throw new ContentLoadException(context + ": unsupported " + SCHEMA_VERSION_FIELD + " " + element
                     + ", expected " + SUPPORTED_SCHEMA_VERSION);
         }
