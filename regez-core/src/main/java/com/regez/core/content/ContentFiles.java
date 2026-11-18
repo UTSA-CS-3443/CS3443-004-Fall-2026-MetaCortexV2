@@ -11,8 +11,19 @@ import java.util.List;
  */
 public final class ContentFiles {
 
+    /** Absolute classpath directory holding all content, with a trailing slash. */
     public static final String CONTENT_ROOT = "/com/regez/core/content/";
 
+    /** Subdirectory of the content root holding lesson files, with a trailing slash. */
+    public static final String LESSONS_DIR = "lessons/";
+
+    /** Name of the reference file, directly under the content root. */
+    public static final String REFERENCE_FILE = "reference.json";
+
+    /**
+     * Lesson file names in display order. Must list exactly the lesson
+     * files on disk, which ContentValidationTest enforces.
+     */
     public static final List<String> LESSON_FILES = List.of(
             "lesson-01-literals.json",
             "lesson-02-character-classes.json",

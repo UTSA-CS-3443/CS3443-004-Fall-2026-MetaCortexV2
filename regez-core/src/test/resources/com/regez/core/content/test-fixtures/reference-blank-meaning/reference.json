@@ -1,0 +1,14 @@
+{
+  "schema-version": 1,
+  "categories": [
+    {
+      "category": "Quantifiers",
+      "tokens": [
+        {
+          "token": "*",
+          "meaning": " "
+        }
+      ]
+    }
+  ]
+}

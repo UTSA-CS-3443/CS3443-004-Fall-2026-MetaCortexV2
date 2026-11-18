@@ -1,0 +1,48 @@
+{
+  "schema-version": 1,
+  "id": "lesson-01",
+  "title": "Fixture lesson",
+  "explanation": "A lesson used by loader tests.",
+  "exercises": [
+    {
+      "id": "1.1",
+      "title": "Whole word",
+      "prompt": "Match exactly cat.",
+      "match-mode": "full",
+      "should-match": [
+        {
+          "string": "cat",
+          "failure-message": "Should match cat"
+        }
+      ],
+      "should-not-match": [
+        {
+          "string": "cats",
+          "failure-message": "Should not match cats"
+        }
+      ],
+      "hint": null,
+      "solution": "cat",
+      "solution-note": "Full-match mode rejects extra text."
+    },
+    {
+      "id": "1.2",
+      "title": "Find a word",
+      "prompt": "Find dog.",
+      "match-mode": "find",
+      "should-match": [
+        {
+          "string": "hotdog",
+          "failure-message": "Should find dog"
+        }
+      ],
+      "should-not-match": [
+        {
+          "string": "cat",
+          "failure-message": "Should not find dog"
+        }
+      ],
+      "solution": "dog"
+    }
+  ]
+}

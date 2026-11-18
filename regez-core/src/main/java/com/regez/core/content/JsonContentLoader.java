@@ -10,54 +10,147 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import com.regez.core.matching.MatchMode;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import java.util.function.Supplier;
 
 /**
  * Loads content from JSON files bundled as classpath resources.
+ *
+ * <p>Every content defect (a missing or unreadable file, malformed JSON,
+ * a missing or wrongly typed field, or a value a record rejects) is
+ * reported as a {@link ContentLoadException} naming the file and, where
+ * known, the exercise or category.
  */
-public class JsonContentLoader {
+public final class JsonContentLoader {
 
-    private static final String CONTENT_ROOT = ContentFiles.CONTENT_ROOT;
-    private static final List<String> LESSON_FILES = ContentFiles.LESSON_FILES;
+    private static final int SUPPORTED_SCHEMA_VERSION = 1;
+    private static final String SCHEMA_VERSION_FIELD = "schema-version";
+    private static final String MATCH_MODE_FIND = "find";
+    private static final String MATCH_MODE_FULL = "full";
 
+    private final String contentRoot;
+    private final List<String> lessonFiles;
+
+    /**
+     * Creates a loader for the content bundled with the application.
+     */
+    public JsonContentLoader() {
+        this(ContentFiles.CONTENT_ROOT, ContentFiles.LESSON_FILES);
+    }
+
+    /**
+     * Creates a loader for content under another classpath root, so tests
+     * can load fixture files.
+     *
+     * @param contentRoot absolute classpath directory with a trailing slash
+     * @param lessonFiles lesson file names under the root's lessons directory, in display order
+     */
+    JsonContentLoader(String contentRoot, List<String> lessonFiles) {
+        this.contentRoot = Objects.requireNonNull(contentRoot, "contentRoot");
+        this.lessonFiles = List.copyOf(lessonFiles);
+    }
+
+    /**
+     * Loads every lesson in display order.
+     *
+     * @return an unmodifiable list of lessons
+     * @throws ContentLoadException if a lesson file is missing, malformed,
+     *     or does not conform to the content schema
+     */
     public List<Lesson> loadLessons() {
         List<Lesson> lessons = new ArrayList<>();
-        for (String file : LESSON_FILES) {
-            JsonObject json = loadResource("lessons/" + file);
+        for (String file : lessonFiles) {
+            JsonObject json = loadDocument(ContentFiles.LESSONS_DIR + file);
             lessons.add(parseLesson(json, file));
         }
         return List.copyOf(lessons);
     }
 
+    /**
+     * Loads the reference categories in file order.
+     *
+     * @return an unmodifiable list of reference categories
+     * @throws ContentLoadException if the reference file is missing,
+     *     malformed, or does not conform to the content schema
+     */
     public List<ReferenceCategory> loadReferenceCategories() {
-        JsonObject json = loadResource("reference.json");
-        JsonArray categories = requireArray(json, "categories", "reference.json");
+        String file = ContentFiles.REFERENCE_FILE;
+        JsonObject json = loadDocument(file);
+        JsonArray categories = requireArray(json, "categories", file);
         List<ReferenceCategory> result = new ArrayList<>();
-        for (JsonElement element : categories) {
-            result.add(parseCategory(element.getAsJsonObject()));
+        for (int i = 0; i < categories.size(); i++) {
+            result.add(parseCategory(requireObject(categories.get(i), file + " categories[" + i + "]")));
         }
         return List.copyOf(result);
     }
 
-    private JsonObject loadResource(String path) {
-        String fullPath = CONTENT_ROOT + path;
-        try (InputStream stream = getClass().getResourceAsStream(fullPath)) {
+    /**
+     * Reads a content file, checks that its root is an object, and checks
+     * that it declares the supported schema version.
+     *
+     * @param path file path relative to the content root
+     * @return the file's root object
+     * @throws ContentLoadException if the file is missing, unreadable,
+     *     malformed, or declares an unsupported schema version
+     */
+    private JsonObject loadDocument(String path) {
+        String fullPath = contentRoot + path;
+        JsonObject json = requireObject(parseResource(fullPath), fullPath + " root");
+        requireSchemaVersion(json, fullPath);
+        return json;
+    }
+
+    /**
+     * Parses a classpath resource as JSON.
+     *
+     * @param fullPath absolute classpath path of the resource
+     * @return the parsed JSON, which is JsonNull for an empty file
+     * @throws ContentLoadException if the resource is missing, unreadable, or malformed
+     */
+    private static JsonElement parseResource(String fullPath) {
+        try (InputStream stream = JsonContentLoader.class.getResourceAsStream(fullPath)) {
             if (stream == null) {
                 throw new ContentLoadException("Resource not found: " + fullPath);
             }
-            return JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8))
-                    .getAsJsonObject();
+            return JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8));
         } catch (JsonParseException e) {
             throw new ContentLoadException("Malformed JSON in " + fullPath, e);
-        } catch (java.io.IOException e) {
+        } catch (IOException e) {
             throw new ContentLoadException("Failed to read resource: " + fullPath, e);
         }
     }
 
+    /**
+     * Checks that a content file declares the schema version this loader reads.
+     *
+     * @param json the file's root object
+     * @param context location prefix for error messages
+     * @throws ContentLoadException if the version is missing, not a number, or unsupported
+     */
+    private static void requireSchemaVersion(JsonObject json, String context) {
+        JsonElement element = requireField(json, SCHEMA_VERSION_FIELD, context);
+        boolean isNumber =
+                element.isJsonPrimitive() && element.getAsJsonPrimitive().isNumber();
+        if (!isNumber || element.getAsInt() != SUPPORTED_SCHEMA_VERSION) {
+            throw new ContentLoadException(context + ": unsupported " + SCHEMA_VERSION_FIELD + " " + element
+                    + ", expected " + SUPPORTED_SCHEMA_VERSION);
+        }
+    }
+
+    /**
+     * Builds a lesson and its exercises from a lesson file's root object.
+     *
+     * @param json the lesson file's root object
+     * @param file the lesson file name, used in error messages
+     * @return the lesson
+     * @throws ContentLoadException if the lesson does not conform to the content schema
+     */
     private static Lesson parseLesson(JsonObject json, String file) {
         String id = requireString(json, "id", file);
         String title = requireString(json, "title", file);
@@ -65,79 +158,213 @@ public class JsonContentLoader {
 
         JsonArray exerciseArray = requireArray(json, "exercises", file);
         List<Exercise> exercises = new ArrayList<>();
-        for (JsonElement element : exerciseArray) {
-            exercises.add(parseExercise(element.getAsJsonObject(), file));
+        for (int i = 0; i < exerciseArray.size(); i++) {
+            JsonObject exercise = requireObject(exerciseArray.get(i), file + " exercises[" + i + "]");
+            exercises.add(parseExercise(exercise, file));
         }
 
-        return new Lesson(id, title, explanation, exercises);
+        return construct(() -> new Lesson(id, title, explanation, exercises), file);
     }
 
+    /**
+     * Builds an exercise from its JSON object.
+     *
+     * @param json the exercise object
+     * @param file the lesson file name, used in error messages
+     * @return the exercise
+     * @throws ContentLoadException if the exercise does not conform to the content schema
+     */
     private static Exercise parseExercise(JsonObject json, String file) {
         String id = requireString(json, "id", file);
         String context = file + " exercise " + id;
         String title = requireString(json, "title", context);
         String prompt = requireString(json, "prompt", context);
-        String matchModeStr = requireString(json, "match-mode", context);
-        MatchMode matchMode = parseMatchMode(matchModeStr, context);
+        MatchMode matchMode = parseMatchMode(requireString(json, "match-mode", context), context);
         String solution = requireString(json, "solution", context);
+        List<TestString> shouldMatch = parseTestStrings(json, "should-match", context);
+        List<TestString> shouldNotMatch = parseTestStrings(json, "should-not-match", context);
+        String hint = optionalString(json, "hint", context);
+        String solutionNote = optionalString(json, "solution-note", context);
 
-        List<TestString> shouldMatch = parseTestStrings(requireArray(json, "should-match", context), context);
-        List<TestString> shouldNotMatch = parseTestStrings(requireArray(json, "should-not-match", context), context);
-
-        String hint = json.has("hint") ? json.get("hint").getAsString() : null;
-        String solutionNote =
-                json.has("solution-note") ? json.get("solution-note").getAsString() : null;
-
-        return new Exercise(id, title, prompt, matchMode, shouldMatch, shouldNotMatch, hint, solution, solutionNote);
+        return construct(
+                () -> new Exercise(
+                        id, title, prompt, matchMode, shouldMatch, shouldNotMatch, hint, solution, solutionNote),
+                context);
     }
 
+    /**
+     * Maps a content-file match mode to the matcher's mode.
+     *
+     * @param value the match-mode value from the file: "find" or "full"
+     * @param context location prefix for error messages
+     * @return the matching mode, where "full" maps to FULL_MATCH
+     * @throws ContentLoadException if the value is not recognized
+     */
     private static MatchMode parseMatchMode(String value, String context) {
         return switch (value) {
-            case "find" -> MatchMode.FIND;
-            case "full" -> MatchMode.FULL_MATCH;
-            default -> throw new ContentLoadException(
-                    context + ": unrecognized match-mode '" + value + "', expected 'find' or 'full'");
+            case MATCH_MODE_FIND -> MatchMode.FIND;
+            case MATCH_MODE_FULL -> MatchMode.FULL_MATCH;
+            default -> throw new ContentLoadException(context + ": unrecognized match-mode '" + value + "', expected '"
+                    + MATCH_MODE_FIND + "' or '" + MATCH_MODE_FULL + "'");
         };
     }
 
-    private static List<TestString> parseTestStrings(JsonArray array, String context) {
+    /**
+     * Builds the test strings stored in one of an exercise's arrays.
+     *
+     * @param exercise the exercise object
+     * @param field the array field name, such as "should-match"
+     * @param context location prefix for error messages
+     * @return the test strings in file order
+     * @throws ContentLoadException if the array or any entry does not conform to the content schema
+     */
+    private static List<TestString> parseTestStrings(JsonObject exercise, String field, String context) {
+        JsonArray array = requireArray(exercise, field, context);
         List<TestString> result = new ArrayList<>();
-        for (JsonElement element : array) {
-            JsonObject obj = element.getAsJsonObject();
-            result.add(new TestString(
-                    requireString(obj, "string", context), requireString(obj, "failure-message", context)));
+        for (int i = 0; i < array.size(); i++) {
+            String entryContext = context + " " + field + "[" + i + "]";
+            JsonObject entry = requireObject(array.get(i), entryContext);
+            String string = requireString(entry, "string", entryContext);
+            String failureMessage = requireString(entry, "failure-message", entryContext);
+            result.add(construct(() -> new TestString(string, failureMessage), entryContext));
         }
         return result;
     }
 
+    /**
+     * Builds a reference category and its tokens from its JSON object.
+     *
+     * @param json the category object
+     * @return the reference category
+     * @throws ContentLoadException if the category does not conform to the content schema
+     */
     private static ReferenceCategory parseCategory(JsonObject json) {
-        String name = requireString(json, "category", "reference.json");
-        String context = "reference.json category '" + name + "'";
+        String name = requireString(json, "category", ContentFiles.REFERENCE_FILE);
+        String context = ContentFiles.REFERENCE_FILE + " category '" + name + "'";
         JsonArray tokenArray = requireArray(json, "tokens", context);
         List<ReferenceToken> tokens = new ArrayList<>();
-        for (JsonElement element : tokenArray) {
-            JsonObject obj = element.getAsJsonObject();
-            String token = requireString(obj, "token", context);
-            String meaning = requireString(obj, "meaning", context);
-            String insert = obj.has("insert") ? obj.get("insert").getAsString() : null;
-            tokens.add(new ReferenceToken(token, meaning, insert));
+        for (int i = 0; i < tokenArray.size(); i++) {
+            String tokenContext = context + " tokens[" + i + "]";
+            JsonObject obj = requireObject(tokenArray.get(i), tokenContext);
+            String token = requireString(obj, "token", tokenContext);
+            String meaning = requireString(obj, "meaning", tokenContext);
+            String insert = optionalString(obj, "insert", tokenContext);
+            tokens.add(construct(() -> new ReferenceToken(token, meaning, insert), tokenContext));
         }
-        return new ReferenceCategory(name, tokens);
+        return construct(() -> new ReferenceCategory(name, tokens), context);
     }
 
-    private static String requireString(JsonObject json, String field, String context) {
+    /**
+     * Runs a record constructor, reporting a rejected value as a content error.
+     *
+     * @param constructor builds the record
+     * @param context location prefix for error messages
+     * @param <T> the record type
+     * @return the record
+     * @throws ContentLoadException if the constructor rejects a value
+     */
+    private static <T> T construct(Supplier<T> constructor, String context) {
+        try {
+            return constructor.get();
+        } catch (IllegalArgumentException e) {
+            throw new ContentLoadException(context + ": " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Returns a required field, treating an explicit JSON null as missing.
+     *
+     * @param json the object holding the field
+     * @param field the field name
+     * @param context location prefix for error messages
+     * @return the field's value, never JSON null
+     * @throws ContentLoadException if the field is absent or null
+     */
+    private static JsonElement requireField(JsonObject json, String field, String context) {
         JsonElement element = json.get(field);
-        if (element == null) {
+        if (element == null || element.isJsonNull()) {
             throw new ContentLoadException(context + ": missing required field '" + field + "'");
+        }
+        return element;
+    }
+
+    /**
+     * Returns a required string field.
+     *
+     * @param json the object holding the field
+     * @param field the field name
+     * @param context location prefix for error messages
+     * @return the string value
+     * @throws ContentLoadException if the field is absent, null, or not a JSON string
+     */
+    private static String requireString(JsonObject json, String field, String context) {
+        return asString(requireField(json, field, context), field, context);
+    }
+
+    /**
+     * Returns an optional string field.
+     *
+     * @param json the object holding the field
+     * @param field the field name
+     * @param context location prefix for error messages
+     * @return the string value, or null if the field is absent or JSON null
+     * @throws ContentLoadException if the field is present but not a JSON string
+     */
+    private static String optionalString(JsonObject json, String field, String context) {
+        JsonElement element = json.get(field);
+        if (element == null || element.isJsonNull()) {
+            return null;
+        }
+        return asString(element, field, context);
+    }
+
+    /**
+     * Converts a field value to a string without coercing numbers, booleans, or arrays.
+     *
+     * @param element the field value
+     * @param field the field name, used in error messages
+     * @param context location prefix for error messages
+     * @return the string value
+     * @throws ContentLoadException if the value is not a JSON string
+     */
+    private static String asString(JsonElement element, String field, String context) {
+        boolean isString =
+                element.isJsonPrimitive() && element.getAsJsonPrimitive().isString();
+        if (!isString) {
+            throw new ContentLoadException(context + ": field '" + field + "' must be a string, got " + element);
         }
         return element.getAsString();
     }
 
+    /**
+     * Returns a required array field.
+     *
+     * @param json the object holding the field
+     * @param field the field name
+     * @param context location prefix for error messages
+     * @return the array
+     * @throws ContentLoadException if the field is absent, null, or not a JSON array
+     */
     private static JsonArray requireArray(JsonObject json, String field, String context) {
-        JsonElement element = json.get(field);
-        if (element == null) {
-            throw new ContentLoadException(context + ": missing required field '" + field + "'");
+        JsonElement element = requireField(json, field, context);
+        if (!element.isJsonArray()) {
+            throw new ContentLoadException(context + ": field '" + field + "' must be an array, got " + element);
         }
         return element.getAsJsonArray();
+    }
+
+    /**
+     * Checks that a JSON value is an object.
+     *
+     * @param element the value, such as an array entry or a file's root
+     * @param context location of the value, used in error messages
+     * @return the object
+     * @throws ContentLoadException if the value is not a JSON object
+     */
+    private static JsonObject requireObject(JsonElement element, String context) {
+        if (!element.isJsonObject()) {
+            throw new ContentLoadException(context + ": expected a JSON object, got " + element);
+        }
+        return element.getAsJsonObject();
     }
 }

@@ -1,0 +1,7 @@
+{
+  "schema-version": 1,
+  "id": "lesson-01",
+  "title": "Fixture lesson",
+  "explanation": "A lesson used by loader tests.",
+  "exercises": {}
+}
