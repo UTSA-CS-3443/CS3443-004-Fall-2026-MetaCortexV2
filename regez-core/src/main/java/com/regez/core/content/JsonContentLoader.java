@@ -37,7 +37,8 @@ import java.util.function.Supplier;
  * known, the exercise or category.
  *
  * <p>Two defects are not detected here: a duplicated key keeps its last
- * value, and an unknown key is ignored.
+ * value, and an unknown key is ignored. ContentValidationTest rejects
+ * duplicate keys in the bundled files at build time.
  */
 public final class JsonContentLoader {
 
