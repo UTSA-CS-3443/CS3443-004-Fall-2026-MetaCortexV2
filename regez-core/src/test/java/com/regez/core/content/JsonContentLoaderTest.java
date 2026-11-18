@@ -23,6 +23,7 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.function.Consumer;
@@ -294,6 +295,10 @@ class JsonContentLoaderTest {
                         new ObjectDefect(
                                 "schema-version-overflow",
                                 lesson -> lesson.addProperty("schema-version", 4294967297L),
+                                "unsupported schema-version"),
+                        new ObjectDefect(
+                                "schema-version-huge-exponent",
+                                lesson -> lesson.addProperty("schema-version", new BigDecimal("1e100000")),
                                 "unsupported schema-version"),
                         new ObjectDefect(
                                 "missing-title", lesson -> lesson.remove("title"), "missing required field 'title'"),
