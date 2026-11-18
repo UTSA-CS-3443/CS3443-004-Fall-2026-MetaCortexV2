@@ -251,10 +251,22 @@ class JsonContentLoaderTest {
                         new TextDefect("empty", text -> "", "expected a JSON object"),
                         new TextDefect("top-level-array", text -> "[]", "expected a JSON object"),
                         new TextDefect("malformed", TRUNCATED, "Malformed JSON"),
+                        new TextDefect("comment", text -> "// lesson metadata\n" + text, "Malformed JSON"),
                         new TextDefect(
-                                "exercise-trailing-comma",
-                                text -> insertBeforeLast(text, "]", ","),
-                                "exercises[2]: expected a JSON object"))
+                                "single-quotes",
+                                text -> text.replace("\"title\": \"Fixture lesson\"", "'title': 'Fixture lesson'"),
+                                "Malformed JSON"),
+                        new TextDefect(
+                                "unquoted-name",
+                                text -> text.replace("\"title\": \"Fixture lesson\"", "title: \"Fixture lesson\""),
+                                "Malformed JSON"),
+                        new TextDefect(
+                                "nan-value",
+                                text -> text.replace("\"schema-version\": 1", "\"schema-version\": NaN"),
+                                "Malformed JSON"),
+                        new TextDefect("trailing-content", text -> text + " extra", "Malformed JSON"),
+                        new TextDefect(
+                                "exercise-trailing-comma", text -> insertBeforeLast(text, "]", ","), "Malformed JSON"))
                 .map(defect -> lessonDefectTest(defect.name(), defect.edit(), defect.expectedMessage()));
     }
 
