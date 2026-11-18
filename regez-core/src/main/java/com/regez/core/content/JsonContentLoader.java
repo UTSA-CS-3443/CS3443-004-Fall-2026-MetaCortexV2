@@ -10,6 +10,10 @@ import com.google.gson.JsonIOException;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
+import com.google.gson.Strictness;
+import com.google.gson.stream.JsonReader;
+import com.google.gson.stream.JsonToken;
+import com.google.gson.stream.MalformedJsonException;
 import com.regez.core.matching.MatchMode;
 import java.io.IOException;
 import java.io.InputStream;
@@ -32,10 +36,8 @@ import java.util.function.Supplier;
  * is reported as a {@link ContentLoadException} naming the file and, where
  * known, the exercise or category.
  *
- * <p>Parsing is lenient: comments, single quotes, unquoted names, and NaN
- * are accepted, and a trailing comma in an array adds a null entry, which
- * is reported only where an object is expected. A duplicated key keeps its
- * last value, and an unknown key is ignored.
+ * <p>Two defects are not detected here: a duplicated key keeps its last
+ * value, and an unknown key is ignored.
  */
 public final class JsonContentLoader {
 
@@ -183,7 +185,10 @@ public final class JsonContentLoader {
     }
 
     /**
-     * Parses a content file as JSON.
+     * Parses a content file as strict JSON. Comments, single quotes,
+     * unquoted names, NaN, trailing commas, and anything after the
+     * top-level value are rejected, so a typo fails the build instead of
+     * loading.
      *
      * @param fullPath full path of the file, passed to the resource opener
      * @return the parsed JSON, which is JsonNull for an empty file
@@ -194,14 +199,25 @@ public final class JsonContentLoader {
             if (stream == null) {
                 throw new ContentLoadException("Resource not found: " + fullPath);
             }
-            return JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8));
-        } catch (JsonIOException | IOException e) {
+            JsonReader reader = new JsonReader(new InputStreamReader(stream, StandardCharsets.UTF_8));
+            reader.setStrictness(Strictness.STRICT);
+            JsonElement root = JsonParser.parseReader(reader);
+            // parseReader(JsonReader) stops after the first value, unlike
+            // parseReader(Reader), so check that nothing follows it.
+            if (reader.peek() != JsonToken.END_DOCUMENT) {
+                throw new ContentLoadException("Malformed JSON in " + fullPath + ": content after the top-level value");
+            }
+            return root;
+        } catch (JsonIOException e) {
             // Gson wraps an IOException thrown while reading as JsonIOException,
-            // a JsonParseException subtype, so it must be caught before the
-            // JsonParseException branch below.
+            // a JsonParseException subtype, so it must be caught first.
             throw new ContentLoadException("Failed to read resource: " + fullPath, e);
-        } catch (JsonParseException e) {
+        } catch (JsonParseException | MalformedJsonException e) {
+            // MalformedJsonException is an IOException, so it must be caught
+            // before the IOException handler below.
             throw new ContentLoadException("Malformed JSON in " + fullPath, e);
+        } catch (IOException e) {
+            throw new ContentLoadException("Failed to read resource: " + fullPath, e);
         }
     }
 
