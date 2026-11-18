@@ -12,7 +12,6 @@ import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import com.google.gson.Strictness;
 import com.google.gson.stream.JsonReader;
-import com.google.gson.stream.JsonToken;
 import com.google.gson.stream.MalformedJsonException;
 import com.regez.core.matching.MatchMode;
 import java.io.IOException;
@@ -204,18 +203,17 @@ public final class JsonContentLoader {
             reader.setStrictness(Strictness.STRICT);
             JsonElement root = JsonParser.parseReader(reader);
             // parseReader(JsonReader) stops after the first value, unlike
-            // parseReader(Reader), so check that nothing follows it.
-            if (reader.peek() != JsonToken.END_DOCUMENT) {
-                throw new ContentLoadException("Malformed JSON in " + fullPath + ": content after the top-level value");
-            }
+            // parseReader(Reader). In strict mode, peeking past it throws
+            // MalformedJsonException if anything other than whitespace follows.
+            reader.peek();
             return root;
         } catch (JsonIOException e) {
             // Gson wraps an IOException thrown while reading as JsonIOException,
             // a JsonParseException subtype, so it must be caught first.
             throw new ContentLoadException("Failed to read resource: " + fullPath, e);
         } catch (JsonParseException | MalformedJsonException e) {
-            // MalformedJsonException is an IOException, so it must be caught
-            // before the IOException handler below.
+            // parseReader wraps its own syntax errors as JsonParseException, but
+            // peek() above throws MalformedJsonException unwrapped.
             throw new ContentLoadException("Malformed JSON in " + fullPath, e);
         } catch (IOException e) {
             throw new ContentLoadException("Failed to read resource: " + fullPath, e);
