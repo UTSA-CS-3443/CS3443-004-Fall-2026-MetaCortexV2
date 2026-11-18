@@ -7,21 +7,59 @@ import java.util.List;
  *          in an exercise.
  *
  * @param results per-test-case outcomes
- * @param patternError the syntax error description if the pattern is invalid, or null
+ * @param status how grading ended
+ * @param patternError why the pattern could not be compiled (a syntax
+ *        error description or an invalid-flags message) when status
+ *        is INVALID_PATTERN, otherwise null
  */
-public record GradeResult(List<GradeTestCaseResult> results, String patternError) {
+public record GradeResult(List<GradeTestCaseResult> results, GradeStatus status, String patternError) {
 
+    /**
+     * Validates that the status, the pattern error, and the per-case
+     * outcomes agree with each other.
+     *
+     * @throws IllegalArgumentException if results or status is null,
+     *         if patternError is set for any status but INVALID_PATTERN
+     *         or missing for it, or if a case has a non-NEUTRAL outcome
+     *         when no case was run
+     */
     public GradeResult {
         if (results == null) {
             throw new IllegalArgumentException("Results must not be null");
         }
-        if (patternError != null) {
-            boolean allNeutral = results.stream().allMatch(r -> r.outcome() == TestCaseOutcome.NEUTRAL);
-            if (!allNeutral) {
-                throw new IllegalArgumentException("All outcomes must be NEUTRAL when patternError is set");
-            }
+        if (status == null) {
+            throw new IllegalArgumentException("Status must not be null");
         }
         results = List.copyOf(results);
+        boolean isInvalidPattern = status == GradeStatus.INVALID_PATTERN;
+        if (isInvalidPattern != (patternError != null)) {
+            throw new IllegalArgumentException("patternError must be set exactly when status is INVALID_PATTERN");
+        }
+        boolean wasNothingRun = isInvalidPattern || status == GradeStatus.EMPTY_PATTERN;
+        boolean isAllNeutral = results.stream().allMatch(r -> r.outcome() == TestCaseOutcome.NEUTRAL);
+        if (wasNothingRun && !isAllNeutral) {
+            throw new IllegalArgumentException("All outcomes must be NEUTRAL when no case was run");
+        }
+    }
+
+    /**
+     * Tells whether the caller cancelled this grade before it finished.
+     *
+     * @return true if grading was cancelled
+     */
+    public boolean isCancelled() {
+        return status == GradeStatus.CANCELLED;
+    }
+
+    /**
+     * Tells whether this grade counts as an attempt at the exercise.
+     * A cancelled grade and a grade with no pattern do not: neither
+     * says anything about what the student tried.
+     *
+     * @return false if grading was cancelled or there was no pattern
+     */
+    public boolean wasAttempted() {
+        return status != GradeStatus.CANCELLED && status != GradeStatus.EMPTY_PATTERN;
     }
 
     /**

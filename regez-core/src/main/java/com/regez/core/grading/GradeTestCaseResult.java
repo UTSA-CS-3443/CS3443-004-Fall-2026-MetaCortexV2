@@ -5,10 +5,18 @@ package com.regez.core.grading;
  *
  * @param testCase the test case that was graded
  * @param outcome pass, fail, or neutral
- * @param message feedback text for this case, or null if passed or neutral
+ * @param message feedback text for this case: the failure message for
+ *        FAIL, the timeout or complexity warning for a NEUTRAL case
+ *        that was cut short, otherwise null
  */
 public record GradeTestCaseResult(GradeTestCase testCase, TestCaseOutcome outcome, String message) {
 
+    /**
+     * Validates the result.
+     *
+     * @throws IllegalArgumentException if testCase or outcome is null,
+     *         or a FAIL outcome has no message
+     */
     public GradeTestCaseResult {
         if (testCase == null) {
             throw new IllegalArgumentException("Test case must not be null");

@@ -1,5 +1,7 @@
 package com.regez.core.storage;
 
+import com.regez.core.grading.ExerciseStatus;
+
 /**
  * Purpose: One exercise's saved progress: its status and the last
  *          pattern the learner typed (empty if none yet).

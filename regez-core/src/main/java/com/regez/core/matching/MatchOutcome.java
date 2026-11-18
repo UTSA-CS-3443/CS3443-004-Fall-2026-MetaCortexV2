@@ -24,6 +24,11 @@ public enum MatchOutcome {
 
     private final String warning;
 
+    /**
+     * Creates an outcome with the warning it shows, if any.
+     *
+     * @param warning the user-facing warning text, or null
+     */
     MatchOutcome(String warning) {
         this.warning = warning;
     }

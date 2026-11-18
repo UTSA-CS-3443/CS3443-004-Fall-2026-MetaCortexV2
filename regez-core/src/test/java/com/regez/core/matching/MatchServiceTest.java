@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.regez.core.testing.CatastrophicPattern;
+import com.regez.core.testing.SmallStack;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Matcher;
@@ -313,14 +314,7 @@ class MatchServiceTest {
     void stackOverflowReturnsTooComplexWarning() throws InterruptedException {
         String text = "ab".repeat(512 * 1024);
 
-        // Pin the stack size so the overflow does not depend on the JVM's default -Xss.
-        MatchServiceResult[] holder = new MatchServiceResult[1];
-        Thread worker =
-                new Thread(null, () -> holder[0] = service.findMatches("(a|b)*", text, 0), "small-stack", 256 * 1024);
-        worker.start();
-        worker.join(10_000);
-        assertFalse(worker.isAlive(), "match did not finish");
-        MatchServiceResult result = holder[0];
+        MatchServiceResult result = SmallStack.call(() -> service.findMatches("(a|b)*", text, 0));
 
         assertTrue(result.hasWarning());
         assertFalse(result.isError());
@@ -543,18 +537,10 @@ class MatchServiceTest {
         Pattern pattern = Pattern.compile("(a|b)*");
         String text = "ab".repeat(512 * 1024);
 
-        // Pin the stack size so the overflow does not depend on the JVM's default -Xss.
-        MatchOutcome[] holder = new MatchOutcome[1];
-        Thread worker = new Thread(
-                null,
-                () -> holder[0] = service.testMatch(pattern, text, MatchMode.FULL_MATCH, 10_000, new AtomicBoolean()),
-                "small-stack",
-                256 * 1024);
-        worker.start();
-        worker.join(10_000);
+        MatchOutcome outcome = SmallStack.call(
+                () -> service.testMatch(pattern, text, MatchMode.FULL_MATCH, 10_000, new AtomicBoolean()));
 
-        assertFalse(worker.isAlive(), "match did not finish");
-        assertEquals(MatchOutcome.TOO_COMPLEX, holder[0]);
+        assertEquals(MatchOutcome.TOO_COMPLEX, outcome);
     }
 
     @Test

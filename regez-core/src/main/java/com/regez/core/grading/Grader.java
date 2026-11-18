@@ -21,11 +21,13 @@ public class Grader {
     private final MatchService matchService;
 
     /**
-     * Constructs a Grader that uses the given match service for
-     * pattern compilation and timeout configuration.
+     * Constructs a Grader that compiles and runs patterns through the
+     * given match service. The service's time limit becomes the
+     * budget for one whole grade() call.
      *
-     * @param matchService the match service for pattern compilation
-     *                     and timeout settings
+     * @param matchService the match service that compiles the pattern,
+     *                     tests each string, and sets the time budget
+     * @throws IllegalArgumentException if matchService is null
      */
     public Grader(MatchService matchService) {
         if (matchService == null) {
@@ -37,8 +39,11 @@ public class Grader {
     /**
      * Grades a regex against the provided test cases. Uses the
      * timeout from the match service as a shared deadline across
-     * all test cases. After the first timeout, stack overflow, or
-     * cancellation, remaining cases are marked NEUTRAL.
+     * all test cases. A null, empty, or invalid regex marks every
+     * case NEUTRAL without running any. A timeout, stack overflow,
+     * or cancellation marks the case it happened on and every case
+     * after it NEUTRAL; cases already graded keep their outcome. The
+     * result's status says which of these happened.
      *
      * @param regex the regular expression to grade
      * @param flags the Java Pattern flags to apply
@@ -48,6 +53,8 @@ public class Grader {
      *                   a cancelled grade returns NEUTRAL outcomes
      *                   rather than throwing
      * @return the grading result with per-case outcomes
+     * @throws IllegalArgumentException if testCases, mode, or
+     *         cancelFlag is null
      */
     public GradeResult grade(
             String regex, int flags, List<GradeTestCase> testCases, MatchMode mode, AtomicBoolean cancelFlag) {
@@ -62,16 +69,16 @@ public class Grader {
         }
 
         if (regex == null || regex.isEmpty()) {
-            return buildNeutralResult(testCases, null);
+            return buildNeutralResult(testCases, GradeStatus.EMPTY_PATTERN, null);
         }
 
         Pattern pattern;
         try {
             pattern = matchService.compilePattern(regex, flags);
         } catch (PatternSyntaxException e) {
-            return buildNeutralResult(testCases, e.getDescription());
+            return buildNeutralResult(testCases, GradeStatus.INVALID_PATTERN, e.getDescription());
         } catch (IllegalArgumentException e) {
-            return buildNeutralResult(testCases, e.getMessage());
+            return buildNeutralResult(testCases, GradeStatus.INVALID_PATTERN, e.getMessage());
         }
 
         long deadlineNanos = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(matchService.getTimeoutMillis());
@@ -92,7 +99,26 @@ public class Grader {
             results.add(new GradeTestCaseResult(testCase, TestCaseOutcome.NEUTRAL, stopReason.warning()));
         }
 
-        return new GradeResult(results, null);
+        return new GradeResult(results, toGradeStatus(stopReason), null);
+    }
+
+    /**
+     * Translates the outcome that stopped grading into a grade status.
+     *
+     * @param stopReason the outcome that cut grading short, or null
+     *        if every case ran
+     * @return the matching grade status
+     */
+    private static GradeStatus toGradeStatus(MatchOutcome stopReason) {
+        if (stopReason == null) {
+            return GradeStatus.COMPLETED;
+        }
+        return switch (stopReason) {
+            case TIMED_OUT -> GradeStatus.TIMED_OUT;
+            case TOO_COMPLEX -> GradeStatus.TOO_COMPLEX;
+            case CANCELLED -> GradeStatus.CANCELLED;
+            case MATCHED, NOT_MATCHED -> throw new IllegalArgumentException("Not a stop reason: " + stopReason);
+        };
     }
 
     /**
@@ -134,14 +160,15 @@ public class Grader {
      * Builds a result where no case was graded.
      *
      * @param testCases the test cases to report as NEUTRAL
+     * @param status why nothing was graded
      * @param error the pattern error to attach, or null
      * @return the all-neutral result
      */
-    private static GradeResult buildNeutralResult(List<GradeTestCase> testCases, String error) {
+    private static GradeResult buildNeutralResult(List<GradeTestCase> testCases, GradeStatus status, String error) {
         List<GradeTestCaseResult> results = testCases.stream()
                 .map(tc -> new GradeTestCaseResult(tc, TestCaseOutcome.NEUTRAL, null))
                 .toList();
-        return new GradeResult(results, error);
+        return new GradeResult(results, status, error);
     }
 
     /**

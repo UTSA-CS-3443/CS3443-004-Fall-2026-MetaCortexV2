@@ -7,7 +7,12 @@ package com.regez.core.testing;
  */
 public final class CatastrophicPattern {
 
-    /** A regex that causes catastrophic backtracking on {@link #TEXT}. */
+    /**
+     * A regex that causes catastrophic backtracking on {@link #TEXT}.
+     * Plain {@code (a+)+$} no longer blows up: JDK 20+ memoizes simple
+     * nested loops. The backreference defeats that, so this is still
+     * exponential on JDK 21.
+     */
     public static final String REGEX = "(a+)+\\1$";
 
     /** Input that triggers catastrophic backtracking with {@link #REGEX}. */

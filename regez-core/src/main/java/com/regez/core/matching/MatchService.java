@@ -17,10 +17,11 @@ import java.util.regex.PatternSyntaxException;
  *          Compiles patterns, finds all matches with
  *          Matcher.find(), tests a single string for a match,
  *          and enforces the 10,000 stored-match cap. Matching
- *          runs through a
- *          TimeoutCharSequence, so a runaway pattern is stopped
- *          after the time limit (2 seconds by default) or when the
- *          caller sets the cancel flag.
+ *          runs through a TimeoutCharSequence, so a runaway
+ *          pattern is stopped when its time limit passes or the
+ *          caller sets the cancel flag. findMatches uses this
+ *          service's limit (2 seconds by default); testMatch
+ *          uses the limit its caller passes in.
  */
 public class MatchService {
 
@@ -68,9 +69,11 @@ public class MatchService {
     }
 
     /**
-     * Returns the timeout in milliseconds used for matching.
+     * Returns the time limit findMatches applies to each call. testMatch
+     * does not use it; callers that spread one budget over several
+     * testMatch calls read it here to size that budget.
      *
-     * @return the timeout in milliseconds
+     * @return the time limit in milliseconds
      */
     public long getTimeoutMillis() {
         return timeoutMillis;
