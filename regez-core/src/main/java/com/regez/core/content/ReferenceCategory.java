@@ -15,6 +15,12 @@ import java.util.List;
  */
 public record ReferenceCategory(String category, List<ReferenceToken> tokens) {
 
+    /**
+     * Validates the category and copies its token list.
+     *
+     * @throws IllegalArgumentException if category is null or blank, or
+     *     tokens is null or empty
+     */
     public ReferenceCategory {
         if (category == null || category.isBlank()) {
             throw new IllegalArgumentException("Category name must not be null or blank");

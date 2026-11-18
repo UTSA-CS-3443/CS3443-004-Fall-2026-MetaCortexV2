@@ -16,6 +16,12 @@ import java.util.List;
  */
 public record Lesson(String id, String title, String explanation, List<Exercise> exercises) {
 
+    /**
+     * Validates the lesson and copies its exercise list.
+     *
+     * @throws IllegalArgumentException if id, title, or explanation is null
+     *     or blank, or exercises is null or empty
+     */
     public Lesson {
         if (id == null || id.isBlank()) {
             throw new IllegalArgumentException("Lesson id must not be null or blank");

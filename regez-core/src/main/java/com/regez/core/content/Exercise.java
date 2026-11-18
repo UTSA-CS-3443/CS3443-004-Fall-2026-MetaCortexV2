@@ -33,6 +33,13 @@ public record Exercise(
         String solution,
         String solutionNote) {
 
+    /**
+     * Validates the exercise and copies its test-string lists.
+     *
+     * @throws IllegalArgumentException if id, title, prompt, or solution is
+     *     null or blank, matchMode is null, either test-string list is null or
+     *     empty, or hint or solutionNote is present but blank
+     */
     public Exercise {
         if (id == null || id.isBlank()) {
             throw new IllegalArgumentException("Exercise id must not be null or blank");

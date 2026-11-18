@@ -7,12 +7,18 @@ package com.regez.core.content;
 /**
  * A regex token with its meaning and optional insert text.
  *
- * @param token the token string (e.g. "\\d")
+ * @param token the token string (e.g. {@code \d})
  * @param meaning the plain-English description
  * @param insert the text to insert on click, or null to insert the token itself
  */
 public record ReferenceToken(String token, String meaning, String insert) {
 
+    /**
+     * Validates the token.
+     *
+     * @throws IllegalArgumentException if token or meaning is null or blank,
+     *     or insert is present but blank
+     */
     public ReferenceToken {
         if (token == null || token.isBlank()) {
             throw new IllegalArgumentException("Token must not be null or blank");
@@ -27,6 +33,8 @@ public record ReferenceToken(String token, String meaning, String insert) {
     }
 
     /**
+     * Creates a token that inserts itself when clicked.
+     *
      * @param token the token string
      * @param meaning the plain-English description
      */
