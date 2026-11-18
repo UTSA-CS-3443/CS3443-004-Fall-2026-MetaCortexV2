@@ -39,6 +39,9 @@ import org.junit.jupiter.api.TestFactory;
 class ContentValidationTest {
 
     private static final String CONTENT_ROOT = ContentFiles.CONTENT_ROOT;
+    private static final String LESSONS_DIR = ContentFiles.LESSONS_DIR;
+    private static final String SOURCE_RESOURCES = "src/main/resources";
+    private static final String JSON_EXTENSION = ".json";
     private static final List<String> LESSON_FILES = ContentFiles.LESSON_FILES;
     private static final Pattern LESSON_FILE_PATTERN = Pattern.compile("lesson-(\\d{2})-[a-z-]+\\.json");
     private static final Pattern EXERCISE_ID_PATTERN = Pattern.compile("\\d+\\.\\d+");
@@ -73,7 +76,7 @@ class ContentValidationTest {
          ************************** */
         return LESSON_FILES.stream()
                 .map(file -> DynamicTest.dynamicTest(file, () -> {
-                    JsonObject lesson = loadResource("lessons/" + file);
+                    JsonObject lesson = loadResource(LESSONS_DIR + file);
 
                     assertEquals(1, lesson.get("schema-version").getAsInt(), file + ": wrong schema-version");
                     assertTrue(lesson.has("id"), file + ": missing id");
@@ -97,7 +100,7 @@ class ContentValidationTest {
          ************************** */
         return LESSON_FILES.stream()
                 .map(file -> DynamicTest.dynamicTest(file, () -> {
-                    JsonObject lesson = loadResource("lessons/" + file);
+                    JsonObject lesson = loadResource(LESSONS_DIR + file);
                     String id = lesson.get("id").getAsString();
 
                     java.util.regex.Matcher fileMatcher = LESSON_FILE_PATTERN.matcher(file);
@@ -119,7 +122,7 @@ class ContentValidationTest {
          ************************** */
         return LESSON_FILES.stream()
                 .map(file -> DynamicTest.dynamicTest(file, () -> {
-                    JsonObject lesson = loadResource("lessons/" + file);
+                    JsonObject lesson = loadResource(LESSONS_DIR + file);
                     String lessonId = lesson.get("id").getAsString();
                     String lessonNum = lessonId.replaceFirst("lesson-0*", "");
 
@@ -152,7 +155,7 @@ class ContentValidationTest {
          ************************** */
         return LESSON_FILES.stream()
                 .map(file -> DynamicTest.dynamicTest(file, () -> {
-                    JsonObject lesson = loadResource("lessons/" + file);
+                    JsonObject lesson = loadResource(LESSONS_DIR + file);
                     JsonArray exercises = lesson.getAsJsonArray("exercises");
 
                     for (JsonElement element : exercises) {
@@ -326,19 +329,15 @@ class ContentValidationTest {
     void lessonFilesListMatchesDisk() {
         /* **************************
          * Verify ContentFiles.LESSON_FILES lists exactly the
-         * lesson JSON files on disk, so a new file cannot be
-         * added without updating the registry.
+         * .json files in the source lessons directory, so a
+         * lesson file cannot be added, removed, or misnamed
+         * without updating the registry. Reads the source tree
+         * because Maven runs tests from the module directory.
          ************************** */
-        File lessonsDir = new File(getClass()
-                        .getResource(CONTENT_ROOT + "lessons/lesson-01-literals.json")
-                        .getFile())
-                .getParentFile();
-        String[] files = lessonsDir.list();
-        assertNotNull(files, "Could not list lessons directory");
-        List<String> onDisk = Arrays.stream(files)
-                .filter(n -> LESSON_FILE_PATTERN.matcher(n).matches())
-                .sorted()
-                .collect(Collectors.toList());
+        File lessonsDir = new File(SOURCE_RESOURCES + CONTENT_ROOT + LESSONS_DIR);
+        String[] files = lessonsDir.list((dir, name) -> name.endsWith(JSON_EXTENSION));
+        assertNotNull(files, "Could not list lessons directory: " + lessonsDir.getAbsolutePath());
+        List<String> onDisk = Arrays.stream(files).sorted().collect(Collectors.toList());
         List<String> registered = LESSON_FILES.stream().sorted().collect(Collectors.toList());
         assertEquals(
                 onDisk,
@@ -353,7 +352,7 @@ class ContentValidationTest {
          * Verify reference.json has schema-version and
          * at least one category with tokens.
          ************************** */
-        JsonObject reference = loadResource("reference.json");
+        JsonObject reference = loadResource(ContentFiles.REFERENCE_FILE);
 
         assertEquals(1, reference.get("schema-version").getAsInt());
 
