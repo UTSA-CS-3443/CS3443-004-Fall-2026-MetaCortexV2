@@ -12,13 +12,17 @@ import javafx.scene.control.Label;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 /** Card listing one category's tokens with their meanings. */
 final class ReferenceCategoryCard extends VBox {
 
-    /** Width in pixels of the token column, wide enough for the longest token. */
-    private static final double TOKEN_COLUMN_WIDTH = 96;
+    /**
+     * Minimum width in pixels of the token column, so short tokens line up
+     * across cards. Longer tokens widen the column instead of being cut off.
+     */
+    private static final double TOKEN_COLUMN_MIN_WIDTH = 96;
 
     /**
      * Builds a card for one category.
@@ -43,14 +47,14 @@ final class ReferenceCategoryCard extends VBox {
     }
 
     /**
-     * Creates the fixed-width column holding token text.
+     * Creates the column holding token text. Its preferred width follows
+     * the widest token in the card.
      *
      * @return the column constraints
      */
     private static ColumnConstraints tokenColumn() {
         ColumnConstraints column = new ColumnConstraints();
-        column.setMinWidth(TOKEN_COLUMN_WIDTH);
-        column.setPrefWidth(TOKEN_COLUMN_WIDTH);
+        column.setMinWidth(TOKEN_COLUMN_MIN_WIDTH);
         return column;
     }
 
@@ -62,12 +66,14 @@ final class ReferenceCategoryCard extends VBox {
     private static ColumnConstraints meaningColumn() {
         ColumnConstraints column = new ColumnConstraints();
         column.setHgrow(Priority.ALWAYS);
+        // Lets the column shrink below its longest meaning so meanings wrap.
         column.setMinWidth(0);
         return column;
     }
 
     /**
-     * Creates the monospaced label showing a token.
+     * Creates the monospaced label showing a token. It never shrinks below
+     * its text, so a token is never cut off with an ellipsis.
      *
      * @param token the token to show
      * @return the label
@@ -75,6 +81,7 @@ final class ReferenceCategoryCard extends VBox {
     private static Label tokenLabel(ReferenceToken token) {
         Label label = new Label(token.token());
         label.getStyleClass().addAll("reference-token", "mono");
+        label.setMinWidth(Region.USE_PREF_SIZE);
         return label;
     }
 
