@@ -656,7 +656,7 @@
     -fx-padding: 16 24;
 }
 
-/* ── Scroll bars (#79) ──────────────────────────── */
+/* ── Scroll bars ──────────────────────────────── */
 
 /* Thin, arrowless bar in place of Modena's boxed default, for every
    ScrollPane, TreeView, and RichTextFX VirtualizedScrollPane */
