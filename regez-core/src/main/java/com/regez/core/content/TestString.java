@@ -16,8 +16,8 @@ public record TestString(String string, String failureMessage) {
         if (string == null) {
             throw new IllegalArgumentException("Test string must not be null");
         }
-        if (failureMessage == null) {
-            throw new IllegalArgumentException("Failure message must not be null");
+        if (failureMessage == null || failureMessage.isBlank()) {
+            throw new IllegalArgumentException("Failure message must not be null or blank");
         }
     }
 }

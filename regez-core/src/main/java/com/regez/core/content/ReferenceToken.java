@@ -20,6 +20,10 @@ public record ReferenceToken(String token, String meaning, String insert) {
         if (meaning == null || meaning.isBlank()) {
             throw new IllegalArgumentException("Meaning must not be null or blank");
         }
+        // A blank insert would insert nothing on click; only null falls back to the token.
+        if (insert != null && insert.isBlank()) {
+            throw new IllegalArgumentException("Insert must be null or non-blank");
+        }
     }
 
     /**

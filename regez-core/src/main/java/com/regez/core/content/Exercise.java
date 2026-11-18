@@ -55,8 +55,24 @@ public record Exercise(
         if (solution == null || solution.isBlank()) {
             throw new IllegalArgumentException("Solution must not be null or blank");
         }
+        requireAbsentOrNonBlank(hint, "Hint");
+        requireAbsentOrNonBlank(solutionNote, "Solution note");
         shouldMatch = List.copyOf(shouldMatch);
         shouldNotMatch = List.copyOf(shouldNotMatch);
+    }
+
+    /**
+     * Checks that an optional text field is either absent or has visible text,
+     * so a blank value cannot show an empty help panel.
+     *
+     * @param value the field value, or null when absent
+     * @param fieldName the field's display name, used in the error message
+     * @throws IllegalArgumentException if the value is present but blank
+     */
+    private static void requireAbsentOrNonBlank(String value, String fieldName) {
+        if (value != null && value.isBlank()) {
+            throw new IllegalArgumentException(fieldName + " must be null or non-blank");
+        }
     }
 
     /**

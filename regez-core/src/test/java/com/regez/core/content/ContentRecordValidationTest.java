@@ -31,6 +31,35 @@ class ContentRecordValidationTest {
     }
 
     @Test
+    void testStringRejectsBlankMessage() {
+        assertThrows(IllegalArgumentException.class, () -> new TestString("a", "  "));
+    }
+
+    @Test
+    void testStringAcceptsEmptyString() {
+        assertEquals("", new TestString("", "msg").string());
+    }
+
+    @Test
+    void exerciseRejectsBlankHint() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> new Exercise("1.1", "t", "p", MatchMode.FIND, MATCH, NO_MATCH, " ", "s", null));
+    }
+
+    @Test
+    void exerciseRejectsEmptySolutionNote() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> new Exercise("1.1", "t", "p", MatchMode.FIND, MATCH, NO_MATCH, null, "s", ""));
+    }
+
+    @Test
+    void referenceTokenRejectsBlankInsert() {
+        assertThrows(IllegalArgumentException.class, () -> new ReferenceToken("\\d", "a digit", ""));
+    }
+
+    @Test
     void exerciseRejectsNullId() {
         assertThrows(
                 IllegalArgumentException.class,
