@@ -717,3 +717,78 @@
 .virtual-flow > .corner {
     -fx-background-color: transparent;
 }
+
+/* ── Reference screen (REF-1 to REF-3) ──────────── */
+
+.reference-screen {
+    -fx-spacing: 0;
+}
+
+.reference-subtitle {
+    -fx-font-size: 16px;
+    -fx-text-fill: -rz-text-muted;
+    -fx-padding: 4 0 24 0;
+}
+
+.reference-search {
+    -fx-background-color: -rz-border, -rz-surface;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 6, 5;
+    -fx-text-fill: -rz-text;
+    -fx-prompt-text-fill: -rz-text-muted;
+    -fx-padding: 8 12;
+}
+
+.reference-search:focused {
+    -fx-background-color: -rz-accent, -rz-surface;
+    -fx-background-insets: 0, 2;
+}
+
+.reference-scroll,
+.reference-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
+.reference-scroll {
+    -fx-background-insets: 0;
+    -fx-padding: 24 0 0 0;
+}
+
+.reference-grid {
+    -fx-hgap: 24;
+    -fx-vgap: 24;
+}
+
+.reference-category {
+    -fx-background-color: -rz-surface;
+    -fx-border-color: -rz-border;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-padding: 20 24;
+    -fx-spacing: 12;
+}
+
+.reference-category-heading {
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -rz-text;
+}
+
+.reference-token-rows {
+    -fx-hgap: 16;
+    -fx-vgap: 8;
+}
+
+.reference-token {
+    -fx-text-fill: -rz-text;
+    -fx-font-weight: bold;
+}
+
+.reference-meaning {
+    -fx-text-fill: -rz-text-muted;
+}
+
+.reference-empty {
+    -fx-text-fill: -rz-text-muted;
+    -fx-padding: 16 0;
+}
