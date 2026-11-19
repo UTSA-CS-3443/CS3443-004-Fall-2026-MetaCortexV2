@@ -21,7 +21,7 @@ Location: `regez-core/src/main/resources/com/regez/core/content/lessons/lesson-N
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `id` | string | yes | `"N.M"` format (lesson number dot exercise number). Unique within the lesson. |
+| `id` | string | yes | `"N.M"` format (lesson number dot exercise number). Unique across all lessons, since saved progress is keyed by exercise id. |
 | `title` | string | yes | Short name. |
 | `prompt` | string | yes | Instruction shown to the learner. |
 | `match-mode` | string | yes | `"find"` or `"full"`. See below. |

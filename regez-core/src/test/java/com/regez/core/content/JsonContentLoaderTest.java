@@ -208,6 +208,19 @@ class JsonContentLoaderTest {
     }
 
     @Test
+    void exerciseIdReusedInAnotherLessonThrowsNamingBothFiles() {
+        String validLesson = readFixture(FIXTURE_ROOT + ContentFiles.LESSONS_DIR + VALID_LESSON);
+        JsonContentLoader twoCopies = new JsonContentLoader(
+                FIXTURE_ROOT, List.of("first.json", "second.json"), path -> toStream(validLesson));
+
+        ContentLoadException e = assertThrows(ContentLoadException.class, twoCopies::loadLessons);
+
+        assertTrue(
+                e.getMessage().contains("second.json: duplicate exercise id '1.1', first used in first.json"),
+                e.getMessage());
+    }
+
+    @Test
     void malformedJsonKeepsParserCause() {
         ContentLoadException e =
                 assertThrows(ContentLoadException.class, () -> loadEditedLesson("malformed.json", TRUNCATED));
@@ -283,6 +296,13 @@ class JsonContentLoaderTest {
                                 "exercise-id-not-string",
                                 lesson -> firstExercise(lesson).addProperty("id", 1.1),
                                 "exercises[0]: field 'id' must be a string"),
+                        new ObjectDefect(
+                                "duplicate-exercise-id",
+                                lesson -> lesson.getAsJsonArray("exercises")
+                                        .get(1)
+                                        .getAsJsonObject()
+                                        .addProperty("id", "1.1"),
+                                "duplicate exercise id '1.1'"),
                         new ObjectDefect(
                                 "exercise-not-object",
                                 lesson -> lesson.getAsJsonArray("exercises").add("1.3"),

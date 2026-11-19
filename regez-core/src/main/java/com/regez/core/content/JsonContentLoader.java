@@ -16,7 +16,9 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -105,15 +107,40 @@ public final class JsonContentLoader {
      *
      * @return an unmodifiable list of lessons
      * @throws ContentLoadException if a lesson file is missing, malformed,
-     *     or does not conform to the content schema
+     *     or does not conform to the content schema, or if an exercise id
+     *     is used twice in any lesson
      */
     public List<Lesson> loadLessons() {
         List<Lesson> lessons = new ArrayList<>();
+        Map<String, String> fileByExerciseId = new HashMap<>();
         for (String file : lessonFiles) {
             JsonObject json = loadDocument(ContentFiles.LESSONS_DIR + file);
-            lessons.add(parseLesson(json, file));
+            Lesson lesson = parseLesson(json, file);
+            requireUniqueExerciseIds(lesson, file, fileByExerciseId);
+            lessons.add(lesson);
         }
         return List.copyOf(lessons);
+    }
+
+    /**
+     * Checks that no exercise in a lesson reuses an id from the same or an
+     * earlier lesson. Saved progress is keyed by exercise id alone, so two
+     * exercises with one id would share progress.
+     *
+     * @param lesson the lesson just parsed
+     * @param file the lesson file name, used in error messages
+     * @param fileByExerciseId the file each id seen so far came from; this
+     *     lesson's ids are added to it
+     * @throws ContentLoadException if an exercise id was already used
+     */
+    private static void requireUniqueExerciseIds(Lesson lesson, String file, Map<String, String> fileByExerciseId) {
+        for (Exercise exercise : lesson.exercises()) {
+            String firstFile = fileByExerciseId.putIfAbsent(exercise.id(), file);
+            if (firstFile != null) {
+                throw new ContentLoadException(
+                        file + ": duplicate exercise id '" + exercise.id() + "', first used in " + firstFile);
+            }
+        }
     }
 
     /**
