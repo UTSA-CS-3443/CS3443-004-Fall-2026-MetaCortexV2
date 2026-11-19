@@ -38,7 +38,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Pattern;
-import java.util.regex.PatternSyntaxException;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
@@ -605,19 +604,20 @@ public class WorkspaceController implements WorkspaceContract {
 
     /**
      * Cancel any in-flight match and submit a new one on
-     * the background executor. Results are posted back to
-     * the FX thread via Platform.runLater.
+     * the background executor. MatchService compiles the
+     * pattern there, so no regex work runs on the FX thread;
+     * a syntax error comes back as an error result carrying
+     * Java's description and position (WS-13). Results are
+     * posted back to the FX thread via Platform.runLater.
      */
     private void runMatch() {
         String regex = patternInput.getText();
         int flags = currentFlagBitmask();
+        boolean inFolderMode = folderMode;
         // Folder mode only needs the pattern checked here; matching against
         // the files is the folder pane's job.
-        String text = folderMode ? "" : textContent;
+        String text = inFolderMode ? "" : textContent;
         long version = textVersion;
-        if (folderMode) {
-            folderPane.setPattern(regex, flags);
-        }
 
         cancelFlag.set(true);
         cancelFlag = new AtomicBoolean();
@@ -626,7 +626,9 @@ public class WorkspaceController implements WorkspaceContract {
         executor.submit(() -> {
             MatchServiceResult result;
             try {
-                result = computeMatches(regex, flags, text, currentCancel);
+                // Record every match's position so highlights cover matches
+                // past the 10,000 the list stores (WS-21, WS-33).
+                result = matchService.findMatches(regex, text, flags, currentCancel, true);
             } catch (RuntimeException e) {
                 e.printStackTrace();
                 result = MatchServiceResult.error("Unexpected error: " + e.getMessage(), -1);
@@ -635,42 +637,17 @@ public class WorkspaceController implements WorkspaceContract {
             Platform.runLater(() -> {
                 // Drop the result if the text was edited while it ran;
                 // the rematch scheduled by that edit replaces it.
-                if (!currentCancel.get() && version == textVersion) {
-                    displayResult(regex, finalResult);
+                if (currentCancel.get() || version != textVersion) {
+                    return;
                 }
+                if (inFolderMode) {
+                    // Reuse this run's syntax check: the folder pane gets an
+                    // invalid pattern as empty, since the error is shown here.
+                    folderPane.setPattern(finalResult.isError() ? "" : regex, flags);
+                }
+                displayResult(regex, finalResult);
             });
         });
-    }
-
-    /**
-     * Compile and run the pattern through MatchService. Runs on the
-     * background executor. A syntax error becomes an error result
-     * carrying Java's description and position, so the caret can be
-     * shown under the error (WS-13).
-     *
-     * @param regex  the pattern text
-     * @param flags  the Pattern flags bitmask
-     * @param text   the text to search
-     * @param cancel the cancel flag for this run
-     * @return the match result
-     */
-    private MatchServiceResult computeMatches(String regex, int flags, String text, AtomicBoolean cancel) {
-        if (regex == null || regex.isEmpty()) {
-            // WS-14: no matching at all. An empty pattern would otherwise
-            // produce an empty match at every position in the text.
-            return MatchServiceResult.empty();
-        }
-        Pattern pattern;
-        try {
-            pattern = matchService.compilePattern(regex, flags);
-        } catch (PatternSyntaxException e) {
-            return MatchServiceResult.error(e.getDescription(), e.getIndex());
-        } catch (IllegalArgumentException e) {
-            return MatchServiceResult.error(e.getMessage(), -1);
-        }
-        // Record every match's position so highlights cover matches past
-        // the 10,000 the list stores (WS-21, WS-33).
-        return matchService.findMatches(pattern, text, cancel, true);
     }
 
     /**
