@@ -191,6 +191,23 @@ class JsonContentLoaderTest {
     }
 
     @Test
+    void readFailureIsReportedAsUnreadableNotMalformed() {
+        IOException readFailure = new IOException("disk error");
+        JsonContentLoader failingRead =
+                new JsonContentLoader(FIXTURE_ROOT, List.of(VALID_LESSON), path -> new InputStream() {
+                    @Override
+                    public int read() throws IOException {
+                        throw readFailure;
+                    }
+                });
+
+        ContentLoadException e = assertThrows(ContentLoadException.class, failingRead::loadLessons);
+
+        assertTrue(e.getMessage().contains("Failed to read resource"), e.getMessage());
+        assertTrue(e.getMessage().contains(VALID_LESSON), e.getMessage());
+    }
+
+    @Test
     void malformedJsonKeepsParserCause() {
         ContentLoadException e =
                 assertThrows(ContentLoadException.class, () -> loadEditedLesson("malformed.json", TRUNCATED));

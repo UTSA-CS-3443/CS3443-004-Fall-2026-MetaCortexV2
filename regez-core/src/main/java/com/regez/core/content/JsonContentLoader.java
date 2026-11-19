@@ -6,6 +6,7 @@ package com.regez.core.content;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
+import com.google.gson.JsonIOException;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
@@ -160,10 +161,13 @@ public final class JsonContentLoader {
                 throw new ContentLoadException("Resource not found: " + fullPath);
             }
             return JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8));
+        } catch (JsonIOException | IOException e) {
+            // Gson wraps an IOException thrown while reading as JsonIOException,
+            // a JsonParseException subtype, so it must be caught before the
+            // JsonParseException branch below.
+            throw new ContentLoadException("Failed to read resource: " + fullPath, e);
         } catch (JsonParseException e) {
             throw new ContentLoadException("Malformed JSON in " + fullPath, e);
-        } catch (IOException e) {
-            throw new ContentLoadException("Failed to read resource: " + fullPath, e);
         }
     }
 
