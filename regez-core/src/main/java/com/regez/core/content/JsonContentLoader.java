@@ -29,8 +29,10 @@ import java.util.function.Supplier;
  * is reported as a {@link ContentLoadException} naming the file and, where
  * known, the exercise or category.
  *
- * <p>Two defects are not detected here: a duplicated key keeps its last
- * value, and an unknown key is ignored.
+ * <p>Parsing is lenient: comments, single quotes, unquoted names, and NaN
+ * are accepted, and a trailing comma in an array adds a null entry, which
+ * is reported only where an object is expected. A duplicated key keeps its
+ * last value, and an unknown key is ignored.
  */
 public final class JsonContentLoader {
 

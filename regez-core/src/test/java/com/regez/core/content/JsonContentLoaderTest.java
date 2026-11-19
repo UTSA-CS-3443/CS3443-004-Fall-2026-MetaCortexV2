@@ -1,7 +1,7 @@
 /* *************************************************
  *  Purpose: Tests that JsonContentLoader parses lesson
  *           and reference JSON into domain objects and
- *           reports every content defect as a
+ *           reports the defects it detects as a
  *           ContentLoadException naming the file.
  ************************************************* */
 package com.regez.core.content;
