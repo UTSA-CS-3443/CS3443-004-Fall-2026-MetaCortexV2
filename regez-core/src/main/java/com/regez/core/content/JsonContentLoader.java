@@ -127,7 +127,8 @@ public final class JsonContentLoader {
         JsonArray categories = requireArray(json, CATEGORIES_FIELD, file);
         List<ReferenceCategory> result = new ArrayList<>();
         for (int i = 0; i < categories.size(); i++) {
-            result.add(parseCategory(requireObject(categories.get(i), file + " categories[" + i + "]")));
+            String entryContext = file + " categories[" + i + "]";
+            result.add(parseCategory(requireObject(categories.get(i), entryContext), entryContext));
         }
         return List.copyOf(result);
     }
@@ -204,8 +205,9 @@ public final class JsonContentLoader {
         JsonArray exerciseArray = requireArray(json, EXERCISES_FIELD, file);
         List<Exercise> exercises = new ArrayList<>();
         for (int i = 0; i < exerciseArray.size(); i++) {
-            JsonObject exercise = requireObject(exerciseArray.get(i), file + " exercises[" + i + "]");
-            exercises.add(parseExercise(exercise, file));
+            String entryContext = file + " exercises[" + i + "]";
+            JsonObject exercise = requireObject(exerciseArray.get(i), entryContext);
+            exercises.add(parseExercise(exercise, file, entryContext));
         }
 
         return construct(() -> new Lesson(id, title, explanation, exercises), file);
@@ -216,11 +218,13 @@ public final class JsonContentLoader {
      *
      * @param json the exercise object
      * @param file the lesson file name, used in error messages
+     * @param entryContext the exercise's position, such as "lesson.json exercises[0]",
+     *     used in errors about its id before the id is known
      * @return the exercise
      * @throws ContentLoadException if the exercise does not conform to the content schema
      */
-    private static Exercise parseExercise(JsonObject json, String file) {
-        String id = requireString(json, ID_FIELD, file);
+    private static Exercise parseExercise(JsonObject json, String file, String entryContext) {
+        String id = requireString(json, ID_FIELD, entryContext);
         String context = file + " exercise " + id;
         String title = requireString(json, TITLE_FIELD, context);
         String prompt = requireString(json, PROMPT_FIELD, context);
@@ -280,11 +284,13 @@ public final class JsonContentLoader {
      * Builds a reference category and its tokens from its JSON object.
      *
      * @param json the category object
+     * @param entryContext the category's position, such as "reference.json categories[0]",
+     *     used in errors about its name before the name is known
      * @return the reference category
      * @throws ContentLoadException if the category does not conform to the content schema
      */
-    private static ReferenceCategory parseCategory(JsonObject json) {
-        String name = requireString(json, CATEGORY_FIELD, ContentFiles.REFERENCE_FILE);
+    private static ReferenceCategory parseCategory(JsonObject json, String entryContext) {
+        String name = requireString(json, CATEGORY_FIELD, entryContext);
         String context = ContentFiles.REFERENCE_FILE + " category '" + name + "'";
         JsonArray tokenArray = requireArray(json, TOKENS_FIELD, context);
         List<ReferenceToken> tokens = new ArrayList<>();

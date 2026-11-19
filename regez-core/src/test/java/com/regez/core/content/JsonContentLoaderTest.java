@@ -276,6 +276,14 @@ class JsonContentLoaderTest {
                                 lesson -> lesson.add("exercises", new JsonObject()),
                                 "field 'exercises' must be an array"),
                         new ObjectDefect(
+                                "exercise-missing-id",
+                                lesson -> firstExercise(lesson).remove("id"),
+                                "exercises[0]: missing required field 'id'"),
+                        new ObjectDefect(
+                                "exercise-id-not-string",
+                                lesson -> firstExercise(lesson).addProperty("id", 1.1),
+                                "exercises[0]: field 'id' must be a string"),
+                        new ObjectDefect(
                                 "exercise-not-object",
                                 lesson -> lesson.getAsJsonArray("exercises").add("1.3"),
                                 "exercises[2]: expected a JSON object"),
@@ -320,6 +328,14 @@ class JsonContentLoaderTest {
                                         .getAsJsonObject()
                                         .addProperty("meaning", " "),
                                 "tokens[1]: Meaning must not be null or blank"),
+                        new ObjectDefect(
+                                "missing-category-name",
+                                reference -> firstCategory(reference).remove("category"),
+                                "categories[0]: missing required field 'category'"),
+                        new ObjectDefect(
+                                "category-name-not-string",
+                                reference -> firstCategory(reference).addProperty("category", 5),
+                                "categories[0]: field 'category' must be a string"),
                         new ObjectDefect(
                                 "token-not-object",
                                 reference -> firstCategoryTokens(reference).set(0, new JsonPrimitive("*")),
@@ -397,7 +413,17 @@ class JsonContentLoaderTest {
      * @return the token array, which edits change in place
      */
     private static JsonArray firstCategoryTokens(JsonObject reference) {
-        return reference.getAsJsonArray("categories").get(0).getAsJsonObject().getAsJsonArray("tokens");
+        return firstCategory(reference).getAsJsonArray("tokens");
+    }
+
+    /**
+     * Returns the first category of a parsed reference file.
+     *
+     * @param reference the reference file's root object
+     * @return the first category object, which edits change in place
+     */
+    private static JsonObject firstCategory(JsonObject reference) {
+        return reference.getAsJsonArray("categories").get(0).getAsJsonObject();
     }
 
     /**
