@@ -12,7 +12,6 @@ import com.regez.core.storage.PatternStore;
 import com.regez.core.storage.SavedPattern;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.regex.Pattern;
 
 /**
  * Creates or overwrites saved patterns. Both "Update" and "Save as new"
@@ -82,17 +81,22 @@ public final class PatternSaver {
 
     /**
      * Saves a pattern under a name. A pattern with a syntax error is
-     * saved like any other, so unfinished work can be kept.
+     * saved like any other, so unfinished work can be kept. The caller
+     * says whether the pattern has a syntax error, so this class never
+     * compiles a pattern; the Workspace knows from its last match result,
+     * which MatchService produced off the FX thread.
      *
      * @param name the name to save under; trimmed, compared case-insensitively
      * @param pattern the regular expression text
      * @param flags the Java Pattern flags
+     * @param hasSyntaxError true if the pattern fails to compile with its flags
      * @param confirmer asked first if the name is already taken
      * @return the stored entry, or empty if the overwrite was declined
      * @throws IllegalArgumentException if name is null or blank, or pattern is null
      * @throws java.io.UncheckedIOException if the patterns file cannot be written
      */
-    public Optional<SavedPattern> save(String name, String pattern, int flags, OverwriteConfirmer confirmer) {
+    public Optional<SavedPattern> save(
+            String name, String pattern, int flags, boolean hasSyntaxError, OverwriteConfirmer confirmer) {
         if (name == null || name.isBlank()) {
             throw new IllegalArgumentException("Name must not be blank");
         }
@@ -104,7 +108,7 @@ public final class PatternSaver {
             return Optional.of(store.create(name, pattern, flags));
         }
         SavedPattern saved = existing.get();
-        boolean addsSyntaxError = hasSyntaxError(pattern, flags) && !saved.hasWarning();
+        boolean addsSyntaxError = hasSyntaxError && !saved.hasWarning();
         if (!confirmer.confirm(new OverwritePrompt(saved.getName(), addsSyntaxError))) {
             return Optional.empty();
         }
@@ -120,23 +124,5 @@ public final class PatternSaver {
      */
     public boolean exists(String name) {
         return name != null && store.exists(name);
-    }
-
-    /**
-     * Checks whether a pattern fails to compile with its flags.
-     *
-     * @param pattern the regular expression text
-     * @param flags the Java Pattern flags
-     * @return true if compiling it throws
-     */
-    public static boolean hasSyntaxError(String pattern, int flags) {
-        try {
-            Pattern.compile(pattern, flags);
-            return false;
-        } catch (IllegalArgumentException e) {
-            // PatternSyntaxException is a subclass; the base class itself
-            // is thrown only for undefined flag bits.
-            return true;
-        }
     }
 }

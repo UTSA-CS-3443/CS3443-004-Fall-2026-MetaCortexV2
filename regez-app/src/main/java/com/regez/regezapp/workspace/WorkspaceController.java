@@ -172,6 +172,24 @@ public class WorkspaceController implements WorkspaceContract {
      */
     private String linkedPatternName;
 
+    /**
+     * The pattern and flags of the last match result shown, and whether
+     * MatchService found a syntax error in them. "Save pattern" reads
+     * these instead of compiling on the FX thread. lastCheckedPattern is
+     * null until the first result arrives. FX thread only.
+     */
+    private String lastCheckedPattern;
+
+    private int lastCheckedFlags;
+    private boolean lastCheckedHasError;
+
+    /**
+     * True while "Save pattern" waits for the current pattern to be
+     * checked, because it was pressed before the debounced match ran.
+     * The match result reopens savePattern. FX thread only.
+     */
+    private boolean saveWaitingForCheck;
+
     /** Text mode content view (WS-2, WS-23). */
     private CodeArea codeArea;
 
@@ -334,6 +352,12 @@ public class WorkspaceController implements WorkspaceContract {
      * existing entry is confirmed first (WS-51). A successful save links
      * the Workspace to the saved entry; Welcome lists it the next time it
      * is shown (WS-52).
+     *
+     * Whether the pattern has a syntax error comes from the last match
+     * result, so nothing is compiled on the FX thread. If the pattern or
+     * flags changed since that result (Save pressed within the debounce),
+     * the match runs now on the background executor and its result calls
+     * this method again.
      */
     @FXML
     private void savePattern() {
@@ -342,15 +366,21 @@ public class WorkspaceController implements WorkspaceContract {
         }
         String pattern = patternInput.getText();
         int flags = currentFlagBitmask();
+        if (!pattern.equals(lastCheckedPattern) || flags != lastCheckedFlags) {
+            saveWaitingForCheck = true;
+            debounce.stop();
+            runMatch();
+            return;
+        }
+        boolean hasSyntaxError = lastCheckedHasError;
         String linked = patternSaver.exists(linkedPatternName) ? linkedPatternName : null;
-        Optional<String> name =
-                SavePatternDialog.show(ownerWindow(), linked, PatternSaver.hasSyntaxError(pattern, flags));
+        Optional<String> name = SavePatternDialog.show(ownerWindow(), linked, hasSyntaxError);
         if (name.isEmpty()) {
             return;
         }
         try {
             patternSaver
-                    .save(name.get(), pattern, flags, this::confirmOverwrite)
+                    .save(name.get(), pattern, flags, hasSyntaxError, this::confirmOverwrite)
                     .map(SavedPattern::getName)
                     .ifPresent(saved -> linkedPatternName = saved);
         } catch (UncheckedIOException e) {
@@ -638,12 +668,23 @@ public class WorkspaceController implements WorkspaceContract {
                 if (currentCancel.get() || version != textVersion) {
                     return;
                 }
+                if (!finalResult.isCancelled()) {
+                    // A timeout or too-complex warning still means the
+                    // pattern compiled, so only an error counts here.
+                    lastCheckedPattern = regex;
+                    lastCheckedFlags = flags;
+                    lastCheckedHasError = finalResult.isError();
+                }
                 if (inFolderMode) {
                     // Reuse this run's syntax check: the folder pane gets an
                     // invalid pattern as empty, since the error is shown here.
                     folderPane.setPattern(finalResult.isError() ? "" : regex, flags);
                 }
                 displayResult(regex, finalResult);
+                if (saveWaitingForCheck) {
+                    saveWaitingForCheck = false;
+                    savePattern();
+                }
             });
         });
     }
