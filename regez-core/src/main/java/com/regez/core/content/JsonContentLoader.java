@@ -17,6 +17,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
@@ -61,6 +62,7 @@ public final class JsonContentLoader {
 
     private final String contentRoot;
     private final List<String> lessonFiles;
+    private final Function<String, InputStream> resourceOpener;
 
     /**
      * Creates a loader for the content bundled with the application.
@@ -77,8 +79,22 @@ public final class JsonContentLoader {
      * @param lessonFiles lesson file names under the root's lessons directory, in display order
      */
     JsonContentLoader(String contentRoot, List<String> lessonFiles) {
+        this(contentRoot, lessonFiles, JsonContentLoader.class::getResourceAsStream);
+    }
+
+    /**
+     * Creates a loader that reads file contents through the given opener
+     * instead of the classpath, so tests can supply edited JSON text
+     * without a fixture file per case.
+     *
+     * @param contentRoot path prefix with a trailing slash, used to build file paths and messages
+     * @param lessonFiles lesson file names under the root's lessons directory, in display order
+     * @param resourceOpener opens the file at a full path, returning null if it does not exist
+     */
+    JsonContentLoader(String contentRoot, List<String> lessonFiles, Function<String, InputStream> resourceOpener) {
         this.contentRoot = Objects.requireNonNull(contentRoot, "contentRoot");
         this.lessonFiles = List.copyOf(lessonFiles);
+        this.resourceOpener = Objects.requireNonNull(resourceOpener, "resourceOpener");
     }
 
     /**
@@ -132,14 +148,14 @@ public final class JsonContentLoader {
     }
 
     /**
-     * Parses a classpath resource as JSON.
+     * Parses a content file as JSON.
      *
-     * @param fullPath absolute classpath path of the resource
+     * @param fullPath full path of the file, passed to the resource opener
      * @return the parsed JSON, which is JsonNull for an empty file
      * @throws ContentLoadException if the resource is missing, unreadable, or malformed
      */
-    private static JsonElement parseResource(String fullPath) {
-        try (InputStream stream = JsonContentLoader.class.getResourceAsStream(fullPath)) {
+    private JsonElement parseResource(String fullPath) {
+        try (InputStream stream = resourceOpener.apply(fullPath)) {
             if (stream == null) {
                 throw new ContentLoadException("Resource not found: " + fullPath);
             }

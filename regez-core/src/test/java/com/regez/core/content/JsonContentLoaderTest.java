@@ -13,8 +13,20 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonNull;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
 import com.regez.core.matching.MatchMode;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
@@ -24,6 +36,13 @@ class JsonContentLoaderTest {
 
     private static final String FIXTURE_ROOT = ContentFiles.CONTENT_ROOT + "test-fixtures/";
     private static final String VALID_LESSON = "valid.json";
+    private static final String VALID_REFERENCE_DIR = "reference-valid/";
+    private static final String JSON_EXTENSION = ".json";
+
+    /** Cuts the valid lesson off halfway, leaving unterminated JSON. */
+    private static final UnaryOperator<String> TRUNCATED = text -> text.substring(0, text.length() / 2);
+
+    private static final Consumer<JsonObject> BLANK_TITLE = lesson -> lesson.addProperty("title", "  ");
 
     private final JsonContentLoader loader = new JsonContentLoader();
 
@@ -143,7 +162,7 @@ class JsonContentLoaderTest {
 
     @Test
     void fixtureReferenceTokensParseInsertWhenPresentOrNull() {
-        List<ReferenceToken> tokens = fixtureLoader("reference-valid/", List.of())
+        List<ReferenceToken> tokens = fixtureLoader(VALID_REFERENCE_DIR, List.of())
                 .loadReferenceCategories()
                 .get(0)
                 .tokens();
@@ -173,7 +192,8 @@ class JsonContentLoaderTest {
 
     @Test
     void malformedJsonKeepsParserCause() {
-        ContentLoadException e = assertThrows(ContentLoadException.class, () -> loadFixtureLesson("malformed.json"));
+        ContentLoadException e =
+                assertThrows(ContentLoadException.class, () -> loadEditedLesson("malformed.json", TRUNCATED));
 
         assertTrue(e.getMessage().contains("Malformed JSON"), e.getMessage());
         assertNotNull(e.getCause(), "Parser exception should be kept as the cause");
@@ -181,60 +201,201 @@ class JsonContentLoaderTest {
 
     @Test
     void recordRejectionKeepsCause() {
-        ContentLoadException e = assertThrows(ContentLoadException.class, () -> loadFixtureLesson("blank-title.json"));
+        ContentLoadException e = assertThrows(
+                ContentLoadException.class, () -> loadEditedLesson("blank-title.json", objectEdit(BLANK_TITLE)));
 
         assertTrue(e.getCause() instanceof IllegalArgumentException, "Record exception should be kept as the cause");
     }
 
+    /**
+     * Defects in a lesson file's text that cannot be built by editing a
+     * JSON object: invalid syntax, or a root that is not an object.
+     *
+     * @return one test per defect
+     */
     @TestFactory
-    Stream<DynamicTest> defectiveLessonThrowsContentLoadExceptionNamingFile() {
+    Stream<DynamicTest> lessonTextDefectThrowsContentLoadExceptionNamingFile() {
         return Stream.of(
-                        new Defect("empty.json", "expected a JSON object"),
-                        new Defect("top-level-array.json", "expected a JSON object"),
-                        new Defect("malformed.json", "Malformed JSON"),
-                        new Defect("missing-schema-version.json", "missing required field 'schema-version'"),
-                        new Defect("unsupported-schema-version.json", "unsupported schema-version"),
-                        new Defect("missing-title.json", "missing required field 'title'"),
-                        new Defect("null-title.json", "missing required field 'title'"),
-                        new Defect("title-not-string.json", "field 'title' must be a string"),
-                        new Defect("blank-title.json", "Lesson title must not be null or blank"),
-                        new Defect("exercises-not-array.json", "field 'exercises' must be an array"),
-                        new Defect("exercise-not-object.json", "exercises[2]: expected a JSON object"),
-                        new Defect("exercise-trailing-comma.json", "exercises[2]: expected a JSON object"),
-                        new Defect("solution-array.json", "exercise 1.1: field 'solution' must be a string"),
-                        new Defect("solution-number.json", "exercise 1.1: field 'solution' must be a string"),
-                        new Defect("hint-not-string.json", "exercise 1.1: field 'hint' must be a string"),
-                        new Defect("unknown-match-mode.json", "unrecognized match-mode 'partial'"),
-                        new Defect("empty-should-match.json", "exercise 1.1: Should-match list must not be"),
-                        new Defect(
-                                "missing-failure-message.json",
+                        new TextDefect("empty", text -> "", "expected a JSON object"),
+                        new TextDefect("top-level-array", text -> "[]", "expected a JSON object"),
+                        new TextDefect("malformed", TRUNCATED, "Malformed JSON"),
+                        new TextDefect(
+                                "exercise-trailing-comma",
+                                text -> insertBeforeLast(text, "]", ","),
+                                "exercises[2]: expected a JSON object"))
+                .map(defect -> lessonDefectTest(defect.name(), defect.edit(), defect.expectedMessage()));
+    }
+
+    /**
+     * Defects in a lesson's fields and values, each made by one edit to the
+     * parsed valid lesson.
+     *
+     * @return one test per defect
+     */
+    @TestFactory
+    Stream<DynamicTest> lessonFieldDefectThrowsContentLoadExceptionNamingFile() {
+        return Stream.of(
+                        new ObjectDefect(
+                                "missing-schema-version",
+                                lesson -> lesson.remove("schema-version"),
+                                "missing required field 'schema-version'"),
+                        new ObjectDefect(
+                                "unsupported-schema-version",
+                                lesson -> lesson.addProperty("schema-version", 2),
+                                "unsupported schema-version"),
+                        new ObjectDefect(
+                                "missing-title", lesson -> lesson.remove("title"), "missing required field 'title'"),
+                        new ObjectDefect(
+                                "null-title",
+                                lesson -> lesson.add("title", JsonNull.INSTANCE),
+                                "missing required field 'title'"),
+                        new ObjectDefect(
+                                "title-not-string",
+                                lesson -> lesson.add("title", new JsonObject()),
+                                "field 'title' must be a string"),
+                        new ObjectDefect("blank-title", BLANK_TITLE, "Lesson title must not be null or blank"),
+                        new ObjectDefect(
+                                "exercises-not-array",
+                                lesson -> lesson.add("exercises", new JsonObject()),
+                                "field 'exercises' must be an array"),
+                        new ObjectDefect(
+                                "exercise-not-object",
+                                lesson -> lesson.getAsJsonArray("exercises").add("1.3"),
+                                "exercises[2]: expected a JSON object"),
+                        new ObjectDefect(
+                                "solution-array",
+                                lesson -> firstExercise(lesson).add("solution", new JsonArray()),
+                                "exercise 1.1: field 'solution' must be a string"),
+                        new ObjectDefect(
+                                "solution-number",
+                                lesson -> firstExercise(lesson).addProperty("solution", 5),
+                                "exercise 1.1: field 'solution' must be a string"),
+                        new ObjectDefect(
+                                "hint-not-string",
+                                lesson -> firstExercise(lesson).addProperty("hint", 5),
+                                "exercise 1.1: field 'hint' must be a string"),
+                        new ObjectDefect(
+                                "unknown-match-mode",
+                                lesson -> firstExercise(lesson).addProperty("match-mode", "partial"),
+                                "unrecognized match-mode 'partial'"),
+                        new ObjectDefect(
+                                "empty-should-match",
+                                lesson -> firstExercise(lesson).add("should-match", new JsonArray()),
+                                "exercise 1.1: Should-match list must not be"),
+                        new ObjectDefect(
+                                "missing-failure-message",
+                                lesson -> firstExercise(lesson)
+                                        .getAsJsonArray("should-match")
+                                        .get(0)
+                                        .getAsJsonObject()
+                                        .remove("failure-message"),
                                 "should-match[0]: missing required field 'failure-message'"))
-                .map(defect -> DynamicTest.dynamicTest(
-                        defect.file(),
-                        () -> assertThrowsWithMessage(
-                                () -> loadFixtureLesson(defect.file()), defect.file(), defect.expectedMessage())));
+                .map(defect -> lessonDefectTest(defect.name(), objectEdit(defect.edit()), defect.expectedMessage()));
     }
 
     @TestFactory
-    Stream<DynamicTest> defectiveReferenceThrowsContentLoadExceptionNamingFile() {
+    Stream<DynamicTest> referenceFieldDefectThrowsContentLoadExceptionNamingFile() {
         return Stream.of(
-                        new Defect("reference-blank-meaning/", "tokens[0]: Meaning must not be null or blank"),
-                        new Defect("reference-token-not-object/", "tokens[0]: expected a JSON object"))
+                        new ObjectDefect(
+                                "blank-meaning",
+                                reference -> firstCategoryTokens(reference)
+                                        .get(1)
+                                        .getAsJsonObject()
+                                        .addProperty("meaning", " "),
+                                "tokens[1]: Meaning must not be null or blank"),
+                        new ObjectDefect(
+                                "token-not-object",
+                                reference -> firstCategoryTokens(reference).set(0, new JsonPrimitive("*")),
+                                "tokens[0]: expected a JSON object"))
                 .map(defect -> DynamicTest.dynamicTest(
-                        defect.file(),
+                        defect.name(),
                         () -> assertThrowsWithMessage(
-                                () -> fixtureLoader(defect.file(), List.of()).loadReferenceCategories(),
+                                () -> loadEditedReference(objectEdit(defect.edit())),
                                 ContentFiles.REFERENCE_FILE,
                                 defect.expectedMessage())));
     }
 
     /**
-     * A defective fixture and the text its error message must contain.
+     * A defect made by editing a valid fixture's text, and the text its
+     * error message must contain.
      *
-     * @param file the fixture lesson file, or reference fixture directory
+     * @param name the case name, also used as the lesson file name
+     * @param edit turns the valid fixture text into the defective text
      * @param expectedMessage text the ContentLoadException message must contain
      */
-    private record Defect(String file, String expectedMessage) {}
+    private record TextDefect(String name, UnaryOperator<String> edit, String expectedMessage) {}
+
+    /**
+     * A defect made by editing a valid fixture's parsed root object, and
+     * the text its error message must contain.
+     *
+     * @param name the case name, also used as the lesson file name
+     * @param edit changes the valid fixture's root object in place
+     * @param expectedMessage text the ContentLoadException message must contain
+     */
+    private record ObjectDefect(String name, Consumer<JsonObject> edit, String expectedMessage) {}
+
+    /**
+     * Builds a test that loads an edited valid lesson and checks the error.
+     *
+     * @param name the case name, also used as the lesson file name
+     * @param edit turns the valid lesson text into the defective text
+     * @param expectedMessage text the ContentLoadException message must contain
+     * @return the test
+     */
+    private static DynamicTest lessonDefectTest(String name, UnaryOperator<String> edit, String expectedMessage) {
+        String file = name + JSON_EXTENSION;
+        return DynamicTest.dynamicTest(
+                name, () -> assertThrowsWithMessage(() -> loadEditedLesson(file, edit), file, expectedMessage));
+    }
+
+    /**
+     * Turns an edit of a parsed JSON object into an edit of JSON text.
+     *
+     * @param edit changes the root object in place
+     * @return an edit that parses the text, applies the change, and writes the object back as JSON
+     */
+    private static UnaryOperator<String> objectEdit(Consumer<JsonObject> edit) {
+        return text -> {
+            JsonObject root = JsonParser.parseString(text).getAsJsonObject();
+            edit.accept(root);
+            return root.toString();
+        };
+    }
+
+    /**
+     * Returns the first exercise of a parsed lesson.
+     *
+     * @param lesson the lesson's root object
+     * @return the first exercise object, which edits change in place
+     */
+    private static JsonObject firstExercise(JsonObject lesson) {
+        return lesson.getAsJsonArray("exercises").get(0).getAsJsonObject();
+    }
+
+    /**
+     * Returns the token array of the first category in a parsed reference file.
+     *
+     * @param reference the reference file's root object
+     * @return the token array, which edits change in place
+     */
+    private static JsonArray firstCategoryTokens(JsonObject reference) {
+        return reference.getAsJsonArray("categories").get(0).getAsJsonObject().getAsJsonArray("tokens");
+    }
+
+    /**
+     * Inserts text just before the last occurrence of a marker.
+     *
+     * @param text the text to edit
+     * @param marker text that must appear at least once
+     * @param insertion text to insert
+     * @return the edited text
+     */
+    private static String insertBeforeLast(String text, String marker, String insertion) {
+        int index = text.lastIndexOf(marker);
+        assertTrue(index >= 0, "Fixture does not contain: " + marker);
+        return text.substring(0, index) + insertion + text.substring(index);
+    }
 
     /**
      * Creates a loader that reads from a fixture directory.
@@ -255,6 +416,57 @@ class JsonContentLoaderTest {
      */
     private static Lesson loadFixtureLesson(String file) {
         return fixtureLoader("", List.of(file)).loadLessons().get(0);
+    }
+
+    /**
+     * Loads the valid fixture lesson after applying an edit, as if it were
+     * a lesson file with the given name.
+     *
+     * @param file the lesson file name the loader reports in errors
+     * @param edit turns the valid lesson text into the text to load
+     * @return the parsed lesson
+     */
+    private static Lesson loadEditedLesson(String file, UnaryOperator<String> edit) {
+        String text = edit.apply(readFixture(FIXTURE_ROOT + ContentFiles.LESSONS_DIR + VALID_LESSON));
+        return new JsonContentLoader(FIXTURE_ROOT, List.of(file), path -> toStream(text))
+                .loadLessons()
+                .get(0);
+    }
+
+    /**
+     * Loads the valid fixture reference file after applying an edit.
+     *
+     * @param edit turns the valid reference text into the text to load
+     * @return the parsed reference categories
+     */
+    private static List<ReferenceCategory> loadEditedReference(UnaryOperator<String> edit) {
+        String text = edit.apply(readFixture(FIXTURE_ROOT + VALID_REFERENCE_DIR + ContentFiles.REFERENCE_FILE));
+        return new JsonContentLoader(FIXTURE_ROOT, List.of(), path -> toStream(text)).loadReferenceCategories();
+    }
+
+    /**
+     * Reads a classpath fixture as text.
+     *
+     * @param path absolute classpath path of the fixture
+     * @return the fixture text
+     */
+    private static String readFixture(String path) {
+        try (InputStream stream = JsonContentLoaderTest.class.getResourceAsStream(path)) {
+            assertNotNull(stream, "Missing fixture " + path);
+            return new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /**
+     * Wraps text as a UTF-8 stream, standing in for an opened content file.
+     *
+     * @param text the file contents
+     * @return a stream over the text
+     */
+    private static InputStream toStream(String text) {
+        return new ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8));
     }
 
     /**
