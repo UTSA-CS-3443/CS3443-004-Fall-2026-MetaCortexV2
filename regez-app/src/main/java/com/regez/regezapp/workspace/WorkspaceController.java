@@ -487,8 +487,9 @@ public class WorkspaceController implements WorkspaceContract {
      * Show the Text mode content view and "Open file" button in Text
      * mode, or the Folder mode pane and file view in Folder mode.
      * Switching hides the other mode's view without clearing it (SH-4).
-     * Entering Folder mode hands the current pattern to the folder
-     * pane, which has not been following it.
+     * The folder pane has not been following the pattern while hidden;
+     * the rematch scheduled here hands it the current one once
+     * MatchService has checked it on the background executor.
      */
     private void applySourceMode() {
         boolean textMode = textModeButton.isSelected();
@@ -502,9 +503,6 @@ public class WorkspaceController implements WorkspaceContract {
         folderMode = !textMode;
         setShown(folderPane, folderMode);
         setShown(folderContent, folderMode);
-        if (folderMode) {
-            folderPane.setPattern(patternInput.getText(), currentFlagBitmask());
-        }
         scheduleMatch();
     }
 
