@@ -329,6 +329,10 @@ class JsonContentLoaderTest {
                                         .addProperty("meaning", " "),
                                 "tokens[1]: Meaning must not be null or blank"),
                         new ObjectDefect(
+                                "empty-categories",
+                                reference -> reference.add("categories", new JsonArray()),
+                                "field 'categories' must not be empty"),
+                        new ObjectDefect(
                                 "missing-category-name",
                                 reference -> firstCategory(reference).remove("category"),
                                 "categories[0]: missing required field 'category'"),

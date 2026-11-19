@@ -53,7 +53,7 @@ Location: `regez-core/src/main/resources/com/regez/core/content/reference.json`
 | Field | Type | Required |
 |-------|------|----------|
 | `schema-version` | integer | yes |
-| `categories` | array | yes |
+| `categories` | array | yes, with at least one category |
 
 ### Category object
 

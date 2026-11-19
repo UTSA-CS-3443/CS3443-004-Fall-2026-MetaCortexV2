@@ -121,12 +121,15 @@ public final class JsonContentLoader {
      *
      * @return an unmodifiable list of reference categories
      * @throws ContentLoadException if the reference file is missing,
-     *     malformed, or does not conform to the content schema
+     *     malformed, has no categories, or does not conform to the content schema
      */
     public List<ReferenceCategory> loadReferenceCategories() {
         String file = ContentFiles.REFERENCE_FILE;
         JsonObject json = loadDocument(file);
         JsonArray categories = requireArray(json, CATEGORIES_FIELD, file);
+        if (categories.isEmpty()) {
+            throw new ContentLoadException(file + ": field '" + CATEGORIES_FIELD + "' must not be empty");
+        }
         List<ReferenceCategory> result = new ArrayList<>();
         for (int i = 0; i < categories.size(); i++) {
             String entryContext = file + " categories[" + i + "]";
