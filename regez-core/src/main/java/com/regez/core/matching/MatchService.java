@@ -123,6 +123,37 @@ public class MatchService {
      *         error or warning
      */
     public MatchServiceResult findMatches(String regex, String text, int flags) {
+        return findMatches(regex, text, flags, new AtomicBoolean(), false);
+    }
+
+    /**
+     * Compiles a regular expression and finds all its matches within the
+     * provided text, in one call. Callers outside regez-core use this
+     * overload so they never compile a Pattern or catch its exceptions
+     * themselves. Returns an empty result for a null or empty pattern,
+     * since an empty pattern would otherwise match at every position
+     * (WS-14). Returns an error result carrying Java's description and
+     * position for an invalid pattern, so the caller can show a caret
+     * under the error (WS-13); the position is -1 when Java gives none
+     * or the flags are invalid. Otherwise behaves like
+     * {@link #findMatches(Pattern, String, AtomicBoolean, boolean)}.
+     *
+     * @param regex the regular expression to search for
+     * @param text the text to search
+     * @param flags bitwise OR of {@link java.util.regex.Pattern} flag
+     *              constants, or {@code 0} for defaults
+     * @param cancelFlag set to true to cancel the match
+     * @param recordAllPositions true to record every match's position,
+     *        available from MatchServiceResult.getAllPositions()
+     * @return a MatchServiceResult containing matches, count, and any
+     *         error or warning
+     * @throws IllegalArgumentException if cancelFlag is null
+     */
+    public MatchServiceResult findMatches(
+            String regex, String text, int flags, AtomicBoolean cancelFlag, boolean recordAllPositions) {
+        if (cancelFlag == null) {
+            throw new IllegalArgumentException("Cancel flag must not be null");
+        }
         if (regex == null || regex.isEmpty()) {
             return MatchServiceResult.empty();
         }
@@ -136,7 +167,7 @@ public class MatchService {
             return MatchServiceResult.error(e.getMessage(), -1);
         }
 
-        return findMatches(pattern, text, new AtomicBoolean());
+        return findMatches(pattern, text, cancelFlag, recordAllPositions);
     }
 
     /**
