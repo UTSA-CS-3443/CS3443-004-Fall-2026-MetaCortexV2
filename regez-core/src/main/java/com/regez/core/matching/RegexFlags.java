@@ -1,11 +1,12 @@
 /* *************************************************
  *  Purpose: Converts between the string flag set
- *           used by WorkspaceContract and the int
+ *           used by the Workspace and the int
  *           bitmask used by java.util.regex.Pattern
- *           and Settings.
+ *           and Settings. Lives in regez-core so the
+ *           app never touches java.util.regex itself.
  ************************************************* */
 
-package com.regez.regezapp.workspace;
+package com.regez.core.matching;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;

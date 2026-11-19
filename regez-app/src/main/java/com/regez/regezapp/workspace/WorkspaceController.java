@@ -18,6 +18,7 @@ import com.regez.core.io.FileReader;
 import com.regez.core.matching.MatchPositions;
 import com.regez.core.matching.MatchService;
 import com.regez.core.matching.MatchServiceResult;
+import com.regez.core.matching.RegexFlags;
 import com.regez.core.storage.PatternStore;
 import com.regez.core.storage.SavedPattern;
 import com.regez.core.storage.Settings;
@@ -37,7 +38,6 @@ import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.regex.Pattern;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
@@ -324,10 +324,10 @@ public class WorkspaceController implements WorkspaceContract {
      */
     @FXML
     private void initialize() {
-        flagButtons.put(flagI, Pattern.CASE_INSENSITIVE);
-        flagButtons.put(flagM, Pattern.MULTILINE);
-        flagButtons.put(flagS, Pattern.DOTALL);
-        flagButtons.put(flagX, Pattern.COMMENTS);
+        flagButtons.put(flagI, RegexFlags.FLAG_MAP.get("i"));
+        flagButtons.put(flagM, RegexFlags.FLAG_MAP.get("m"));
+        flagButtons.put(flagS, RegexFlags.FLAG_MAP.get("s"));
+        flagButtons.put(flagX, RegexFlags.FLAG_MAP.get("x"));
 
         debounce.setOnFinished(e -> runMatch());
         patternInput.textProperty().addListener((obs, old, val) -> scheduleMatch());
