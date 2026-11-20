@@ -23,6 +23,8 @@
     -rz-highlight-selected-border: #92400e;
     -rz-empty-match: #9c78f8;
     -rz-text-selection: #c7d7f5;
+    -rz-scrollbar-thumb: #8c8a84;
+    -rz-scrollbar-thumb-hover: #6b6964;
 
     -fx-font-family: "Inter";
     -fx-font-size: 14px;
@@ -681,14 +683,14 @@
 }
 
 .scroll-bar .thumb {
-    -fx-background-color: -rz-border;
+    -fx-background-color: -rz-scrollbar-thumb;
     -fx-background-insets: 0;
     -fx-background-radius: 4;
 }
 
 .scroll-bar .thumb:hover,
 .scroll-bar .thumb:pressed {
-    -fx-background-color: -rz-flag-off;
+    -fx-background-color: -rz-scrollbar-thumb-hover;
 }
 
 .scroll-bar .increment-button,
@@ -703,6 +705,7 @@
     -fx-padding: 0;
 }
 
-.scroll-pane > .corner {
+.scroll-pane > .corner,
+.virtual-flow > .corner {
     -fx-background-color: transparent;
 }
