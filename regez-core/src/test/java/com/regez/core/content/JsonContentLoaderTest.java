@@ -39,6 +39,9 @@ class JsonContentLoaderTest {
     private static final String VALID_REFERENCE_DIR = "reference-valid/";
     private static final String JSON_EXTENSION = ".json";
 
+    /** Number of reference categories the product spec requires (REF-2). */
+    private static final int REF_2_CATEGORY_COUNT = 6;
+
     /** Cuts the valid lesson off halfway, leaving unterminated JSON. */
     private static final UnaryOperator<String> TRUNCATED = text -> text.substring(0, text.length() / 2);
 
@@ -95,8 +98,7 @@ class JsonContentLoaderTest {
     void loadsReferenceCategories() {
         List<ReferenceCategory> categories = loader.loadReferenceCategories();
 
-        assertFalse(categories.isEmpty());
-        assertTrue(categories.size() >= 5, "Expected at least 5 reference categories");
+        assertEquals(REF_2_CATEGORY_COUNT, categories.size(), "REF-2 requires six reference categories");
 
         for (ReferenceCategory cat : categories) {
             assertFalse(cat.category().isBlank());
