@@ -485,6 +485,113 @@ class MatchServiceTest {
         assertEquals(0, result.getAllPositions().size());
     }
 
+    // --- findMatches(String, String, int, AtomicBoolean, boolean) ---
+
+    @Test
+    void regexOverloadEmptyPatternReturnsEmptyResult() {
+        MatchServiceResult result = service.findMatches("", "some text", 0, new AtomicBoolean(), true);
+
+        assertFalse(result.isError());
+        assertFalse(result.hasWarning());
+        assertFalse(result.isCancelled());
+        assertEquals(0, result.getTotalCount());
+        assertTrue(result.getMatches().isEmpty());
+    }
+
+    @Test
+    void regexOverloadNullPatternReturnsEmptyResult() {
+        MatchServiceResult result = service.findMatches(null, "some text", 0, new AtomicBoolean(), true);
+
+        assertFalse(result.isError());
+        assertEquals(0, result.getTotalCount());
+    }
+
+    @Test
+    void regexOverloadSyntaxErrorCarriesDescriptionAndPosition() {
+        MatchServiceResult result = service.findMatches("ab(c", "abc", 0, new AtomicBoolean(), true);
+
+        assertTrue(result.isError());
+        assertEquals("Unclosed group", result.getErrorDescription());
+        assertEquals(4, result.getErrorIndex());
+        assertTrue(result.getMatches().isEmpty());
+        assertEquals(0, result.getTotalCount());
+    }
+
+    @Test
+    void regexOverloadInvalidFlagsReturnsErrorWithNoPosition() {
+        MatchServiceResult result = service.findMatches("abc", "abc", Integer.MAX_VALUE, new AtomicBoolean(), true);
+
+        assertTrue(result.isError());
+        assertNotNull(result.getErrorDescription());
+        assertEquals(-1, result.getErrorIndex());
+    }
+
+    @Test
+    void regexOverloadAppliesFlags() {
+        MatchServiceResult result =
+                service.findMatches("cat", "Cat CAT cat", Pattern.CASE_INSENSITIVE, new AtomicBoolean(), false);
+
+        assertTrue(result.isSuccess());
+        assertEquals(3, result.getTotalCount());
+    }
+
+    @Test
+    void regexOverloadRecordsAllPositionsWhenAsked() {
+        MatchServiceResult result = service.findMatches("ab", "ab ".repeat(20_000), 0, new AtomicBoolean(), true);
+
+        assertTrue(result.isSuccess());
+        assertEquals(20_000, result.getTotalCount());
+        assertEquals(10_000, result.getMatches().size());
+        assertEquals(20_000, result.getAllPositions().size());
+    }
+
+    @Test
+    void regexOverloadSkipsPositionsWhenNotAsked() {
+        MatchServiceResult result = service.findMatches("a", "aaa", 0, new AtomicBoolean(), false);
+
+        assertTrue(result.isSuccess());
+        assertFalse(result.hasAllPositions());
+    }
+
+    @Test
+    void regexOverloadHonoursCancelFlag() {
+        MatchServiceResult result = service.findMatches("\\d+", "abc 123", 0, new AtomicBoolean(true), true);
+
+        assertTrue(result.isCancelled());
+        assertEquals(0, result.getTotalCount());
+    }
+
+    @Test
+    void regexOverloadReportsTimeout() {
+        MatchServiceResult result =
+                new MatchService(100).findMatches(CATASTROPHIC_REGEX, CATASTROPHIC_TEXT, 0, new AtomicBoolean(), true);
+
+        assertTrue(result.hasWarning());
+        assertEquals(MatchService.TIMEOUT_WARNING, result.getWarning());
+    }
+
+    @Test
+    void regexOverloadRejectsNullCancelFlag() {
+        assertThrows(IllegalArgumentException.class, () -> service.findMatches("a", "a", 0, null, true));
+    }
+
+    @Test
+    void regexOverloadMatchesPatternOverloadForSamePattern() {
+        String text = "baab";
+        MatchServiceResult viaRegex = service.findMatches("a*", text, 0, new AtomicBoolean(), true);
+        MatchServiceResult viaPattern =
+                service.findMatches(service.compilePattern("a*", 0), text, new AtomicBoolean(), true);
+
+        MatchPositions expected = viaPattern.getAllPositions();
+        MatchPositions actual = viaRegex.getAllPositions();
+        assertEquals(viaPattern.getTotalCount(), viaRegex.getTotalCount());
+        assertEquals(expected.size(), actual.size());
+        for (int i = 0; i < expected.size(); i++) {
+            assertEquals(expected.getStart(i), actual.getStart(i));
+            assertEquals(expected.getEnd(i), actual.getEnd(i));
+        }
+    }
+
     // --- testMatch ---
 
     @Test

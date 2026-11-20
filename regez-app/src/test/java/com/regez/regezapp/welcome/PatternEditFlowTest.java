@@ -129,7 +129,7 @@ class PatternEditFlowTest {
         flowAnswering(true).edit(saved());
         PatternSaver saver = new PatternSaver(store);
 
-        saver.save(workspace.loadedName, EDITED_PATTERN, 0, prompt -> true);
+        saver.save(workspace.loadedName, EDITED_PATTERN, 0, false, prompt -> true);
 
         assertEquals(countBefore, store.getAll().size());
         assertEquals(EDITED_PATTERN, saved().getPattern());

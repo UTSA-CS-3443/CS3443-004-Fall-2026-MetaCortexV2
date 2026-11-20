@@ -19,7 +19,6 @@ import java.nio.file.Path;
 import java.util.Objects;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
-import java.util.regex.PatternSyntaxException;
 import javafx.application.Platform;
 import javafx.css.PseudoClass;
 import javafx.scene.control.Button;
@@ -129,21 +128,19 @@ public class FolderModePane extends VBox implements FolderScanCoordinator.Listen
     }
 
     /**
-     * Rerun the match stage for a new pattern or flags. Invalid patterns
-     * are treated as empty here; the Workspace already shows the error.
+     * Rerun the match stage for a new pattern or flags. Does no regex
+     * work itself, so it is safe to call on the FX thread. Callers pass
+     * an empty pattern when the pattern is invalid: the Workspace checks
+     * it through MatchService on its background executor and shows the
+     * error itself, so the tree just shows no counts.
      *
-     * @param regex the pattern text
+     * @param regex the pattern text, already checked by the caller; null
+     *              is treated as empty
      * @param flags Pattern flag bitmask
      */
     public void setPattern(String regex, int flags) {
-        String effective = regex == null ? "" : regex;
-        try {
-            matchService.compilePattern(effective, flags);
-        } catch (PatternSyntaxException e) {
-            effective = "";
-        }
-        patternText = effective;
-        coordinator.setPattern(effective, flags);
+        patternText = regex == null ? "" : regex;
+        coordinator.setPattern(patternText, flags);
     }
 
     private void browse() {

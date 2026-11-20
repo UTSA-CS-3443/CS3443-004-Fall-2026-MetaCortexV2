@@ -56,7 +56,7 @@ class PatternSaverTest {
     /** A new name is created without asking, and the store lists it at once. */
     @Test
     void saveNewNameCreatesWithoutAsking() {
-        Optional<SavedPattern> saved = saver.save("Digits", WORKING, 0, answering(false));
+        Optional<SavedPattern> saved = saver.save("Digits", WORKING, 0, false, answering(false));
 
         assertTrue(saved.isPresent());
         assertTrue(prompts.isEmpty());
@@ -66,7 +66,8 @@ class PatternSaverTest {
     /** A pattern with a syntax error can still be saved. */
     @Test
     void saveBrokenPatternIsAllowed() {
-        SavedPattern saved = saver.save("WIP", BROKEN, 0, answering(false)).orElseThrow();
+        SavedPattern saved =
+                saver.save("WIP", BROKEN, 0, true, answering(false)).orElseThrow();
 
         assertEquals(BROKEN, saved.getPattern());
         assertTrue(saved.hasWarning());
@@ -77,7 +78,7 @@ class PatternSaverTest {
     void saveExistingNameConfirmedOverwrites() {
         store.create("Digits", WORKING, 0);
 
-        SavedPattern saved = saver.save("Digits", "\\d{3}", Pattern.CASE_INSENSITIVE, answering(true))
+        SavedPattern saved = saver.save("Digits", "\\d{3}", Pattern.CASE_INSENSITIVE, false, answering(true))
                 .orElseThrow();
 
         assertEquals(1, prompts.size());
@@ -91,7 +92,7 @@ class PatternSaverTest {
     void saveExistingNameDeclinedLeavesEntryUnchanged() {
         store.create("Digits", WORKING, 0);
 
-        Optional<SavedPattern> saved = saver.save("Digits", "\\w+", 0, answering(false));
+        Optional<SavedPattern> saved = saver.save("Digits", "\\w+", 0, false, answering(false));
 
         assertTrue(saved.isEmpty());
         assertEquals(WORKING, store.find("Digits").orElseThrow().getPattern());
@@ -102,7 +103,7 @@ class PatternSaverTest {
     void saveDifferentCaseNamesExistingEntry() {
         store.create("Digits", WORKING, 0);
 
-        saver.save("  digits ", WORKING, 0, answering(true));
+        saver.save("  digits ", WORKING, 0, false, answering(true));
 
         assertEquals("Digits", prompts.get(0).name());
         assertEquals("Overwrite Digits?", prompts.get(0).header());
@@ -118,10 +119,21 @@ class PatternSaverTest {
     void overwriteWorkingWithBrokenNotesSyntaxError() {
         store.create("Digits", WORKING, 0);
 
-        saver.save("Digits", BROKEN, 0, answering(true));
+        saver.save("Digits", BROKEN, 0, true, answering(true));
 
         assertTrue(prompts.get(0).addsSyntaxError());
         assertTrue(prompts.get(0).content().contains(PatternSaver.OverwritePrompt.SYNTAX_ERROR_NOTE));
+    }
+
+    /** Replacing a working pattern with another working one adds no note. */
+    @Test
+    void overwriteWorkingWithWorkingHasNoNote() {
+        store.create("Digits", WORKING, 0);
+
+        saver.save("Digits", "\\d{3}", 0, false, answering(true));
+
+        assertFalse(prompts.get(0).addsSyntaxError());
+        assertFalse(prompts.get(0).content().contains(PatternSaver.OverwritePrompt.SYNTAX_ERROR_NOTE));
     }
 
     /** Replacing a broken pattern with another broken one adds no note. */
@@ -129,7 +141,7 @@ class PatternSaverTest {
     void overwriteBrokenWithBrokenHasNoNote() {
         store.create("WIP", BROKEN, 0);
 
-        saver.save("WIP", OTHER_BROKEN, 0, answering(true));
+        saver.save("WIP", OTHER_BROKEN, 0, true, answering(true));
 
         assertFalse(prompts.get(0).addsSyntaxError());
         assertFalse(prompts.get(0).content().contains(PatternSaver.OverwritePrompt.SYNTAX_ERROR_NOTE));
@@ -140,7 +152,7 @@ class PatternSaverTest {
     void overwriteBrokenWithWorkingHasNoNote() {
         store.create("WIP", BROKEN, 0);
 
-        saver.save("WIP", WORKING, 0, answering(true));
+        saver.save("WIP", WORKING, 0, false, answering(true));
 
         assertFalse(prompts.get(0).addsSyntaxError());
     }
@@ -150,7 +162,7 @@ class PatternSaverTest {
     void saveAsNewKeepsOriginal() {
         store.create("Digits", WORKING, 0);
 
-        saver.save("Digits WIP", BROKEN, 0, answering(false));
+        saver.save("Digits WIP", BROKEN, 0, true, answering(false));
 
         assertEquals(WORKING, store.find("Digits").orElseThrow().getPattern());
         assertEquals(BROKEN, store.find("Digits WIP").orElseThrow().getPattern());
@@ -159,19 +171,19 @@ class PatternSaverTest {
     /** A blank name is rejected before the store is touched. */
     @Test
     void saveBlankNameThrows() {
-        assertThrows(IllegalArgumentException.class, () -> saver.save("  ", WORKING, 0, answering(true)));
+        assertThrows(IllegalArgumentException.class, () -> saver.save("  ", WORKING, 0, false, answering(true)));
     }
 
     /** A null name is rejected. */
     @Test
     void saveNullNameThrows() {
-        assertThrows(IllegalArgumentException.class, () -> saver.save(null, WORKING, 0, answering(true)));
+        assertThrows(IllegalArgumentException.class, () -> saver.save(null, WORKING, 0, false, answering(true)));
     }
 
     /** A null pattern is rejected. */
     @Test
     void saveNullPatternThrows() {
-        assertThrows(IllegalArgumentException.class, () -> saver.save("Name", null, 0, answering(true)));
+        assertThrows(IllegalArgumentException.class, () -> saver.save("Name", null, 0, false, answering(true)));
     }
 
     /** exists treats null as "not linked" rather than throwing. */
@@ -193,24 +205,6 @@ class PatternSaverTest {
     @Test
     void constructNullStoreThrows() {
         assertThrows(NullPointerException.class, () -> new PatternSaver(null));
-    }
-
-    /** Valid patterns report no syntax error. */
-    @Test
-    void hasSyntaxErrorFalseForValidPattern() {
-        assertFalse(PatternSaver.hasSyntaxError(WORKING, 0));
-    }
-
-    /** Unclosed groups report a syntax error. */
-    @Test
-    void hasSyntaxErrorTrueForUnclosedGroup() {
-        assertTrue(PatternSaver.hasSyntaxError(BROKEN, 0));
-    }
-
-    /** Undefined flag bits count as an error, matching SavedPattern. */
-    @Test
-    void hasSyntaxErrorTrueForUndefinedFlags() {
-        assertTrue(PatternSaver.hasSyntaxError(WORKING, Integer.MIN_VALUE));
     }
 
     /** A prompt without a name is a programming error. */
