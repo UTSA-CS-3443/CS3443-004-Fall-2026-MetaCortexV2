@@ -714,6 +714,7 @@ public class WorkspaceController implements WorkspaceContract {
 
         executor.submit(() -> {
             MatchServiceResult result;
+            boolean failed = false;
             try {
                 // Record every match's position so highlights cover matches
                 // past the 10,000 the list stores (WS-21, WS-33).
@@ -721,25 +722,34 @@ public class WorkspaceController implements WorkspaceContract {
             } catch (RuntimeException e) {
                 e.printStackTrace();
                 result = MatchServiceResult.error("Unexpected error: " + e.getMessage(), -1);
+                failed = true;
             }
             MatchServiceResult finalResult = result;
+            // An error result from a failed match says nothing about the
+            // pattern's syntax, so only a real compile error counts.
+            boolean syntaxError = finalResult.isError() && !failed;
+            boolean checked = !finalResult.isCancelled() && !failed;
             Platform.runLater(() -> {
                 // Drop the result if the text was edited while it ran;
                 // the rematch scheduled by that edit replaces it.
                 if (currentCancel.get() || version != textVersion) {
                     return;
                 }
-                if (!finalResult.isCancelled()) {
+                if (checked) {
                     // A timeout or too-complex warning still means the
                     // pattern compiled, so only an error counts here.
+                    // After a failed match these stay as they were, so
+                    // "Save pattern" checks the pattern itself.
                     lastCheckedPattern = regex;
                     lastCheckedFlags = flags;
-                    lastCheckedHasError = finalResult.isError();
+                    lastCheckedHasError = syntaxError;
                 }
                 if (inFolderMode) {
                     // Reuse this run's syntax check: the folder pane gets an
                     // invalid pattern as empty, since the error is shown here.
-                    folderPane.setPattern(finalResult.isError() ? "" : regex, flags);
+                    // A pattern whose match failed for another reason is
+                    // passed on, so the folder counts are not cleared.
+                    folderPane.setPattern(syntaxError ? "" : regex, flags);
                 }
                 displayResult(regex, finalResult);
             });
