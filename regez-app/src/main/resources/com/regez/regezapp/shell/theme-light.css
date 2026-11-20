@@ -23,6 +23,8 @@
     -rz-highlight-selected-border: #92400e;
     -rz-empty-match: #9c78f8;
     -rz-text-selection: #c7d7f5;
+    -rz-scrollbar-thumb: #8c8a84;
+    -rz-scrollbar-thumb-hover: #6b6964;
 
     -fx-font-family: "Inter";
     -fx-font-size: 14px;
@@ -654,4 +656,56 @@
 .saved-patterns-empty {
     -fx-text-fill: -rz-text-muted;
     -fx-padding: 16 24;
+}
+
+/* ── Scroll bars ──────────────────────────────── */
+
+/* Thin, arrowless bar in place of Modena's boxed default, for every
+   ScrollPane, TreeView, and RichTextFX VirtualizedScrollPane */
+.scroll-bar {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
+.scroll-bar:vertical {
+    -fx-pref-width: 8;
+}
+
+.scroll-bar:horizontal {
+    -fx-pref-height: 8;
+}
+
+.scroll-bar .track,
+.scroll-bar .track-background {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+
+.scroll-bar .thumb {
+    -fx-background-color: -rz-scrollbar-thumb;
+    -fx-background-insets: 0;
+    -fx-background-radius: 4;
+}
+
+.scroll-bar .thumb:hover,
+.scroll-bar .thumb:pressed {
+    -fx-background-color: -rz-scrollbar-thumb-hover;
+}
+
+.scroll-bar .increment-button,
+.scroll-bar .decrement-button {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+
+.scroll-bar .increment-arrow,
+.scroll-bar .decrement-arrow {
+    -fx-shape: " ";
+    -fx-padding: 0;
+}
+
+.scroll-pane > .corner,
+.virtual-flow > .corner {
+    -fx-background-color: transparent;
 }
