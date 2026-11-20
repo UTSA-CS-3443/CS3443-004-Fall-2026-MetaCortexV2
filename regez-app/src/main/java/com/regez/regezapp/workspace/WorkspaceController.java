@@ -184,11 +184,15 @@ public class WorkspaceController implements WorkspaceContract {
     private boolean lastCheckedHasError;
 
     /**
-     * True while "Save pattern" waits for the current pattern to be
-     * checked, because it was pressed before the debounced match ran.
-     * The match result reopens savePattern. FX thread only.
+     * Cancel flag of the compile check that "Save pattern" is waiting on,
+     * because it was pressed before the debounced match ran; null when
+     * no save is waiting. Each check has its own flag, so a check that
+     * finishes after a newer one started is ignored. scheduleMatch
+     * cancels it, so a pattern edit drops the pending save instead of
+     * opening the dialog for a pattern the user did not save.
+     * FX thread only.
      */
-    private boolean saveWaitingForCheck;
+    private AtomicBoolean pendingSaveCheck;
 
     /** Text mode content view (WS-2, WS-23). */
     private CodeArea codeArea;
@@ -214,6 +218,18 @@ public class WorkspaceController implements WorkspaceContract {
      */
     private final ExecutorService fileExecutor = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "regez-file");
+        t.setDaemon(true);
+        return t;
+    });
+
+    /**
+     * Runs the compile-only check "Save pattern" waits on when the last
+     * match result is out of date. Separate from the match executor so
+     * Save never waits behind a slow pattern's match, which can run for
+     * up to 2 s before timing out.
+     */
+    private final ExecutorService saveCheckExecutor = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "regez-save-check");
         t.setDaemon(true);
         return t;
     });
@@ -324,10 +340,10 @@ public class WorkspaceController implements WorkspaceContract {
      */
     @FXML
     private void initialize() {
-        flagButtons.put(flagI, RegexFlags.FLAG_MAP.get("i"));
-        flagButtons.put(flagM, RegexFlags.FLAG_MAP.get("m"));
-        flagButtons.put(flagS, RegexFlags.FLAG_MAP.get("s"));
-        flagButtons.put(flagX, RegexFlags.FLAG_MAP.get("x"));
+        flagButtons.put(flagI, RegexFlags.CASE_INSENSITIVE);
+        flagButtons.put(flagM, RegexFlags.MULTILINE);
+        flagButtons.put(flagS, RegexFlags.DOTALL);
+        flagButtons.put(flagX, RegexFlags.COMMENTS);
 
         debounce.setOnFinished(e -> runMatch());
         patternInput.textProperty().addListener((obs, old, val) -> scheduleMatch());
@@ -355,9 +371,11 @@ public class WorkspaceController implements WorkspaceContract {
      *
      * Whether the pattern has a syntax error comes from the last match
      * result, so nothing is compiled on the FX thread. If the pattern or
-     * flags changed since that result (Save pressed within the debounce),
-     * the match runs now on the background executor and its result calls
-     * this method again.
+     * flags changed since that result (Save pressed within the debounce,
+     * or while a slow match is still running), a compile-only check runs
+     * on its own executor, so Save never waits on a slow pattern, and its
+     * result opens the dialog. Editing the pattern or flags while the
+     * check runs drops the save.
      */
     @FXML
     private void savePattern() {
@@ -366,13 +384,45 @@ public class WorkspaceController implements WorkspaceContract {
         }
         String pattern = patternInput.getText();
         int flags = currentFlagBitmask();
-        if (!pattern.equals(lastCheckedPattern) || flags != lastCheckedFlags) {
-            saveWaitingForCheck = true;
-            debounce.stop();
-            runMatch();
+        if (pattern.equals(lastCheckedPattern) && flags == lastCheckedFlags) {
+            showSaveDialog(pattern, flags, lastCheckedHasError);
             return;
         }
-        boolean hasSyntaxError = lastCheckedHasError;
+        AtomicBoolean check = new AtomicBoolean();
+        pendingSaveCheck = check;
+        saveCheckExecutor.submit(() -> {
+            boolean hasError;
+            try {
+                // Empty text: only whether the pattern compiles matters here.
+                hasError = matchService
+                        .findMatches(pattern, "", flags, check, false)
+                        .isError();
+            } catch (RuntimeException e) {
+                LOG.log(Level.WARNING, "Could not check pattern before saving", e);
+                // Only affects the dialog's note; the saved entry records
+                // its own compile error.
+                hasError = false;
+            }
+            boolean finalHasError = hasError;
+            Platform.runLater(() -> {
+                // The pattern changed, or a newer Save replaced this check.
+                if (pendingSaveCheck != check) {
+                    return;
+                }
+                pendingSaveCheck = null;
+                showSaveDialog(pattern, flags, finalHasError);
+            });
+        });
+    }
+
+    /**
+     * Ask for a name and save the given pattern and flags. FX thread only.
+     *
+     * @param pattern        the pattern to save
+     * @param flags          its Java Pattern flags
+     * @param hasSyntaxError true if MatchService found a syntax error in it
+     */
+    private void showSaveDialog(String pattern, int flags, boolean hasSyntaxError) {
         String linked = patternSaver.exists(linkedPatternName) ? linkedPatternName : null;
         Optional<String> name = SavePatternDialog.show(ownerWindow(), linked, hasSyntaxError);
         if (name.isEmpty()) {
@@ -624,9 +674,16 @@ public class WorkspaceController implements WorkspaceContract {
         node.setManaged(shown);
     }
 
-    /** Restart the debounce timer so runMatch fires after the delay. */
+    /**
+     * Restart the debounce timer so runMatch fires after the delay, and
+     * drop any save waiting on a check of the old pattern.
+     */
     private void scheduleMatch() {
         cancelFlag.set(true);
+        if (pendingSaveCheck != null) {
+            pendingSaveCheck.set(true);
+            pendingSaveCheck = null;
+        }
         debounce.playFromStart();
     }
 
@@ -681,10 +738,6 @@ public class WorkspaceController implements WorkspaceContract {
                     folderPane.setPattern(finalResult.isError() ? "" : regex, flags);
                 }
                 displayResult(regex, finalResult);
-                if (saveWaitingForCheck) {
-                    saveWaitingForCheck = false;
-                    savePattern();
-                }
             });
         });
     }
