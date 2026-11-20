@@ -26,6 +26,7 @@ public final class RegexFlags {
      * This is done to avoid manually entering strings which often leads to bugs
      */
     public static final int CASE_INSENSITIVE = Pattern.CASE_INSENSITIVE;
+
     public static final int MULTILINE = Pattern.MULTILINE;
     public static final int DOTALL = Pattern.DOTALL;
     public static final int COMMENTS = Pattern.COMMENTS;
