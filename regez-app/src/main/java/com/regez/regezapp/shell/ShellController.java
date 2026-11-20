@@ -27,11 +27,18 @@ import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.VBox;
 
 public class ShellController {
     private static final PseudoClass ACTIVE = PseudoClass.getPseudoClass("active");
     private static final Logger LOG = System.getLogger(ShellController.class.getName());
+    private static final String SCREEN_STYLE = "screen";
+    private static final String SCREEN_TITLE_STYLE = "screen-title";
+    private static final String SCREEN_NOTE_STYLE = "screen-note";
+    private static final String UNAVAILABLE_MESSAGE =
+            "The %s screen couldn't be opened. The other screens still work. Details are in the log.";
 
     @FXML
     private BorderPane root;
@@ -79,8 +86,10 @@ public class ShellController {
         workspaceContract = controller;
         welcomeController.setWorkspace(workspaceContract);
 
-        tutorial = load("/com/regez/regezapp/tutorial/tutorial.fxml");
-        reference = load("/com/regez/regezapp/reference/reference.fxml");
+        // Welcome and Workspace are essential, so their failures stop startup.
+        // Tutorial and Reference are not: a failure there shows a placeholder.
+        tutorial = loadOptional("/com/regez/regezapp/tutorial/tutorial.fxml", "Tutorial");
+        reference = loadOptional("/com/regez/regezapp/reference/reference.fxml", "Reference");
         showHome();
     }
 
@@ -135,6 +144,34 @@ public class ShellController {
             LOG.log(Level.ERROR, "Could not open saved patterns file " + file, e);
             return Optional.empty();
         }
+    }
+
+    /**
+     * Loads a non-essential screen, showing a placeholder if it fails so
+     * the other screens still open.
+     *
+     * @param path the classpath location of the FXML file
+     * @param screenName the screen's name as shown on its tab
+     * @return the loaded screen, or a placeholder explaining it could not open
+     */
+    private Parent loadOptional(String path, String screenName) {
+        return ScreenLoading.loadOrFallback(path, () -> load(path), () -> unavailableScreen(screenName), LOG);
+    }
+
+    /**
+     * Builds the placeholder shown in place of a screen that failed to load.
+     *
+     * @param screenName the screen's name as shown on its tab
+     * @return a screen with the name and a short explanation
+     */
+    private static Parent unavailableScreen(String screenName) {
+        Label title = new Label(screenName);
+        title.getStyleClass().add(SCREEN_TITLE_STYLE);
+        Label note = new Label(String.format(UNAVAILABLE_MESSAGE, screenName));
+        note.getStyleClass().add(SCREEN_NOTE_STYLE);
+        VBox screen = new VBox(title, note);
+        screen.getStyleClass().add(SCREEN_STYLE);
+        return screen;
     }
 
     /**
