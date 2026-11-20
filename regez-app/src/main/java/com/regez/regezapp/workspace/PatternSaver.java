@@ -82,9 +82,12 @@ public final class PatternSaver {
     /**
      * Saves a pattern under a name. A pattern with a syntax error is
      * saved like any other, so unfinished work can be kept. The caller
-     * says whether the pattern has a syntax error, so this class never
-     * compiles a pattern; the Workspace knows from its last match result,
-     * which MatchService produced off the FX thread.
+     * says whether the pattern has a syntax error, so this class does not
+     * compile the pattern to find out; the Workspace knows from its last
+     * match result, which MatchService produced off the FX thread. The
+     * store still compiles the pattern once when it builds the
+     * SavedPattern, to record its error, and that runs on the caller's
+     * thread.
      *
      * @param name the name to save under; trimmed, compared case-insensitively
      * @param pattern the regular expression text

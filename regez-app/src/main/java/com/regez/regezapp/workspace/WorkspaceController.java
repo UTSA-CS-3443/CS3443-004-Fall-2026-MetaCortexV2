@@ -370,7 +370,11 @@ public class WorkspaceController implements WorkspaceContract {
      * is shown (WS-52).
      *
      * Whether the pattern has a syntax error comes from the last match
-     * result, so nothing is compiled on the FX thread. If the pattern or
+     * result, so the Workspace does not compile the pattern on the FX
+     * thread to find out. Saving itself still compiles it once on the FX
+     * thread: the store builds a SavedPattern, which compiles the pattern
+     * to record its error (regez-core, so the CI regex check does not
+     * cover it). If the pattern or
      * flags changed since that result (Save pressed within the debounce,
      * or while a slow match is still running), a compile-only check runs
      * on its own executor, so Save never waits on a slow pattern, and its
