@@ -502,10 +502,6 @@
     -fx-text-fill: -rz-text-muted;
 }
 
-.file-view-body {
-    -fx-font-size: 13px;
-}
-
 /* ── Welcome screen (WEL-1 to WEL-3) ────────────── */
 
 .welcome-screen {
