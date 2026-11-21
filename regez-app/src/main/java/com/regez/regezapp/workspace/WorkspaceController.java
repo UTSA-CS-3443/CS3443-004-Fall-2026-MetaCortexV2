@@ -24,6 +24,7 @@ import com.regez.core.storage.SavedPattern;
 import com.regez.core.storage.Settings;
 import com.regez.regezapp.workspace.folder.FileViewPane;
 import com.regez.regezapp.workspace.folder.FolderModePane;
+import com.regez.regezapp.workspace.matches.MatchesPanel;
 import java.io.File;
 import java.io.UncheckedIOException;
 import java.lang.System.Logger;
@@ -155,6 +156,9 @@ public class WorkspaceController implements WorkspaceContract {
     private StackPane folderContent;
 
     @FXML
+    private VBox matchesColumn;
+
+    @FXML
     private StackPane savePatternHolder;
 
     @FXML
@@ -260,6 +264,9 @@ public class WorkspaceController implements WorkspaceContract {
 
     private final FileViewPane fileView = new FileViewPane();
     private boolean folderMode;
+
+    /** Right-column list of matches (WS-30 to WS-33). */
+    private final MatchesPanel matchesPanel = new MatchesPanel();
 
     /** Folder-wide totals, e.g. "12 matches in 3 files", or null when there is nothing to report. */
     private String folderSummary;
@@ -376,6 +383,7 @@ public class WorkspaceController implements WorkspaceContract {
 
         initContentView();
         initFolderMode();
+        initMatchesPanel();
         initSourceToggle();
         Tooltip.install(savePatternHolder, saveUnavailableTooltip);
     }
@@ -547,6 +555,12 @@ public class WorkspaceController implements WorkspaceContract {
             }
         });
         folderPane.setOnTotalsChanged(this::showFolderTotals);
+    }
+
+    /** Add the Matches panel under "Save pattern", filling the rest of the right column. */
+    private void initMatchesPanel() {
+        matchesColumn.getChildren().add(matchesPanel);
+        VBox.setVgrow(matchesPanel, Priority.ALWAYS);
     }
 
     /**

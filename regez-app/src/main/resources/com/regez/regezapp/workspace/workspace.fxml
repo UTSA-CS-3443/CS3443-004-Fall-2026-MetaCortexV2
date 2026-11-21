@@ -95,14 +95,13 @@
     </StackPane>
   </VBox>
 
-  <!-- Right column (MATCHES) — match list is W-4 -->
-  <VBox styleClass="workspace-right" prefWidth="260" minWidth="260" maxWidth="260">
+  <!-- Right column: Save pattern, then the Matches panel (W-4), added by the controller -->
+  <VBox fx:id="matchesColumn" styleClass="workspace-right" prefWidth="260" minWidth="260" maxWidth="260">
     <!-- Disabled until the shell provides a pattern store. The holder carries
          the "unavailable" tooltip, since a disabled button shows none. -->
     <StackPane fx:id="savePatternHolder">
       <Button fx:id="savePatternButton" text="Save pattern" styleClass="source-button"
               maxWidth="Infinity" disable="true" onAction="#savePattern"/>
     </StackPane>
-    <Label text="MATCHES" styleClass="workspace-section-heading"/>
   </VBox>
 </HBox>

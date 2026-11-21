@@ -502,6 +502,81 @@
     -fx-text-fill: -rz-text-muted;
 }
 
+/* ── Matches panel (WS-30 to WS-33) ─────────────── */
+
+.matches-panel {
+    -fx-spacing: 8;
+}
+
+.matches-header {
+    -fx-alignment: baseline-left;
+}
+
+.matches-total,
+.matches-range {
+    -fx-font-size: 11px;
+    -fx-text-fill: -rz-text-muted;
+}
+
+.matches-cap-notice {
+    -fx-font-size: 12px;
+    -fx-text-fill: -rz-warning;
+    -fx-background-color: -rz-warning-bg;
+    -fx-background-radius: 6;
+    -fx-padding: 6 8;
+}
+
+.matches-list {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
+.matches-list .match-row {
+    -fx-background-color: transparent;
+    -fx-background-radius: 6;
+    -fx-padding: 4 8;
+    -fx-cursor: hand;
+}
+
+.matches-list .match-row:empty {
+    -fx-cursor: default;
+}
+
+.matches-list .match-row:hover {
+    -fx-background-color: -rz-hover;
+}
+
+.matches-list .match-row:selected {
+    -fx-background-color: -rz-hover;
+    -fx-border-color: transparent transparent transparent -rz-highlight-selected-border;
+    -fx-border-width: 0 0 0 3;
+}
+
+.match-row-lines {
+    -fx-spacing: 2;
+}
+
+.match-row-text {
+    -fx-font-size: 13px;
+    -fx-text-fill: -rz-text;
+}
+
+.match-row:empty-match .match-row-text {
+    -fx-text-fill: -rz-text-muted;
+    -fx-font-style: italic;
+}
+
+.match-row-location {
+    -fx-font-size: 11px;
+    -fx-text-fill: -rz-text-muted;
+}
+
+.match-row-tooltip {
+    -fx-font-family: "JetBrains Mono";
+    -fx-font-size: 12px;
+}
+
 /* ── Welcome screen (WEL-1 to WEL-3) ────────────── */
 
 .welcome-screen {
