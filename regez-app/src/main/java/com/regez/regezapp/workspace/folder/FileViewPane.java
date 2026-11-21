@@ -45,6 +45,9 @@ public class FileViewPane extends VBox {
 
     private int revealedTo;
 
+    /** Converts offsets in the shown file's text to the view, which turns each \r\n into one \n. */
+    private ViewOffsetMap offsets = ViewOffsetMap.none();
+
     public FileViewPane() {
         getStyleClass().add("file-view");
 
@@ -80,9 +83,11 @@ public class FileViewPane extends VBox {
         header.setText(relativePath.toString());
         if (content.text() != null) {
             setBodyText(content.text());
+            offsets = ViewOffsetMap.of(content.text());
             showBody(true);
         } else {
             setBodyText("");
+            offsets = ViewOffsetMap.none();
             message.setText(content.error());
             showBody(false);
         }
@@ -92,6 +97,7 @@ public class FileViewPane extends VBox {
     public void clear() {
         header.setText("");
         setBodyText("");
+        offsets = ViewOffsetMap.none();
         message.setText(EMPTY_MESSAGE);
         showBody(false);
     }
@@ -102,14 +108,17 @@ public class FileViewPane extends VBox {
      * case the file changed on disk after the scan. Only one match is
      * marked at a time; revealing another clears the previous mark.
      *
-     * @param start start offset of the match (inclusive)
-     * @param end   end offset of the match (exclusive); equal to start for
-     *              a zero-length match, which only moves the caret there
+     * @param start start offset of the match (inclusive) in the file's
+     *              text as read, the text the match ran on; converted
+     *              here because the view stores each \r\n as one \n
+     * @param end   end offset of the match (exclusive), likewise; equal to
+     *              start for a zero-length match, which only moves the
+     *              caret there
      */
     public void reveal(int start, int end) {
         int length = body.getLength();
-        int from = Math.max(0, Math.min(start, length));
-        int to = Math.max(from, Math.min(end, length));
+        int from = Math.max(0, Math.min(offsets.toView(Math.max(0, start)), length));
+        int to = Math.max(from, Math.min(offsets.toView(Math.max(0, end)), length));
 
         clearReveal();
         if (to > from) {
@@ -139,8 +148,11 @@ public class FileViewPane extends VBox {
         body.showParagraphAtTop(0);
     }
 
-    /** Remove the style from the last revealed match. */
-    private void clearReveal() {
+    /**
+     * Remove the mark from the last revealed match, for when the matches
+     * it came from are replaced. The view does not scroll.
+     */
+    public void clearReveal() {
         int to = Math.min(revealedTo, body.getLength());
         if (revealedFrom < to) {
             body.setStyle(revealedFrom, to, Collections.emptyList());
