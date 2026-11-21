@@ -305,6 +305,31 @@ class FolderScannerTest {
     }
 
     @Test
+    void matchRecordsLineOfEachMatch() throws IOException {
+        Files.writeString(tempDir.resolve("pets.txt"), "cat\r\ndog\r\ncat\n");
+        scanner.scan(tempDir, null);
+
+        FileMatchResult file = scanner.match("cat", 0, null).getFileResults().get(0);
+
+        assertEquals(2, file.getMatchResult().getMatches().size());
+        assertEquals(1, file.getMatchLine(0));
+        assertEquals(3, file.getMatchLine(1));
+    }
+
+    @Test
+    void matchRecordsLinesForFileRereadFromDisk() throws IOException {
+        FolderScanner capped = new FolderScanner(fileReader, matchService, 100, 1);
+        Files.writeString(tempDir.resolve("a.txt"), "x\ny\ncat");
+
+        ScannedFile entry = capped.scan(tempDir, null).getEntries().get(0);
+        assertEquals(null, entry.getContent());
+
+        FileMatchResult file = capped.match("cat", 0, null).getFileResults().get(0);
+
+        assertEquals(3, file.getMatchLine(0));
+    }
+
+    @Test
     void matchThrowsIfNoScanRun() {
         assertThrows(IllegalStateException.class, () -> scanner.match("test", 0, null));
     }
