@@ -61,6 +61,7 @@ public class FolderModePane extends VBox implements FolderScanCoordinator.Listen
 
     private BiConsumer<Path, FolderScanCoordinator.FileContent> onFileSelected = (path, content) -> {};
     private Consumer<String> onTotalsChanged = totals -> {};
+    private Consumer<FolderMatchResult> onMatchesChanged = result -> {};
 
     private FolderTreeNode rootNode;
     private Path chosenFolder;
@@ -97,7 +98,7 @@ public class FolderModePane extends VBox implements FolderScanCoordinator.Listen
         tree.getStyleClass().add("folder-tree");
         tree.getSelectionModel().selectedItemProperty().addListener((obs, old, item) -> {
             if (item != null) {
-                selectFile(item.getValue());
+                loadFile(item.getValue());
             }
         });
         VBox.setVgrow(tree, Priority.ALWAYS);
@@ -125,6 +126,15 @@ public class FolderModePane extends VBox implements FolderScanCoordinator.Listen
     /** @param handler called with "12 matches in 3 files", or null when there is nothing to report */
     public void setOnTotalsChanged(Consumer<String> handler) {
         this.onTotalsChanged = Objects.requireNonNull(handler, "handler");
+    }
+
+    /**
+     * @param handler called with each new match result for the Matches
+     *                panel, or null when there are no matches to list (a
+     *                new scan began, or the pattern is empty or invalid)
+     */
+    public void setOnMatchesChanged(Consumer<FolderMatchResult> handler) {
+        this.onMatchesChanged = Objects.requireNonNull(handler, "handler");
     }
 
     /**
@@ -159,7 +169,7 @@ public class FolderModePane extends VBox implements FolderScanCoordinator.Listen
         coordinator.scan(chosenFolder);
     }
 
-    private void selectFile(FolderTreeNode node) {
+    private void loadFile(FolderTreeNode node) {
         if (node.isDirectory()) {
             return;
         }
@@ -183,6 +193,7 @@ public class FolderModePane extends VBox implements FolderScanCoordinator.Listen
         setCapWarning(null);
         setFailure(null);
         onTotalsChanged.accept(null);
+        onMatchesChanged.accept(null);
         onFileSelected.accept(null, null);
         showProgress("Reading folder…", ProgressBar.INDETERMINATE_PROGRESS);
     }
@@ -226,9 +237,11 @@ public class FolderModePane extends VBox implements FolderScanCoordinator.Listen
             FolderTreeBuilder.applyCounts(rootNode, result);
             onTotalsChanged.accept(
                     ScanSummaryFormatter.matchTotals(result.getTotalMatches(), result.getFilesMatched()));
+            onMatchesChanged.accept(result);
         } else {
             FolderTreeBuilder.clearCounts(rootNode);
             onTotalsChanged.accept(null);
+            onMatchesChanged.accept(null);
         }
         tree.refresh();
 
@@ -238,7 +251,7 @@ public class FolderModePane extends VBox implements FolderScanCoordinator.Listen
         if (currentFile == null) {
             Path first = FolderTreeBuilder.firstMatchingFile(rootNode);
             if (first != null) {
-                select(first);
+                selectFile(first);
             }
         }
     }
@@ -249,17 +262,25 @@ public class FolderModePane extends VBox implements FolderScanCoordinator.Listen
         setFailure(message);
     }
 
-    /** Select a file in the tree (expanding its folders) and show it. */
-    private void select(Path relativePath) {
+    /**
+     * Select a file in the tree, expanding its folders, and show it
+     * through the file-selected callback. If the file is already
+     * selected, the selection does not change, so no callback follows.
+     *
+     * @param relativePath path of the file relative to the chosen folder
+     * @return true if the file is in the tree
+     */
+    public boolean selectFile(Path relativePath) {
         TreeItem<FolderTreeNode> item = find(tree.getRoot(), relativePath);
         if (item == null) {
-            return;
+            return false;
         }
         for (TreeItem<FolderTreeNode> parent = item.getParent(); parent != null; parent = parent.getParent()) {
             parent.setExpanded(true);
         }
         tree.getSelectionModel().select(item);
         tree.scrollTo(tree.getRow(item));
+        return true;
     }
 
     private static TreeItem<FolderTreeNode> find(TreeItem<FolderTreeNode> from, Path target) {

@@ -24,11 +24,15 @@ import com.regez.core.storage.SavedPattern;
 import com.regez.core.storage.Settings;
 import com.regez.regezapp.workspace.folder.FileViewPane;
 import com.regez.regezapp.workspace.folder.FolderModePane;
+import com.regez.regezapp.workspace.matches.MatchList;
+import com.regez.regezapp.workspace.matches.MatchListBuilder;
+import com.regez.regezapp.workspace.matches.MatchRow;
 import com.regez.regezapp.workspace.matches.MatchesPanel;
 import java.io.File;
 import java.io.UncheckedIOException;
 import java.lang.System.Logger;
 import java.lang.System.Logger.Level;
+import java.nio.file.Path;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -267,6 +271,24 @@ public class WorkspaceController implements WorkspaceContract {
 
     /** Right-column list of matches (WS-30 to WS-33). */
     private final MatchesPanel matchesPanel = new MatchesPanel();
+
+    /**
+     * Rows for each mode, kept apart so switching modes shows that mode's
+     * last matches until its rematch arrives. textMatchList lines up row
+     * for row with the first entries of currentMatches. FX thread only.
+     */
+    private MatchList textMatchList = MatchList.empty();
+
+    private MatchList folderMatchList = MatchList.empty();
+
+    /** Folder mode: the file whose text the file view shows, or null. */
+    private Path shownFolderFile;
+
+    /**
+     * Folder mode: a chosen row whose file is still being opened; revealed
+     * once the file view shows that file. Null when nothing is waiting.
+     */
+    private MatchRow pendingReveal;
 
     /** Folder-wide totals, e.g. "12 matches in 3 files", or null when there is nothing to report. */
     private String folderSummary;
@@ -548,19 +570,66 @@ public class WorkspaceController implements WorkspaceContract {
         VBox.setVgrow(folderPane, Priority.ALWAYS);
         folderContent.getChildren().add(fileView);
         folderPane.setOnFileSelected((path, content) -> {
+            MatchRow reveal = pendingReveal;
+            pendingReveal = null;
             if (path == null) {
                 fileView.clear();
-            } else {
-                fileView.show(path, content);
+                shownFolderFile = null;
+                return;
+            }
+            fileView.show(path, content);
+            shownFolderFile = content.text() != null ? path : null;
+            if (reveal != null && path.equals(shownFolderFile) && reveal.file().equals(path)) {
+                fileView.reveal(reveal.start(), reveal.end());
             }
         });
         folderPane.setOnTotalsChanged(this::showFolderTotals);
+        folderPane.setOnMatchesChanged(result -> {
+            folderMatchList = result == null ? MatchList.empty() : MatchListBuilder.forFolder(result);
+            // The marked match and any waiting one came from the old result.
+            pendingReveal = null;
+            fileView.clearReveal();
+            if (folderMode) {
+                matchesPanel.setMatches(folderMatchList);
+            }
+        });
     }
 
     /** Add the Matches panel under "Save pattern", filling the rest of the right column. */
     private void initMatchesPanel() {
         matchesColumn.getChildren().add(matchesPanel);
         VBox.setVgrow(matchesPanel, Priority.ALWAYS);
+        matchesPanel.setOnRowChosen(this::onMatchRowChosen);
+    }
+
+    /**
+     * Go to the match of a chosen row (WS-31). In Text mode this selects
+     * it in the content view. In Folder mode it selects the row's file in
+     * the tree, which opens it, and marks the match once the file is
+     * shown; a file already shown is marked right away.
+     *
+     * @param row the chosen row
+     */
+    private void onMatchRowChosen(MatchRow row) {
+        if (!folderMode) {
+            if (row.file() == null && row.matchIndex() < currentMatches.size()) {
+                selectMatch(row.matchIndex());
+            }
+            return;
+        }
+        if (row.file() == null) {
+            return;
+        }
+        // Kept even when the file is shown already: if the tree had another
+        // file loading, selecting this one reopens it and reveals again then.
+        pendingReveal = row;
+        if (!folderPane.selectFile(row.file())) {
+            pendingReveal = null;
+            return;
+        }
+        if (row.file().equals(shownFolderFile)) {
+            fileView.reveal(row.start(), row.end());
+        }
     }
 
     /**
@@ -619,6 +688,7 @@ public class WorkspaceController implements WorkspaceContract {
         folderMode = !textMode;
         setShown(folderPane, folderMode);
         setShown(folderContent, folderMode);
+        matchesPanel.setMatches(folderMode ? folderMatchList : textMatchList);
         scheduleMatch();
     }
 
@@ -757,6 +827,9 @@ public class WorkspaceController implements WorkspaceContract {
                 failed = true;
             }
             MatchServiceResult finalResult = result;
+            // Build the Text mode rows here too, off the FX thread; Folder
+            // mode rows come from the folder pane's own match result.
+            MatchList rows = inFolderMode ? null : MatchListBuilder.forText(finalResult, text);
             // An error result from a failed match says nothing about the
             // pattern's syntax, so only a real compile error counts.
             boolean syntaxError = finalResult.isError() && !failed;
@@ -783,7 +856,7 @@ public class WorkspaceController implements WorkspaceContract {
                     // passed on, so the folder counts are not cleared.
                     folderPane.setPattern(syntaxError ? "" : regex, flags);
                 }
-                displayResult(regex, finalResult);
+                displayResult(regex, finalResult, rows);
             });
         });
     }
@@ -810,10 +883,18 @@ public class WorkspaceController implements WorkspaceContract {
      *
      * @param regex  the pattern that produced the result
      * @param result the result from MatchService
+     * @param rows   Text mode rows built from result, or null for a
+     *               Folder mode result, whose rows come from the folder pane
      */
-    private void displayResult(String regex, MatchServiceResult result) {
+    private void displayResult(String regex, MatchServiceResult result, MatchList rows) {
         if (result.isCancelled()) {
             return;
+        }
+        if (rows != null) {
+            textMatchList = rows;
+            if (!folderMode) {
+                matchesPanel.setMatches(rows);
+            }
         }
 
         clearState();
@@ -904,6 +985,11 @@ public class WorkspaceController implements WorkspaceContract {
         }
         selectedMatchIndex = index;
         refreshHighlights();
+        if (!folderMode) {
+            // Keep the list in step with the caret; matches past the list
+            // cap have no row.
+            matchesPanel.selectRow(index < matchesPanel.getMatches().size() ? index : -1);
+        }
     }
 
     /**
