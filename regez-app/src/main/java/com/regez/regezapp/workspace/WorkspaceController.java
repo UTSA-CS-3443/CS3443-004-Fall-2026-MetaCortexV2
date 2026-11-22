@@ -537,18 +537,15 @@ public class WorkspaceController implements WorkspaceContract {
         // Do not observe codeArea.textProperty(): that makes every restyle build
         // and compare the whole document, even though the text is unchanged (#91).
         codeArea.plainTextChanges().subscribe(change -> {
-            int growth = change.getNetLength();
-            // Edits move existing highlights. Widen the styled range by the
-            // change in length, on the side the highlights may have moved
-            // toward, so the next refresh still clears them. Too wide is
-            // harmless to correctness.
-            if (growth > 0) {
-                // Inserted text pushes highlights later.
-                styledTo += growth;
-            } else if (growth < 0) {
-                // Deleted text pulls highlights earlier.
-                styledFrom = Math.max(0, styledFrom + growth);
-            }
+            // Edits move existing highlights, and inserted text is never
+            // highlighted, so the styled range moves with the edit.
+            HighlightPlanner.Range styled = HighlightPlanner.rangeAfterEdit(
+                    new HighlightPlanner.Range(styledFrom, styledTo),
+                    change.getPosition(),
+                    change.getRemovalEnd(),
+                    change.getNetLength());
+            styledFrom = styled.start();
+            styledTo = styled.end();
             setTextContent(codeArea.getText());
         });
         codeArea.getVisibleParagraphs().addListener((InvalidationListener) obs -> onViewportChanged());
