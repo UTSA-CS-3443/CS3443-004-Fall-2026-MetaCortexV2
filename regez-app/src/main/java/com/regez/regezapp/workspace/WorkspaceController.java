@@ -1015,8 +1015,8 @@ public class WorkspaceController implements WorkspaceContract {
     /**
      * Restyle the content view so the highlight window covers the
      * visible paragraphs plus a buffer on each side (WS-21, WS-33).
-     * Styles left over from the previous window are cleared in the
-     * same call. Skipped while the stored matches belong to older
+     * Styles left over from the previous window are cleared.
+     * Skipped while the stored matches belong to older
      * text; the rematch scheduled by the edit refreshes them.
      */
     private void refreshHighlights() {
@@ -1047,10 +1047,20 @@ public class WorkspaceController implements WorkspaceContract {
         HighlightPlanner.Plan plan =
                 HighlightPlanner.plan(currentMatches, currentColorOrdinals, selectedMatchIndex, windowStart, windowEnd);
 
-        // Cover the old window too, so its highlights are cleared.
         int length = codeArea.getLength();
-        int applyFrom = Math.min(windowStart, Math.min(styledFrom, length));
-        int applyTo = Math.max(windowEnd, Math.min(styledTo, length));
+        int oldStart = Math.min(styledFrom, length);
+        int oldEnd = Math.min(styledTo, length);
+        int applyFrom = windowStart;
+        int applyTo = windowEnd;
+        if (HighlightPlanner.rangesOverlap(oldStart, oldEnd, windowStart, windowEnd)) {
+            // One call clears the old window and styles the new one.
+            applyFrom = Math.min(windowStart, oldStart);
+            applyTo = Math.max(windowEnd, oldEnd);
+        } else if (oldEnd > oldStart) {
+            // Clear separately, so the lines between the windows are not restyled.
+            codeArea.setStyleSpans(oldStart, toStyleSpans(List.of(), oldStart, oldEnd));
+        }
+
         codeArea.setStyleSpans(applyFrom, toStyleSpans(plan.spans(), applyFrom, applyTo));
         emptyMatchOverlay.setPositions(plan.emptyMatchPositions());
 

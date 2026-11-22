@@ -57,6 +57,20 @@ public final class HighlightPlanner {
     private HighlightPlanner() {}
 
     /**
+     * Helper function to determine if two match highlight ranges overlap.
+     * Touching ranges count as overlapping.
+     *
+     * @param firstStart start of the first range (inclusive)
+     * @param firstEnd end of the first range (exclusive)
+     * @param secondStart start of the second range (inclusive)
+     * @param secondEnd end of the second range (exclusive)
+     * @return {@code true} if the two ranges overlap, {@code false} otherwise
+     */
+    static boolean rangesOverlap(int firstStart, int firstEnd, int secondStart, int secondEnd) {
+        return firstStart <= secondEnd && secondStart <= firstEnd;
+    }
+
+    /**
      * Number each match for color rotation, counting only matches that
      * get a highlight. Zero-length matches are drawn as markers, not
      * highlights, so counting them would skip colors: a* on "ababa"

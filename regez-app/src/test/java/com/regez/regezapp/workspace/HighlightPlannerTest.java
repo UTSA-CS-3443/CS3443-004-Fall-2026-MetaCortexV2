@@ -1,14 +1,15 @@
 /* *************************************************
  *  Purpose: Tests HighlightPlanner's window clipping,
  *           rotating match colors, selected-match
- *           styling, zero-length marker positions, and
- *           binary search.
+ *           styling, zero-length marker positions,
+ *           binary search, and range overlap.
  ************************************************* */
 
 package com.regez.regezapp.workspace;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -282,6 +283,48 @@ class HighlightPlannerTest {
         assertEquals(1, HighlightPlanner.firstCandidate(positions(matches), 25));
         assertEquals(2, HighlightPlanner.firstCandidate(positions(matches), 41));
         assertEquals(0, HighlightPlanner.firstCandidate(MatchPositions.empty(), 0));
+    }
+
+    /** Verify partly overlapping ranges overlap, whichever comes first. */
+    @Test
+    void partlyOverlappingRangesOverlap() {
+        assertTrue(HighlightPlanner.rangesOverlap(0, 10, 5, 15));
+        assertTrue(HighlightPlanner.rangesOverlap(5, 15, 0, 10));
+    }
+
+    /** Verify a range inside another, or identical to it, overlaps it. */
+    @Test
+    void nestedAndIdenticalRangesOverlap() {
+        assertTrue(HighlightPlanner.rangesOverlap(0, 100, 20, 30));
+        assertTrue(HighlightPlanner.rangesOverlap(20, 30, 0, 100));
+        assertTrue(HighlightPlanner.rangesOverlap(20, 30, 20, 30));
+    }
+
+    /** Verify ranges sharing only an edge count as overlapping, so they restyle in one call. */
+    @Test
+    void touchingRangesOverlap() {
+        assertTrue(HighlightPlanner.rangesOverlap(0, 10, 10, 20));
+        assertTrue(HighlightPlanner.rangesOverlap(10, 20, 0, 10));
+    }
+
+    /** Verify ranges with a gap, even of one character, do not overlap in either direction. */
+    @Test
+    void separateRangesDoNotOverlap() {
+        assertFalse(HighlightPlanner.rangesOverlap(0, 10, 11, 20));
+        assertFalse(HighlightPlanner.rangesOverlap(11, 20, 0, 10));
+        // A jump from the top of a 2 MB file to the bottom, and back
+        assertFalse(HighlightPlanner.rangesOverlap(0, 50_000, 1_950_000, 2_000_000));
+        assertFalse(HighlightPlanner.rangesOverlap(1_950_000, 2_000_000, 0, 50_000));
+    }
+
+    /** Verify an empty range, as before the first highlight, overlaps only where it sits. */
+    @Test
+    void emptyRangeOverlapsOnlyAtItsPosition() {
+        assertTrue(HighlightPlanner.rangesOverlap(0, 0, 0, 10));
+        assertTrue(HighlightPlanner.rangesOverlap(5, 5, 0, 10));
+        assertTrue(HighlightPlanner.rangesOverlap(0, 0, 0, 0));
+        assertFalse(HighlightPlanner.rangesOverlap(0, 0, 5, 10));
+        assertFalse(HighlightPlanner.rangesOverlap(11, 11, 0, 10));
     }
 
     /** Verify invalid arguments are rejected. */
