@@ -534,12 +534,14 @@ public class WorkspaceController implements WorkspaceContract {
     private void initContentView() {
         codeArea = new CodeArea();
         codeArea.setParagraphGraphicFactory(LineNumberFactory.get(codeArea));
-        codeArea.textProperty().addListener((obs, old, val) -> {
-            // Edits move existing highlights, and only the change in length
-            // is known here, not where it happened. Widen the styled range
-            // on the side the highlights may have moved toward, so the
-            // next refresh still clears them. Too wide is harmless.
-            int growth = val.length() - old.length();
+        // Do not observe codeArea.textProperty(): that makes every restyle build
+        // and compare the whole document, even though the text is unchanged (#91).
+        codeArea.plainTextChanges().subscribe(change -> {
+            int growth = change.getNetLength();
+            // Edits move existing highlights. Widen the styled range by the
+            // change in length, on the side the highlights may have moved
+            // toward, so the next refresh still clears them. Too wide is
+            // harmless to correctness.
             if (growth > 0) {
                 // Inserted text pushes highlights later.
                 styledTo += growth;
@@ -547,7 +549,7 @@ public class WorkspaceController implements WorkspaceContract {
                 // Deleted text pulls highlights earlier.
                 styledFrom = Math.max(0, styledFrom + growth);
             }
-            setTextContent(val);
+            setTextContent(codeArea.getText());
         });
         codeArea.getVisibleParagraphs().addListener((InvalidationListener) obs -> onViewportChanged());
         codeArea.caretPositionProperty().addListener((obs, old, val) -> onCaretMoved(val));
