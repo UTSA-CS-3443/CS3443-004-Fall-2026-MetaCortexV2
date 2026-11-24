@@ -55,6 +55,7 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar.ButtonData;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.IndexRange;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
@@ -72,8 +73,10 @@ import javafx.util.Duration;
 import org.fxmisc.flowless.VirtualizedScrollPane;
 import org.fxmisc.richtext.CodeArea;
 import org.fxmisc.richtext.LineNumberFactory;
+import org.fxmisc.richtext.model.ReadOnlyStyledDocument;
 import org.fxmisc.richtext.model.StyleSpans;
 import org.fxmisc.richtext.model.StyleSpansBuilder;
+import org.fxmisc.richtext.model.StyledDocument;
 import org.fxmisc.richtext.model.TwoDimensional.Bias;
 
 /**
@@ -532,7 +535,7 @@ public class WorkspaceController implements WorkspaceContract {
      * highlights.
      */
     private void initContentView() {
-        codeArea = new CodeArea();
+        codeArea = createCodeArea();
         codeArea.setParagraphGraphicFactory(LineNumberFactory.get(codeArea));
         // Do not observe codeArea.textProperty(): that makes every restyle build
         // and compare the whole document, even though the text is unchanged (#91).
@@ -558,6 +561,49 @@ public class WorkspaceController implements WorkspaceContract {
         // Stacked directly above the text and below the Folder mode file view.
         emptyMatchOverlay = new EmptyMatchOverlay(codeArea);
         contentHolder.getChildren().add(1, emptyMatchOverlay);
+    }
+
+    /**
+     * Create the CodeArea, keeping inserted text unstyled (#91).
+     * RichTextFX copies highlights with pasted and dragged text, which
+     * would put them outside the tracked styled range. It also reports
+     * no text change when text is replaced by identical text, so that
+     * queues its own refresh to restore the highlights it removed.
+     *
+     * @return the new CodeArea
+     */
+    private CodeArea createCodeArea() {
+        return new CodeArea() {
+            @Override
+            public void replace(
+                    int start, int end, StyledDocument<Collection<String>, String, Collection<String>> replacement) {
+                // Typing, paste, undo, and replaceText all pass through here.
+                super.replace(
+                        start,
+                        end,
+                        ReadOnlyStyledDocument.fromString(
+                                replacement.getText(), List.of(), List.of(), getSegOps()));
+                // Does nothing if the text changed, since a rematch is then pending.
+                Platform.runLater(() -> refreshHighlights());
+            }
+
+            @Override
+            public void moveSelectedText(int position) {
+                IndexRange selection = getSelection();
+                if (selection.getLength() == 0
+                        || (position >= selection.getStart() && position <= selection.getEnd())) {
+                    super.moveSelectedText(position);
+                    return;
+                }
+                String moved = getSelectedText();
+                int target = (position > selection.getEnd()) ? position - selection.getLength() : position;
+                createMultiChange(2)
+                        .deleteText(selection)
+                        .insertTextAbsolutely(target, moved)
+                        .commit();
+                selectRange(target, target + moved.length());
+            }
+        };
     }
 
     /**
