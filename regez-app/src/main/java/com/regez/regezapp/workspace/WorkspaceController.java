@@ -581,8 +581,7 @@ public class WorkspaceController implements WorkspaceContract {
                 super.replace(
                         start,
                         end,
-                        ReadOnlyStyledDocument.fromString(
-                                replacement.getText(), List.of(), List.of(), getSegOps()));
+                        ReadOnlyStyledDocument.fromString(replacement.getText(), List.of(), List.of(), getSegOps()));
                 // Does nothing if the text changed, since a rematch is then pending.
                 Platform.runLater(() -> refreshHighlights());
             }
