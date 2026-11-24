@@ -260,10 +260,15 @@ public class FolderModePane extends VBox implements FolderScanCoordinator.Listen
     public void onFailure(String message) {
         hideProgress();
         setFailure(message);
-        // Drop the previous pattern's totals and match rows so none of
-        // them stay clickable after a failed match.
+        // Drop the previous pattern's totals, match rows, and tree counts so
+        // none of them stay shown or clickable after a failed match.
         onTotalsChanged.accept(null);
         onMatchesChanged.accept(null);
+        showCounts = false;
+        if (rootNode != null) {
+            FolderTreeBuilder.clearCounts(rootNode);
+            tree.refresh();
+        }
     }
 
     /**
