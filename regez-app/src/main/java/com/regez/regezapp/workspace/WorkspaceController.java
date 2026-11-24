@@ -816,20 +816,25 @@ public class WorkspaceController implements WorkspaceContract {
 
         executor.submit(() -> {
             MatchServiceResult result;
+            MatchList builtRows;
             boolean failed = false;
             try {
                 // Record every match's position so highlights cover matches
                 // past the 10,000 the list stores (WS-21, WS-33).
                 result = matchService.findMatches(regex, text, flags, currentCancel, true);
+                // Build the Text mode rows here too, off the FX thread and
+                // inside the try, so a failure reaches the UI as an error
+                // instead of being lost in the unread Future. Folder mode
+                // rows come from the folder pane's own match result.
+                builtRows = inFolderMode ? null : MatchListBuilder.forText(result, text);
             } catch (RuntimeException e) {
                 e.printStackTrace();
                 result = MatchServiceResult.error("Unexpected error: " + e.getMessage(), -1);
+                builtRows = inFolderMode ? null : MatchList.empty();
                 failed = true;
             }
             MatchServiceResult finalResult = result;
-            // Build the Text mode rows here too, off the FX thread; Folder
-            // mode rows come from the folder pane's own match result.
-            MatchList rows = inFolderMode ? null : MatchListBuilder.forText(finalResult, text);
+            MatchList rows = builtRows;
             // An error result from a failed match says nothing about the
             // pattern's syntax, so only a real compile error counts.
             boolean syntaxError = finalResult.isError() && !failed;
