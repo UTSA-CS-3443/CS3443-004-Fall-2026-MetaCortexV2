@@ -16,6 +16,8 @@ import java.util.Arrays;
  */
 final class ViewOffsetMap {
 
+    private static final String CRLF = "\r\n";
+
     private static final ViewOffsetMap NONE = new ViewOffsetMap(new int[0]);
 
     /** Sorted offsets of the \r of each \r\n in the original text. */
@@ -38,12 +40,12 @@ final class ViewOffsetMap {
         int count = 0;
         int from = 0;
         int found;
-        while ((found = text.indexOf("\r\n", from)) >= 0) {
+        while ((found = text.indexOf(CRLF, from)) >= 0) {
             if (count == starts.length) {
                 starts = Arrays.copyOf(starts, count * 2);
             }
             starts[count++] = found;
-            from = found + 2;
+            from = found + CRLF.length();
         }
         return count == 0 ? NONE : new ViewOffsetMap(Arrays.copyOf(starts, count));
     }

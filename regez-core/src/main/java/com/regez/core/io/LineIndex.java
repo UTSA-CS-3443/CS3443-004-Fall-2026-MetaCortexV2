@@ -41,17 +41,20 @@ public final class LineIndex {
         int length = text.length();
         for (int i = 0; i < length; i++) {
             char ch = text.charAt(i);
-            if (ch == '\r' || ch == '\n') {
-                if (ch == '\r' && i + 1 < length && text.charAt(i + 1) == '\n') {
-                    i++;
-                }
-                if (i + 1 < length) {
-                    if (count == starts.length) {
-                        starts = Arrays.copyOf(starts, count * 2);
-                    }
-                    starts[count++] = i + 1;
-                }
+            if (ch != '\r' && ch != '\n') {
+                continue;
             }
+            if (ch == '\r' && i + 1 < length && text.charAt(i + 1) == '\n') {
+                i++;
+            }
+            // A break at the very end starts no new line.
+            if (i + 1 == length) {
+                continue;
+            }
+            if (count == starts.length) {
+                starts = Arrays.copyOf(starts, count * 2);
+            }
+            starts[count++] = i + 1;
         }
         char last = length > 0 ? text.charAt(length - 1) : 0;
         boolean endsWithBreak = last == '\n' || last == '\r';

@@ -38,6 +38,9 @@ public class MatchesPanel extends VBox {
     /** Height of a two-line row. Fixed, so the list never measures 10,000 rows. */
     static final double ROW_HEIGHT = 46;
 
+    /** Widest a row's tooltip grows before its text wraps. */
+    private static final double TOOLTIP_MAX_WIDTH = 480;
+
     private static final String NO_MATCHES = "No matches";
     private static final PseudoClass EMPTY_MATCH = PseudoClass.getPseudoClass("empty-match");
 
@@ -58,6 +61,11 @@ public class MatchesPanel extends VBox {
 
     private boolean rangeUpdateQueued;
 
+    /**
+     * Build the panel from top to bottom: header with the total, cap
+     * notice, list, range indicator, and the reserved explained slot.
+     * Starts empty.
+     */
     public MatchesPanel() {
         getStyleClass().add("matches-panel");
 
@@ -184,6 +192,11 @@ public class MatchesPanel extends VBox {
         return explainedSlot;
     }
 
+    /**
+     * Report a row the user chose to the row-chosen callback, if one is set.
+     *
+     * @param row the chosen row
+     */
     private void choose(MatchRow row) {
         if (onRowChosen != null) {
             onRowChosen.accept(row);
@@ -214,6 +227,10 @@ public class MatchesPanel extends VBox {
         });
     }
 
+    /**
+     * Set the range indicator ("1-3 of 7") from the first and last visible
+     * rows, or hide it when the list is empty or not laid out yet.
+     */
     private void updateRange() {
         int rows = list.getItems().size();
         if (flow == null) {
@@ -228,6 +245,11 @@ public class MatchesPanel extends VBox {
         setShown(range, !text.isEmpty());
     }
 
+    /**
+     * @param index row index
+     * @return true if the row is on screen; false if it is not, or if the
+     *         list is not laid out yet
+     */
     private boolean isRowVisible(int index) {
         if (flow == null) {
             return false;
@@ -237,6 +259,12 @@ public class MatchesPanel extends VBox {
         return first != null && last != null && index >= first.getIndex() && index <= last.getIndex();
     }
 
+    /**
+     * Show or hide a label, taking it out of the layout while hidden.
+     *
+     * @param label the label
+     * @param shown true to show it
+     */
     private static void setShown(Label label, boolean shown) {
         label.setVisible(shown);
         label.setManaged(shown);
@@ -253,6 +281,10 @@ public class MatchesPanel extends VBox {
         /** Whether this row was already selected when the mouse went down. */
         private boolean wasSelected;
 
+        /**
+         * Style the row's labels and tooltip, and report a click on a row
+         * that was already selected, which the selection listener misses.
+         */
         RowCell() {
             getStyleClass().add("match-row");
             // Rows fit the panel's width; long text ends in "..." instead
@@ -263,7 +295,7 @@ public class MatchesPanel extends VBox {
             lines.getStyleClass().add("match-row-lines");
             tooltip.getStyleClass().add("match-row-tooltip");
             tooltip.setWrapText(true);
-            tooltip.setMaxWidth(480);
+            tooltip.setMaxWidth(TOOLTIP_MAX_WIDTH);
 
             addEventFilter(MouseEvent.MOUSE_PRESSED, event -> wasSelected = isSelected());
             addEventHandler(MouseEvent.MOUSE_CLICKED, event -> {

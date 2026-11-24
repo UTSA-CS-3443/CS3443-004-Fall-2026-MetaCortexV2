@@ -34,9 +34,9 @@ public final class MatchListBuilder {
     static final int MAX_TOOLTIP_CHARS = 2000;
 
     static final String EMPTY_MATCH_TEXT = "(empty match)";
-    static final String LINE_BREAK_SYMBOL = "⏎"; // ⏎
-    static final String TAB_SYMBOL = "⇥"; // ⇥
-    static final String ELLIPSIS = "…"; // …
+    static final String LINE_BREAK_SYMBOL = "⏎";
+    static final String TAB_SYMBOL = "⇥";
+    static final String ELLIPSIS = "…";
 
     private MatchListBuilder() {}
 
