@@ -7,6 +7,7 @@ module regez.core {
     exports com.regez.core.grading;
     exports com.regez.core.content;
     exports com.regez.core.io;
+    exports com.regez.core.tutorial;
 
     // Gson reads and writes the private JSON model classes reflectively.
     opens com.regez.core.storage to
