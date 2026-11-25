@@ -309,7 +309,7 @@ public class WorkspaceController implements WorkspaceContract {
 
     private int lastCursorPosition = -1;
 
-    /** Programmatic loads move the caret too; only user focus establishes an insertion cursor. */
+    /** Whether the current pattern has a cursor established by focus or focused editing. */
     private boolean patternInputWasFocused;
 
     /**
@@ -354,6 +354,7 @@ public class WorkspaceController implements WorkspaceContract {
             // JavaFX resets selection to zero when another control gains focus.
             // Keep the learner's cursor instead of recording that focus-loss reset.
             if (patternInput.isFocused()) {
+                patternInputWasFocused = true;
                 lastCursorPosition = val.intValue();
             }
         });
@@ -1205,6 +1206,8 @@ public class WorkspaceController implements WorkspaceContract {
     public void loadPattern(String name, String pattern, Set<String> flags) {
         linkedPatternName = name;
         patternInput.setText(pattern != null ? pattern : "");
+        patternInputWasFocused = false;
+        lastCursorPosition = -1;
         applyStringFlags(flags);
     }
 
@@ -1224,6 +1227,8 @@ public class WorkspaceController implements WorkspaceContract {
         textModeButton.setSelected(true);
         setShown(fileMessage, false);
         patternInput.setText(pattern != null ? pattern : "");
+        patternInputWasFocused = false;
+        lastCursorPosition = -1;
         codeArea.replaceText(testStrings != null ? String.join("\n", testStrings) : "");
         codeArea.moveTo(0);
         codeArea.showParagraphAtTop(0);

@@ -14,6 +14,7 @@ import com.regez.regezapp.FxTestSupport;
 import com.regez.regezapp.shell.ShellController;
 import com.regez.regezapp.workspace.WorkspaceContract;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
@@ -48,6 +49,8 @@ class ReferenceTokenInsertionTest {
     /**
      * CI supplies DISPLAY on Linux. macOS runs are opt-in. Windows is excluded
      * because redirecting user.home does not isolate its APPDATA storage.
+     *
+     * @return true when these tests have a supported display environment
      */
     static boolean hasDisplay() {
         String os = System.getProperty("os.name");
@@ -58,6 +61,11 @@ class ReferenceTokenInsertionTest {
                 || ((linux || mac) && Boolean.getBoolean("regez.fx.tests"));
     }
 
+    /**
+     * Opens the real shell using temporary storage and shows Workspace.
+     *
+     * @throws Exception if loading or FX-thread setup fails
+     */
     @BeforeEach
     void openShell() throws Exception {
         FxTestSupport.run(() -> {
@@ -87,6 +95,11 @@ class ReferenceTokenInsertionTest {
         });
     }
 
+    /**
+     * Closes the test window while leaving the shared toolkit available.
+     *
+     * @throws Exception if the FX-thread cleanup fails
+     */
     @AfterEach
     void closeShell() throws Exception {
         FxTestSupport.run(() -> {
@@ -162,6 +175,46 @@ class ReferenceTokenInsertionTest {
         });
     }
 
+    /** Loading a saved pattern starts a fresh insertion cursor even after prior editing. */
+    @Test
+    void loadingAPatternResetsTheRememberedCursor() throws Exception {
+        assertLoadResetsCursor(false);
+    }
+
+    /** Exercises replace the input too, so they must not inherit another pattern's cursor. */
+    @Test
+    void loadingAnExerciseResetsTheRememberedCursor() throws Exception {
+        assertLoadResetsCursor(true);
+    }
+
+    /**
+     * Edits at a middle cursor, leaves Workspace, loads new input, then chooses a token.
+     *
+     * @param exercise true to load an exercise, false to load a saved pattern
+     * @throws Exception if setup, focus, or an assertion fails on the FX thread
+     */
+    private void assertLoadResetsCursor(boolean exercise) throws Exception {
+        FxTestSupport.run(() -> {
+            pattern.setText("old pattern");
+            return null;
+        });
+        focusPattern();
+        FxTestSupport.run(() -> {
+            pattern.positionCaret(1);
+            tab("homeTab").requestFocus();
+            tab("homeTab").fire();
+            if (exercise) {
+                workspaceApi.loadExercise("abc", List.of("abc"));
+            } else {
+                workspaceApi.loadPattern("Letters", "abc", Set.of());
+            }
+            openReference();
+            token("+").fire();
+            assertEquals("abc+", pattern.getText());
+            return null;
+        });
+    }
+
     /** Uses the bundled placeholders so content and the actual click handler stay connected. */
     @Test
     void placeholderTokensInsertWorkingExamples() throws Exception {
@@ -212,6 +265,11 @@ class ReferenceTokenInsertionTest {
         });
     }
 
+    /**
+     * Brings the window forward and waits until the pattern field has real focus.
+     *
+     * @throws Exception if focus is not granted or FX-thread work fails
+     */
     private void focusPattern() throws Exception {
         CompletableFuture<Void> focused = new CompletableFuture<>();
         FxTestSupport.run(() -> {
@@ -229,21 +287,41 @@ class ReferenceTokenInsertionTest {
         focused.get(10, TimeUnit.SECONDS);
     }
 
+    /**
+     * Sends a complete key press and release through the button's event handlers.
+     *
+     * @param button the focused token button
+     * @param code the activation key
+     */
     private static void press(Button button, KeyCode code) {
         button.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, false, false, false));
         button.fireEvent(new KeyEvent(KeyEvent.KEY_RELEASED, "", "", code, false, false, false, false));
     }
 
+    /** Opens Reference after transferring focus as a mouse click would. */
     private void openReference() {
         // A real mouse press focuses the tab before its action detaches Workspace.
         tab("referenceTab").requestFocus();
         tab("referenceTab").fire();
     }
 
+    /**
+     * Finds one of the shell's navigation tabs.
+     *
+     * @param id the tab's FXML identifier
+     * @return the navigation button
+     */
     private Button tab(String id) {
         return (Button) shell.lookup("#" + id);
     }
 
+    /**
+     * Lays out the current results and finds a keyboard-accessible token button.
+     *
+     * @param text the displayed token text
+     * @return the matching button
+     * @throws AssertionError if the token is missing or is not a button
+     */
     private Button token(String text) {
         shell.applyCss();
         shell.layout();
