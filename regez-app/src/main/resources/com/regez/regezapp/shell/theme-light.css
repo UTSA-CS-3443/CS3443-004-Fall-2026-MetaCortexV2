@@ -893,6 +893,196 @@
     -fx-opacity: 0.4;
 }
 
+/* ── Tutorial exercises (TUT-4 to TUT-8, TUT-11, TUT-12) ── */
+
+.exercise-list {
+    -fx-spacing: 8;
+    -fx-padding: 8 0 0 0;
+}
+
+.exercise-card {
+    -fx-background-color: -rz-border, -rz-surface;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 8, 7;
+}
+
+.exercise-header {
+    -fx-background-color: transparent;
+    -fx-background-radius: 8;
+    -fx-padding: 12 16;
+    -fx-alignment: center-left;
+    -fx-cursor: hand;
+}
+
+.exercise-header:hover {
+    -fx-background-color: -rz-hover;
+}
+
+.exercise-card:expanded > .exercise-header {
+    -fx-background-radius: 8 8 0 0;
+}
+
+.exercise-header:focus-visible {
+    -fx-background-color: -rz-accent, -rz-surface;
+    -fx-background-insets: 0, 2;
+    -fx-background-radius: 8, 6;
+}
+
+.exercise-header-content {
+    -fx-spacing: 12;
+    -fx-alignment: center-left;
+}
+
+.exercise-number {
+    -fx-font-family: "JetBrains Mono";
+    -fx-text-fill: -rz-text-muted;
+}
+
+.exercise-title {
+    -fx-text-fill: -rz-text;
+    -fx-font-weight: bold;
+}
+
+.exercise-solved-pattern {
+    -fx-text-fill: -rz-text-muted;
+    -fx-font-size: 13px;
+}
+
+.exercise-summary {
+    -fx-text-fill: -rz-text-muted;
+    -fx-font-size: 13px;
+}
+
+.exercise-body {
+    -fx-padding: 4 16 16 16;
+    -fx-spacing: 12;
+}
+
+.exercise-prompt {
+    -fx-text-fill: -rz-text;
+}
+
+.exercise-chip-section {
+    -fx-spacing: 6;
+}
+
+.exercise-chips {
+    -fx-hgap: 6;
+    -fx-vgap: 6;
+}
+
+/* Pass and fail use an icon and a word as well as color (TUT-6) */
+.exercise-chip {
+    -fx-background-color: -rz-border, -rz-surface;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 6, 5;
+    -fx-padding: 4 10 4 8;
+    -fx-spacing: 6;
+    -fx-alignment: center-left;
+}
+
+.exercise-chip-icon {
+    -fx-fill: transparent;
+    -fx-stroke: -rz-text-muted;
+    -fx-stroke-width: 2;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
+}
+
+.exercise-chip-text {
+    -fx-text-fill: -rz-text;
+    -fx-font-size: 13px;
+}
+
+.exercise-chip-outcome {
+    -fx-text-fill: -rz-text-muted;
+    -fx-font-size: 11px;
+}
+
+.exercise-chip:pass {
+    -fx-background-color: -rz-success, -rz-surface;
+}
+
+.exercise-chip:pass .exercise-chip-icon {
+    -fx-stroke: -rz-success;
+}
+
+.exercise-chip:pass .exercise-chip-outcome {
+    -fx-text-fill: -rz-success;
+}
+
+.exercise-chip:fail {
+    -fx-background-color: -rz-error, -rz-error-bg;
+}
+
+.exercise-chip:fail .exercise-chip-icon {
+    -fx-stroke: -rz-error;
+}
+
+.exercise-chip:fail .exercise-chip-outcome {
+    -fx-text-fill: -rz-error;
+}
+
+.exercise-passing {
+    -fx-text-fill: -rz-text-muted;
+    -fx-font-size: 13px;
+}
+
+.exercise-feedback {
+    -fx-background-radius: 6;
+    -fx-padding: 8 12;
+    -fx-text-fill: -rz-text;
+    -fx-max-width: Infinity;
+}
+
+.exercise-feedback:failure,
+.exercise-feedback:error {
+    -fx-background-color: -rz-error-bg;
+    -fx-text-fill: -rz-error;
+}
+
+.exercise-feedback:warning {
+    -fx-background-color: -rz-warning-bg;
+    -fx-text-fill: -rz-warning;
+}
+
+.exercise-feedback:success {
+    -fx-background-color: -rz-hover;
+    -fx-text-fill: -rz-success;
+}
+
+.exercise-actions {
+    -fx-alignment: center-left;
+}
+
+/* Filled main action, like the selected nav tab: Submit and the dialogs'
+   confirming button */
+.primary-button,
+.rz-dialog .button.rz-dialog-primary {
+    -fx-background-color: -rz-accent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 6;
+    -fx-text-fill: -rz-on-accent;
+    -fx-padding: 6 14;
+    -fx-cursor: hand;
+}
+
+.primary-button:hover,
+.rz-dialog .button.rz-dialog-primary:hover {
+    -fx-opacity: 0.85;
+}
+
+.primary-button:focus-visible,
+.rz-dialog .button.rz-dialog-primary:focus-visible {
+    -fx-background-color: -rz-accent, -rz-on-accent, -rz-accent;
+    -fx-background-insets: 0, 2, 3;
+    -fx-background-radius: 6, 4, 3;
+}
+
+.primary-button:disabled {
+    -fx-opacity: 0.4;
+}
+
 /* ── Themed dialogs (TutorialDialogs) ──────────── */
 
 .rz-dialog {
@@ -928,24 +1118,6 @@
    default button bold, which this undoes */
 .rz-dialog .button {
     -fx-font-weight: normal;
-}
-
-/* The confirming action is filled, like the selected nav tab */
-.rz-dialog .button.rz-dialog-primary {
-    -fx-background-color: -rz-accent;
-    -fx-background-insets: 0;
-    -fx-background-radius: 6;
-    -fx-text-fill: -rz-on-accent;
-}
-
-.rz-dialog .button.rz-dialog-primary:hover {
-    -fx-opacity: 0.85;
-}
-
-.rz-dialog .button.rz-dialog-primary:focus-visible {
-    -fx-background-color: -rz-accent, -rz-on-accent, -rz-accent;
-    -fx-background-insets: 0, 2, 3;
-    -fx-background-radius: 6, 4, 3;
 }
 
 /* ── Scroll bars ──────────────────────────────── */
