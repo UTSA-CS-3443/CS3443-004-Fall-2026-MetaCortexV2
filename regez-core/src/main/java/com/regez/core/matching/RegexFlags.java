@@ -1,11 +1,12 @@
 /* *************************************************
  *  Purpose: Converts between the string flag set
- *           used by WorkspaceContract and the int
+ *           used by the Workspace and the int
  *           bitmask used by java.util.regex.Pattern
- *           and Settings.
+ *           and Settings. Lives in regez-core so the
+ *           app never touches java.util.regex itself.
  ************************************************* */
 
-package com.regez.regezapp.workspace;
+package com.regez.core.matching;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -21,6 +22,16 @@ import java.util.stream.Collectors;
 public final class RegexFlags {
 
     /**
+     * Constants set for each Pattern constant from java.util.regex.Pattern
+     * This is done to avoid manually entering strings which often leads to bugs
+     */
+    public static final int CASE_INSENSITIVE = Pattern.CASE_INSENSITIVE;
+
+    public static final int MULTILINE = Pattern.MULTILINE;
+    public static final int DOTALL = Pattern.DOTALL;
+    public static final int COMMENTS = Pattern.COMMENTS;
+
+    /**
      * Ordered map of flag character to Pattern constant.
      * Insertion order matches the toggle display order.
      */
@@ -28,10 +39,10 @@ public final class RegexFlags {
 
     static {
         LinkedHashMap<String, Integer> map = new LinkedHashMap<>();
-        map.put("i", Pattern.CASE_INSENSITIVE);
-        map.put("m", Pattern.MULTILINE);
-        map.put("s", Pattern.DOTALL);
-        map.put("x", Pattern.COMMENTS);
+        map.put("i", CASE_INSENSITIVE);
+        map.put("m", MULTILINE);
+        map.put("s", DOTALL);
+        map.put("x", COMMENTS);
         FLAG_MAP = Collections.unmodifiableMap(map);
     }
 

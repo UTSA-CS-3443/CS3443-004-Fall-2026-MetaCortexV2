@@ -35,7 +35,7 @@ final class SavedPatternRow extends HBox {
      *
      * @param saved the saved pattern to show
      * @param onEdit called with the entry when "Edit" is pressed, or null
-     *     to disable "Edit" until the Edit flow (H-2) is wired
+     *     to disable "Edit" when no Workspace is available
      * @param onDelete called with the entry when "Delete" is pressed
      */
     SavedPatternRow(SavedPattern saved, Consumer<SavedPattern> onEdit, Consumer<SavedPattern> onDelete) {

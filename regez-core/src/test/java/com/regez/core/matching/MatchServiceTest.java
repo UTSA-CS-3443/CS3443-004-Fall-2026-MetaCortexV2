@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.regez.core.testing.CatastrophicPattern;
+import com.regez.core.testing.SmallStack;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Matcher;
@@ -21,10 +23,8 @@ import org.junit.jupiter.api.Test;
  */
 class MatchServiceTest {
 
-    // Plain (a+)+$ no longer blows up: JDK 20+ memoizes simple nested loops.
-    // The backreference defeats that, so this is still exponential on JDK 21.
-    private static final String CATASTROPHIC_REGEX = "(a+)+\\1$";
-    private static final String CATASTROPHIC_TEXT = "a".repeat(30) + "b";
+    private static final String CATASTROPHIC_REGEX = CatastrophicPattern.REGEX;
+    private static final String CATASTROPHIC_TEXT = CatastrophicPattern.TEXT;
 
     private MatchService service;
 
@@ -304,7 +304,7 @@ class MatchServiceTest {
     @Test
     void timeoutWarningListsCommonCauses() {
         assertTrue(MatchService.TIMEOUT_WARNING.startsWith("This pattern took too long and was stopped."));
-        assertTrue(MatchService.TIMEOUT_WARNING.contains("`(a+)+`"));
+        assertTrue(MatchService.TIMEOUT_WARNING.contains("`(a+)+\\1$`"));
         assertTrue(MatchService.TIMEOUT_WARNING.contains("`(a|a)*`"));
         assertTrue(MatchService.TIMEOUT_WARNING.contains("`.*.*`"));
         assertTrue(MatchService.TIMEOUT_WARNING.endsWith("Try making the pattern more specific."));
@@ -314,14 +314,7 @@ class MatchServiceTest {
     void stackOverflowReturnsTooComplexWarning() throws InterruptedException {
         String text = "ab".repeat(512 * 1024);
 
-        // Pin the stack size so the overflow does not depend on the JVM's default -Xss.
-        MatchServiceResult[] holder = new MatchServiceResult[1];
-        Thread worker =
-                new Thread(null, () -> holder[0] = service.findMatches("(a|b)*", text, 0), "small-stack", 256 * 1024);
-        worker.start();
-        worker.join(10_000);
-        assertFalse(worker.isAlive(), "match did not finish");
-        MatchServiceResult result = holder[0];
+        MatchServiceResult result = SmallStack.call(() -> service.findMatches("(a|b)*", text, 0));
 
         assertTrue(result.hasWarning());
         assertFalse(result.isError());
@@ -490,5 +483,221 @@ class MatchServiceTest {
 
         assertTrue(result.isCancelled());
         assertEquals(0, result.getAllPositions().size());
+    }
+
+    // --- findMatches(String, String, int, AtomicBoolean, boolean) ---
+
+    @Test
+    void regexOverloadEmptyPatternReturnsEmptyResult() {
+        MatchServiceResult result = service.findMatches("", "some text", 0, new AtomicBoolean(), true);
+
+        assertFalse(result.isError());
+        assertFalse(result.hasWarning());
+        assertFalse(result.isCancelled());
+        assertEquals(0, result.getTotalCount());
+        assertTrue(result.getMatches().isEmpty());
+    }
+
+    @Test
+    void regexOverloadNullPatternReturnsEmptyResult() {
+        MatchServiceResult result = service.findMatches(null, "some text", 0, new AtomicBoolean(), true);
+
+        assertFalse(result.isError());
+        assertEquals(0, result.getTotalCount());
+    }
+
+    @Test
+    void regexOverloadSyntaxErrorCarriesDescriptionAndPosition() {
+        MatchServiceResult result = service.findMatches("ab(c", "abc", 0, new AtomicBoolean(), true);
+
+        assertTrue(result.isError());
+        assertEquals("Unclosed group", result.getErrorDescription());
+        assertEquals(4, result.getErrorIndex());
+        assertTrue(result.getMatches().isEmpty());
+        assertEquals(0, result.getTotalCount());
+    }
+
+    @Test
+    void regexOverloadInvalidFlagsReturnsErrorWithNoPosition() {
+        MatchServiceResult result = service.findMatches("abc", "abc", Integer.MAX_VALUE, new AtomicBoolean(), true);
+
+        assertTrue(result.isError());
+        assertNotNull(result.getErrorDescription());
+        assertEquals(-1, result.getErrorIndex());
+    }
+
+    @Test
+    void regexOverloadAppliesFlags() {
+        MatchServiceResult result =
+                service.findMatches("cat", "Cat CAT cat", Pattern.CASE_INSENSITIVE, new AtomicBoolean(), false);
+
+        assertTrue(result.isSuccess());
+        assertEquals(3, result.getTotalCount());
+    }
+
+    @Test
+    void regexOverloadRecordsAllPositionsWhenAsked() {
+        MatchServiceResult result = service.findMatches("ab", "ab ".repeat(20_000), 0, new AtomicBoolean(), true);
+
+        assertTrue(result.isSuccess());
+        assertEquals(20_000, result.getTotalCount());
+        assertEquals(10_000, result.getMatches().size());
+        assertEquals(20_000, result.getAllPositions().size());
+    }
+
+    @Test
+    void regexOverloadSkipsPositionsWhenNotAsked() {
+        MatchServiceResult result = service.findMatches("a", "aaa", 0, new AtomicBoolean(), false);
+
+        assertTrue(result.isSuccess());
+        assertFalse(result.hasAllPositions());
+    }
+
+    @Test
+    void regexOverloadHonoursCancelFlag() {
+        MatchServiceResult result = service.findMatches("\\d+", "abc 123", 0, new AtomicBoolean(true), true);
+
+        assertTrue(result.isCancelled());
+        assertEquals(0, result.getTotalCount());
+    }
+
+    @Test
+    void regexOverloadReportsTimeout() {
+        MatchServiceResult result =
+                new MatchService(100).findMatches(CATASTROPHIC_REGEX, CATASTROPHIC_TEXT, 0, new AtomicBoolean(), true);
+
+        assertTrue(result.hasWarning());
+        assertEquals(MatchService.TIMEOUT_WARNING, result.getWarning());
+    }
+
+    @Test
+    void regexOverloadRejectsNullCancelFlag() {
+        assertThrows(IllegalArgumentException.class, () -> service.findMatches("a", "a", 0, null, true));
+    }
+
+    @Test
+    void regexOverloadMatchesPatternOverloadForSamePattern() {
+        String text = "baab";
+        MatchServiceResult viaRegex = service.findMatches("a*", text, 0, new AtomicBoolean(), true);
+        MatchServiceResult viaPattern =
+                service.findMatches(service.compilePattern("a*", 0), text, new AtomicBoolean(), true);
+
+        MatchPositions expected = viaPattern.getAllPositions();
+        MatchPositions actual = viaRegex.getAllPositions();
+        assertEquals(viaPattern.getTotalCount(), viaRegex.getTotalCount());
+        assertEquals(expected.size(), actual.size());
+        for (int i = 0; i < expected.size(); i++) {
+            assertEquals(expected.getStart(i), actual.getStart(i));
+            assertEquals(expected.getEnd(i), actual.getEnd(i));
+        }
+    }
+
+    // --- testMatch ---
+
+    @Test
+    void testMatchFindModeMatchesAnywhere() {
+        MatchOutcome outcome =
+                service.testMatch(Pattern.compile("hello"), "say hello", MatchMode.FIND, 1_000, new AtomicBoolean());
+
+        assertEquals(MatchOutcome.MATCHED, outcome);
+    }
+
+    @Test
+    void testMatchFindModeReportsNoMatch() {
+        MatchOutcome outcome =
+                service.testMatch(Pattern.compile("hello"), "goodbye", MatchMode.FIND, 1_000, new AtomicBoolean());
+
+        assertEquals(MatchOutcome.NOT_MATCHED, outcome);
+    }
+
+    @Test
+    void testMatchFullMatchRejectsPartialMatch() {
+        MatchOutcome outcome = service.testMatch(
+                Pattern.compile("hello"), "hello world", MatchMode.FULL_MATCH, 1_000, new AtomicBoolean());
+
+        assertEquals(MatchOutcome.NOT_MATCHED, outcome);
+    }
+
+    @Test
+    void testMatchFullMatchTriesLaterAlternativesToCoverWholeInput() {
+        // find() stops at the first alternative, "a", so only a real matches() call gets this right.
+        MatchOutcome outcome =
+                service.testMatch(Pattern.compile("a|ab"), "ab", MatchMode.FULL_MATCH, 1_000, new AtomicBoolean());
+
+        assertEquals(MatchOutcome.MATCHED, outcome);
+    }
+
+    @Test
+    void testMatchUsesTheGivenTimeoutNotTheServiceTimeout() {
+        long startNanos = System.nanoTime();
+
+        MatchOutcome outcome = service.testMatch(
+                Pattern.compile(CATASTROPHIC_REGEX), CATASTROPHIC_TEXT, MatchMode.FIND, 100, new AtomicBoolean());
+
+        long elapsedMillis = (System.nanoTime() - startNanos) / 1_000_000;
+        assertEquals(MatchOutcome.TIMED_OUT, outcome);
+        assertTrue(elapsedMillis < TimeoutCharSequence.DEFAULT_TIMEOUT_MILLIS, "took " + elapsedMillis + " ms");
+    }
+
+    @Test
+    void testMatchReportsStackOverflowAsTooComplex() throws InterruptedException {
+        Pattern pattern = Pattern.compile("(a|b)*");
+        String text = "ab".repeat(512 * 1024);
+
+        MatchOutcome outcome = SmallStack.call(
+                () -> service.testMatch(pattern, text, MatchMode.FULL_MATCH, 10_000, new AtomicBoolean()));
+
+        assertEquals(MatchOutcome.TOO_COMPLEX, outcome);
+    }
+
+    @Test
+    void testMatchReportsCancelInsteadOfThrowing() {
+        MatchOutcome outcome =
+                service.testMatch(Pattern.compile("abc"), "abc", MatchMode.FIND, 1_000, new AtomicBoolean(true));
+
+        assertEquals(MatchOutcome.CANCELLED, outcome);
+    }
+
+    @Test
+    void testMatchReportsCancelOnEmptyInput() {
+        // An empty input never reaches charAt(), so the flag has to be checked up front.
+        MatchOutcome outcome =
+                service.testMatch(Pattern.compile("a*"), "", MatchMode.FULL_MATCH, 1_000, new AtomicBoolean(true));
+
+        assertEquals(MatchOutcome.CANCELLED, outcome);
+    }
+
+    @Test
+    void testMatchRejectsNullArguments() {
+        Pattern pattern = Pattern.compile("abc");
+        AtomicBoolean cancelFlag = new AtomicBoolean();
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> service.testMatch(null, "abc", MatchMode.FIND, 1_000, cancelFlag));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> service.testMatch(pattern, null, MatchMode.FIND, 1_000, cancelFlag));
+        assertThrows(IllegalArgumentException.class, () -> service.testMatch(pattern, "abc", null, 1_000, cancelFlag));
+        assertThrows(
+                IllegalArgumentException.class, () -> service.testMatch(pattern, "abc", MatchMode.FIND, 1_000, null));
+    }
+
+    @Test
+    void testMatchRejectsNonPositiveTimeout() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> service.testMatch(Pattern.compile("abc"), "abc", MatchMode.FIND, 0, new AtomicBoolean()));
+    }
+
+    @Test
+    void onlyAbortedOutcomesCarryAWarningOrStopShort() {
+        assertTrue(MatchOutcome.MATCHED.isConclusive());
+        assertTrue(MatchOutcome.NOT_MATCHED.isConclusive());
+        assertFalse(MatchOutcome.TIMED_OUT.isConclusive());
+        assertFalse(MatchOutcome.TOO_COMPLEX.isConclusive());
+        assertFalse(MatchOutcome.CANCELLED.isConclusive());
+        assertEquals(MatchService.TIMEOUT_WARNING, MatchOutcome.TIMED_OUT.warning());
+        assertEquals(MatchService.TOO_COMPLEX_WARNING, MatchOutcome.TOO_COMPLEX.warning());
     }
 }

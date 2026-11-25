@@ -83,7 +83,9 @@ public class ShellController {
         workspace = loadWith(workspaceLoader);
         WorkspaceController controller = workspaceLoader.getController();
         controller.setSettings(settings);
+        patternStore.ifPresent(controller::setPatternStore);
         workspaceContract = controller;
+        welcomeController.setWorkspace(workspaceContract);
 
         tutorial = load("/com/regez/regezapp/tutorial/tutorial.fxml");
         reference = load("/com/regez/regezapp/reference/reference.fxml");

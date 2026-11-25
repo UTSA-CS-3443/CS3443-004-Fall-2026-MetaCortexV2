@@ -1,5 +1,6 @@
 package com.regez.core.storage;
 
+import com.regez.core.grading.ExerciseStatus;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.Map;

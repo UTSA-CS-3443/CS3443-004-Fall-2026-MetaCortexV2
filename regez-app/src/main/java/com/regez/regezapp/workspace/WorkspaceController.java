@@ -4,7 +4,8 @@
  *           match highlights and selection, "Open
  *           file", Folder mode pane and file view,
  *           pattern input, flag toggles, debounce,
- *           match summary, and error display.
+ *           match summary, error display, and "Save
+ *           pattern".
  *           Implements WorkspaceContract so other
  *           screens can push work into the Workspace.
  ************************************************* */
@@ -17,6 +18,9 @@ import com.regez.core.io.FileReader;
 import com.regez.core.matching.MatchPositions;
 import com.regez.core.matching.MatchService;
 import com.regez.core.matching.MatchServiceResult;
+import com.regez.core.matching.RegexFlags;
+import com.regez.core.storage.PatternStore;
+import com.regez.core.storage.SavedPattern;
 import com.regez.core.storage.Settings;
 import com.regez.regezapp.workspace.folder.FileViewPane;
 import com.regez.regezapp.workspace.folder.FolderModePane;
@@ -29,12 +33,11 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.regex.Pattern;
-import java.util.regex.PatternSyntaxException;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
@@ -43,11 +46,15 @@ import javafx.fxml.FXML;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar.ButtonData;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
@@ -55,6 +62,7 @@ import javafx.scene.layout.VBox;
 import javafx.scene.text.Font;
 import javafx.scene.text.Text;
 import javafx.stage.FileChooser;
+import javafx.stage.Window;
 import javafx.util.Duration;
 import org.fxmisc.flowless.VirtualizedScrollPane;
 import org.fxmisc.richtext.CodeArea;
@@ -74,6 +82,14 @@ public class WorkspaceController implements WorkspaceContract {
     private static final Logger LOG = System.getLogger(WorkspaceController.class.getName());
     private static final Duration DEBOUNCE_DELAY = Duration.millis(150);
     private static final PseudoClass ERROR_CLASS = PseudoClass.getPseudoClass("error");
+    private static final PseudoClass WARNING_CLASS = PseudoClass.getPseudoClass("warning");
+    private static final Logger LOG = System.getLogger(WorkspaceController.class.getName());
+
+    /** Tooltip on "Save pattern" when the shell has no pattern store. */
+    static final String SAVE_UNAVAILABLE_TOOLTIP = "Saved patterns could not be loaded, so saving is unavailable. "
+            + "Check that the RegEz storage folder can be read and written.";
+
+    private static final String SAVE_FAILED_MESSAGE = "The pattern could not be saved. Please try again.";
 
     /** Paragraphs styled above and below the visible ones (WS-33). */
     private static final int HIGHLIGHT_BUFFER_PARAGRAPHS = 50;
@@ -139,6 +155,46 @@ public class WorkspaceController implements WorkspaceContract {
     @FXML
     private StackPane folderContent;
 
+    @FXML
+    private StackPane savePatternHolder;
+
+    @FXML
+    private Button savePatternButton;
+
+    /** Saves into the shell's single store; null when it could not be opened. */
+    private PatternSaver patternSaver;
+
+    /** Holder tooltip explaining why "Save pattern" is disabled. */
+    private final Tooltip saveUnavailableTooltip = new Tooltip(SAVE_UNAVAILABLE_TOOLTIP);
+
+    /**
+     * Name of the saved entry the Workspace is linked to, set by Welcome
+     * "Edit" (loadPattern) and by saving, or null when not linked.
+     */
+    private String linkedPatternName;
+
+    /**
+     * The pattern and flags of the last match result shown, and whether
+     * MatchService found a syntax error in them. "Save pattern" reads
+     * these instead of compiling on the FX thread. lastCheckedPattern is
+     * null until the first result arrives. FX thread only.
+     */
+    private String lastCheckedPattern;
+
+    private int lastCheckedFlags;
+    private boolean lastCheckedHasError;
+
+    /**
+     * Cancel flag of the compile check that "Save pattern" is waiting on,
+     * because it was pressed before the debounced match ran; null when
+     * no save is waiting. Each check has its own flag, so a check that
+     * finishes after a newer one started is ignored. scheduleMatch
+     * cancels it, so a pattern edit drops the pending save instead of
+     * opening the dialog for a pattern the user did not save.
+     * FX thread only.
+     */
+    private AtomicBoolean pendingSaveCheck;
+
     /** Text mode content view (WS-2, WS-23). */
     private CodeArea codeArea;
 
@@ -163,6 +219,18 @@ public class WorkspaceController implements WorkspaceContract {
      */
     private final ExecutorService fileExecutor = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "regez-file");
+        t.setDaemon(true);
+        return t;
+    });
+
+    /**
+     * Runs the compile-only check "Save pattern" waits on when the last
+     * match result is out of date. Separate from the match executor so
+     * Save never waits behind a slow pattern's match, which can run for
+     * up to 2 s before timing out.
+     */
+    private final ExecutorService saveCheckExecutor = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "regez-save-check");
         t.setDaemon(true);
         return t;
     });
@@ -254,15 +322,29 @@ public class WorkspaceController implements WorkspaceContract {
     }
 
     /**
+     * Provide the shell's single PatternStore and enable "Save pattern".
+     * Never called when the store could not be opened, which leaves the
+     * button disabled with a tooltip saying why.
+     *
+     * @param store the shared pattern store
+     * @throws NullPointerException if store is null
+     */
+    public void setPatternStore(PatternStore store) {
+        patternSaver = new PatternSaver(store);
+        savePatternButton.setDisable(false);
+        Tooltip.uninstall(savePatternHolder, saveUnavailableTooltip);
+    }
+
+    /**
      * Wire FXML bindings and configure the debounce listener chain.
      * Flag restore is deferred until setSettings is called.
      */
     @FXML
     private void initialize() {
-        flagButtons.put(flagI, Pattern.CASE_INSENSITIVE);
-        flagButtons.put(flagM, Pattern.MULTILINE);
-        flagButtons.put(flagS, Pattern.DOTALL);
-        flagButtons.put(flagX, Pattern.COMMENTS);
+        flagButtons.put(flagI, RegexFlags.CASE_INSENSITIVE);
+        flagButtons.put(flagM, RegexFlags.MULTILINE);
+        flagButtons.put(flagS, RegexFlags.DOTALL);
+        flagButtons.put(flagX, RegexFlags.COMMENTS);
 
         debounce.setOnFinished(e -> runMatch());
         patternInput.textProperty().addListener((obs, old, val) -> scheduleMatch());
@@ -278,6 +360,120 @@ public class WorkspaceController implements WorkspaceContract {
         initContentView();
         initFolderMode();
         initSourceToggle();
+        Tooltip.install(savePatternHolder, saveUnavailableTooltip);
+    }
+
+    /**
+     * Ask for a name and save the current pattern and flags (WS-50).
+     * Allowed even with a syntax error. Any save that would replace an
+     * existing entry is confirmed first (WS-51). A successful save links
+     * the Workspace to the saved entry; Welcome lists it the next time it
+     * is shown (WS-52).
+     *
+     * Whether the pattern has a syntax error comes from the last match
+     * result, so the Workspace does not compile the pattern on the FX
+     * thread to find out. Saving itself still compiles it once on the FX
+     * thread: the store builds a SavedPattern, which compiles the pattern
+     * to record its error (regez-core, so the CI regex check does not
+     * cover it). If the pattern or
+     * flags changed since that result (Save pressed within the debounce,
+     * or while a slow match is still running), a compile-only check runs
+     * on its own executor, so Save never waits on a slow pattern, and its
+     * result opens the dialog. Editing the pattern or flags while the
+     * check runs drops the save.
+     */
+    @FXML
+    private void savePattern() {
+        if (patternSaver == null) {
+            return;
+        }
+        String pattern = patternInput.getText();
+        int flags = currentFlagBitmask();
+        if (pattern.equals(lastCheckedPattern) && flags == lastCheckedFlags) {
+            showSaveDialog(pattern, flags, lastCheckedHasError);
+            return;
+        }
+        AtomicBoolean check = new AtomicBoolean();
+        pendingSaveCheck = check;
+        saveCheckExecutor.submit(() -> {
+            boolean hasError;
+            try {
+                // Empty text: only whether the pattern compiles matters here.
+                hasError = matchService
+                        .findMatches(pattern, "", flags, check, false)
+                        .isError();
+            } catch (RuntimeException e) {
+                LOG.log(Level.WARNING, "Could not check pattern before saving", e);
+                // Only affects the dialog's note; the saved entry records
+                // its own compile error.
+                hasError = false;
+            }
+            boolean finalHasError = hasError;
+            Platform.runLater(() -> {
+                // The pattern changed, or a newer Save replaced this check.
+                if (pendingSaveCheck != check) {
+                    return;
+                }
+                pendingSaveCheck = null;
+                showSaveDialog(pattern, flags, finalHasError);
+            });
+        });
+    }
+
+    /**
+     * Ask for a name and save the given pattern and flags. FX thread only.
+     *
+     * @param pattern        the pattern to save
+     * @param flags          its Java Pattern flags
+     * @param hasSyntaxError true if MatchService found a syntax error in it
+     */
+    private void showSaveDialog(String pattern, int flags, boolean hasSyntaxError) {
+        String linked = patternSaver.exists(linkedPatternName) ? linkedPatternName : null;
+        Optional<String> name = SavePatternDialog.show(ownerWindow(), linked, hasSyntaxError);
+        if (name.isEmpty()) {
+            return;
+        }
+        try {
+            patternSaver
+                    .save(name.get(), pattern, flags, hasSyntaxError, this::confirmOverwrite)
+                    .map(SavedPattern::getName)
+                    .ifPresent(saved -> linkedPatternName = saved);
+        } catch (UncheckedIOException e) {
+            LOG.log(Level.WARNING, "Could not save pattern " + name.get(), e);
+            showSaveFailed();
+        }
+    }
+
+    /**
+     * Show the overwrite confirmation naming the saved pattern.
+     *
+     * @param prompt the pattern to replace and the text to show
+     * @return true if the user chose "Overwrite"
+     */
+    private boolean confirmOverwrite(PatternSaver.OverwritePrompt prompt) {
+        ButtonType overwrite = new ButtonType("Overwrite", ButtonData.OK_DONE);
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        alert.initOwner(ownerWindow());
+        alert.setTitle("Overwrite saved pattern?");
+        alert.setHeaderText(prompt.header());
+        alert.setContentText(prompt.content());
+        alert.getButtonTypes().setAll(overwrite, ButtonType.CANCEL);
+        return alert.showAndWait().filter(response -> response == overwrite).isPresent();
+    }
+
+    /** Tell the user a save could not be written to disk. */
+    private void showSaveFailed() {
+        Alert alert = new Alert(Alert.AlertType.ERROR);
+        alert.initOwner(ownerWindow());
+        alert.setTitle("Save failed");
+        alert.setHeaderText(null);
+        alert.setContentText(SAVE_FAILED_MESSAGE);
+        alert.showAndWait();
+    }
+
+    /** @return the window the Workspace is shown in, for dialog modality */
+    private Window ownerWindow() {
+        return savePatternButton.getScene().getWindow();
     }
 
     /**
@@ -376,8 +572,9 @@ public class WorkspaceController implements WorkspaceContract {
      * Show the Text mode content view and "Open file" button in Text
      * mode, or the Folder mode pane and file view in Folder mode.
      * Switching hides the other mode's view without clearing it (SH-4).
-     * Entering Folder mode hands the current pattern to the folder
-     * pane, which has not been following it.
+     * The folder pane has not been following the pattern while hidden;
+     * the rematch scheduled here hands it the current one once
+     * MatchService has checked it on the background executor.
      */
     private void applySourceMode() {
         boolean textMode = textModeButton.isSelected();
@@ -391,9 +588,6 @@ public class WorkspaceController implements WorkspaceContract {
         folderMode = !textMode;
         setShown(folderPane, folderMode);
         setShown(folderContent, folderMode);
-        if (folderMode) {
-            folderPane.setPattern(patternInput.getText(), currentFlagBitmask());
-        }
         scheduleMatch();
     }
 
@@ -485,26 +679,35 @@ public class WorkspaceController implements WorkspaceContract {
         node.setManaged(shown);
     }
 
-    /** Restart the debounce timer so runMatch fires after the delay. */
+    /**
+     * Restart the debounce timer so runMatch fires after the delay, and
+     * drop any save waiting on a check of the old pattern.
+     */
     private void scheduleMatch() {
+        cancelFlag.set(true);
+        if (pendingSaveCheck != null) {
+            pendingSaveCheck.set(true);
+            pendingSaveCheck = null;
+        }
         debounce.playFromStart();
     }
 
     /**
      * Cancel any in-flight match and submit a new one on
-     * the background executor. Results are posted back to
-     * the FX thread via Platform.runLater.
+     * the background executor. MatchService compiles the
+     * pattern there, so no regex work runs on the FX thread;
+     * a syntax error comes back as an error result carrying
+     * Java's description and position (WS-13). Results are
+     * posted back to the FX thread via Platform.runLater.
      */
     private void runMatch() {
         String regex = patternInput.getText();
         int flags = currentFlagBitmask();
+        boolean inFolderMode = folderMode;
         // Folder mode only needs the pattern checked here; matching against
         // the files is the folder pane's job.
-        String text = folderMode ? "" : textContent;
+        String text = inFolderMode ? "" : textContent;
         long version = textVersion;
-        if (folderMode) {
-            folderPane.setPattern(regex, flags);
-        }
 
         cancelFlag.set(true);
         cancelFlag = new AtomicBoolean();
@@ -512,52 +715,46 @@ public class WorkspaceController implements WorkspaceContract {
 
         executor.submit(() -> {
             MatchServiceResult result;
+            boolean failed = false;
             try {
-                result = computeMatches(regex, flags, text, currentCancel);
+                // Record every match's position so highlights cover matches
+                // past the 10,000 the list stores (WS-21, WS-33).
+                result = matchService.findMatches(regex, text, flags, currentCancel, true);
             } catch (RuntimeException e) {
                 e.printStackTrace();
                 result = MatchServiceResult.error("Unexpected error: " + e.getMessage(), -1);
+                failed = true;
             }
             MatchServiceResult finalResult = result;
+            // An error result from a failed match says nothing about the
+            // pattern's syntax, so only a real compile error counts.
+            boolean syntaxError = finalResult.isError() && !failed;
+            boolean checked = !finalResult.isCancelled() && !failed;
             Platform.runLater(() -> {
                 // Drop the result if the text was edited while it ran;
                 // the rematch scheduled by that edit replaces it.
-                if (!currentCancel.get() && version == textVersion) {
-                    displayResult(regex, finalResult);
+                if (currentCancel.get() || version != textVersion) {
+                    return;
                 }
+                if (checked) {
+                    // A timeout or too-complex warning still means the
+                    // pattern compiled, so only an error counts here.
+                    // After a failed match these stay as they were, so
+                    // "Save pattern" checks the pattern itself.
+                    lastCheckedPattern = regex;
+                    lastCheckedFlags = flags;
+                    lastCheckedHasError = syntaxError;
+                }
+                if (inFolderMode) {
+                    // Reuse this run's syntax check: the folder pane gets an
+                    // invalid pattern as empty, since the error is shown here.
+                    // A pattern whose match failed for another reason is
+                    // passed on, so the folder counts are not cleared.
+                    folderPane.setPattern(syntaxError ? "" : regex, flags);
+                }
+                displayResult(regex, finalResult);
             });
         });
-    }
-
-    /**
-     * Compile and run the pattern through MatchService. Runs on the
-     * background executor. A syntax error becomes an error result
-     * carrying Java's description and position, so the caret can be
-     * shown under the error (WS-13).
-     *
-     * @param regex  the pattern text
-     * @param flags  the Pattern flags bitmask
-     * @param text   the text to search
-     * @param cancel the cancel flag for this run
-     * @return the match result
-     */
-    private MatchServiceResult computeMatches(String regex, int flags, String text, AtomicBoolean cancel) {
-        if (regex == null || regex.isEmpty()) {
-            // WS-14: no matching at all. An empty pattern would otherwise
-            // produce an empty match at every position in the text.
-            return MatchServiceResult.empty();
-        }
-        Pattern pattern;
-        try {
-            pattern = matchService.compilePattern(regex, flags);
-        } catch (PatternSyntaxException e) {
-            return MatchServiceResult.error(e.getDescription(), e.getIndex());
-        } catch (IllegalArgumentException e) {
-            return MatchServiceResult.error(e.getMessage(), -1);
-        }
-        // Record every match's position so highlights cover matches past
-        // the 10,000 the list stores (WS-21, WS-33).
-        return matchService.findMatches(pattern, text, cancel, true);
     }
 
     /**
@@ -572,6 +769,8 @@ public class WorkspaceController implements WorkspaceContract {
         caretLabel.setVisible(false);
         caretLabel.setManaged(false);
         patternFrame.pseudoClassStateChanged(ERROR_CLASS, false);
+        patternFrame.pseudoClassStateChanged(WARNING_CLASS, false);
+        errorBox.pseudoClassStateChanged(WARNING_CLASS, false);
     }
 
     /**
@@ -582,6 +781,10 @@ public class WorkspaceController implements WorkspaceContract {
      * @param result the result from MatchService
      */
     private void displayResult(String regex, MatchServiceResult result) {
+        if (result.isCancelled()) {
+            return;
+        }
+
         clearState();
         currentMatches = MatchPositions.empty();
         currentColorOrdinals = new int[0];
@@ -594,7 +797,7 @@ public class WorkspaceController implements WorkspaceContract {
             if (result.isError()) {
                 showError(result.getErrorDescription(), result.getErrorIndex());
             } else if (result.hasWarning()) {
-                showError(result.getWarning(), -1);
+                showWarning(result.getWarning());
             } else if (result.isSuccess()) {
                 currentMatches = result.getAllPositions();
                 currentColorOrdinals = HighlightPlanner.colorOrdinals(currentMatches);
@@ -829,6 +1032,33 @@ public class WorkspaceController implements WorkspaceContract {
     }
 
     /**
+     * W-5: Display timeout and too-complex warnings.
+     *
+     * The warning text comes directly from MatchService.
+     * Warnings are not treated as regex syntax errors.
+     *
+     * @param warning warning text supplied by the matching service
+     */
+    private void showWarning(String warning) {
+        if (warning == null || warning.isBlank()) {
+            return;
+        }
+
+        errorLabel.setText(warning);
+        errorLabel.setWrapText(true);
+
+        patternFrame.pseudoClassStateChanged(ERROR_CLASS, false);
+        patternFrame.pseudoClassStateChanged(WARNING_CLASS, true);
+        errorBox.pseudoClassStateChanged(WARNING_CLASS, true);
+
+        caretLabel.setVisible(false);
+        caretLabel.setManaged(false);
+
+        errorBox.setVisible(true);
+        errorBox.setManaged(true);
+    }
+
+    /**
      * Display the error box with description and optional caret position.
      * When index is non-negative, a ^ marker appears below the pattern
      * frame aligned to the error character in the pattern text.
@@ -937,14 +1167,27 @@ public class WorkspaceController implements WorkspaceContract {
 
     @Override
     public boolean hasUnsavedWork() {
-        String pattern = patternInput.getText();
         // The Text mode box itself, not textContent, which in Folder mode
         // (W-3) holds the shown file rather than anything the user typed.
-        return (pattern != null && !pattern.isEmpty()) || codeArea.getLength() > 0;
+        return hasPattern() || codeArea.getLength() > 0;
     }
 
     @Override
+    public boolean hasPattern() {
+        String pattern = patternInput.getText();
+        return pattern != null && !pattern.isEmpty();
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Links the Workspace to the entry, so "Save pattern" offers
+     * "Update" and "Save as new" (WS-50). The text and mode are left as
+     * they are, so the pattern can be tried on what is already loaded.
+     */
+    @Override
     public void loadPattern(String name, String pattern, Set<String> flags) {
+        linkedPatternName = name;
         patternInput.setText(pattern != null ? pattern : "");
         applyStringFlags(flags);
     }
@@ -961,6 +1204,7 @@ public class WorkspaceController implements WorkspaceContract {
      */
     @Override
     public void loadExercise(String pattern, List<String> testStrings) {
+        linkedPatternName = null;
         textModeButton.setSelected(true);
         setShown(fileMessage, false);
         patternInput.setText(pattern != null ? pattern : "");

@@ -1,0 +1,24 @@
+{
+  "schema-version": 1,
+  "categories": [
+    {
+      "category": "Quantifiers",
+      "tokens": [
+        {
+          "token": "{n}",
+          "meaning": "Exactly n times",
+          "insert": "{3}"
+        },
+        {
+          "token": "*",
+          "meaning": "Zero or more times"
+        },
+        {
+          "token": "+",
+          "meaning": "One or more times",
+          "insert": null
+        }
+      ]
+    }
+  ]
+}

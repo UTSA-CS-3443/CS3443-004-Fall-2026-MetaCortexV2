@@ -61,6 +61,15 @@
         </configuration>
       </plugin>
       <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <configuration>
+          <!-- Tests run inside the com.regez.regezapp module. FxmlWellFormedTest uses the
+               JDK XML parser, which module-info.java does not (and need not) require. -->
+          <argLine>--add-reads com.regez.regezapp=java.xml</argLine>
+        </configuration>
+      </plugin>
+      <plugin>
         <groupId>org.openjfx</groupId>
         <artifactId>javafx-maven-plugin</artifactId>
         <version>0.0.8</version>

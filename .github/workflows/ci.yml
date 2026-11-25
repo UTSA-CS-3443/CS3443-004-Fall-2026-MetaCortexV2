@@ -25,8 +25,10 @@ jobs:
           java-version: 21
           cache: maven
 
+      # ShellStartupSmokeTest starts JavaFX, which needs a display. It runs on Linux only,
+      # where xvfb-run provides a virtual one; the prefix is empty on macOS and Windows.
       - name: Build and run tests
-        run: mvn verify --batch-mode --no-transfer-progress
+        run: ${{ runner.os == 'Linux' && 'xvfb-run --auto-servernum ' || '' }}mvn verify --batch-mode --no-transfer-progress
 
   import-policy:
     name: Import policy checks
@@ -46,5 +48,16 @@ jobs:
         run: |
           if grep -rnE --include='*.java' 'import\s+(static\s+)?java\.net\.' .; then
             echo "::error::No module may import anything from java.net.*"
+            exit 1
+          fi
+
+      # All regex work goes through MatchService in regez-core, which applies the
+      # timeout wrapper (plan: "No screen calls Pattern directly"). This matches any reference, not just
+      # imports, so a fully qualified java.util.regex.Pattern.compile(...) also fails.
+      # Tests are exempt; they may build Pattern flag bitmasks directly.
+      - name: Ban java.util.regex in regez-app main code
+        run: |
+          if grep -rnE --include='*.java' 'java\.util\.regex' regez-app/src/main/; then
+            echo "::error::regez-app/src/main must not use java.util.regex; go through MatchService and RegexFlags in regez-core"
             exit 1
           fi

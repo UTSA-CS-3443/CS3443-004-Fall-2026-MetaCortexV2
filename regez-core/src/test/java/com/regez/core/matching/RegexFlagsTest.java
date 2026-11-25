@@ -3,7 +3,7 @@
  *           string flag sets and Pattern bitmasks.
  ************************************************* */
 
-package com.regez.regezapp.workspace;
+package com.regez.core.matching;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;

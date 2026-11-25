@@ -1,7 +1,7 @@
 # Content File Schema
 
 This document describes the JSON format for lesson and reference content files.
-All field names use hyphens. Optional fields should be omitted entirely (not set to null or empty string).
+All field names use hyphens. Optional fields should be omitted entirely when they do not apply. The loader treats an explicit `null` the same as an omitted field, and rejects an empty or blank string so a typo cannot show an empty hint or insert nothing on click.
 
 ## Lesson file
 
@@ -21,7 +21,7 @@ Location: `regez-core/src/main/resources/com/regez/core/content/lessons/lesson-N
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `id` | string | yes | `"N.M"` format (lesson number dot exercise number). Unique within the lesson. |
+| `id` | string | yes | `"N.M"` format (lesson number dot exercise number). Unique across all lessons, since saved progress is keyed by exercise id. |
 | `title` | string | yes | Short name. |
 | `prompt` | string | yes | Instruction shown to the learner. |
 | `match-mode` | string | yes | `"find"` or `"full"`. See below. |
@@ -37,10 +37,10 @@ Location: `regez-core/src/main/resources/com/regez/core/content/lessons/lesson-N
 
 ### Test-string object
 
-| Field | Type | Required |
-|-------|------|----------|
-| `string` | string | yes |
-| `failure-message` | string | yes |
+| Field | Type | Required | Notes |
+|-------|------|----------|-------|
+| `string` | string | yes | May be empty, to test the empty input. |
+| `failure-message` | string | yes | Must not be blank. |
 
 **Special characters:** line breaks as `\n`, literal backslashes as `\\`, tabs as `\t` in JSON. Leading/trailing whitespace is significant.
 
@@ -53,7 +53,7 @@ Location: `regez-core/src/main/resources/com/regez/core/content/reference.json`
 | Field | Type | Required |
 |-------|------|----------|
 | `schema-version` | integer | yes |
-| `categories` | array | yes |
+| `categories` | array | yes, with at least one category |
 
 ### Category object
 
