@@ -178,6 +178,11 @@ final class ExercisePane {
         return isExpanded;
     }
 
+    /** Redraws the pane from its state, for when another pane changed it. */
+    void refresh() {
+        render();
+    }
+
     /** Moves keyboard focus to the pattern input. */
     void focusInput() {
         patternInput.requestFocus();

@@ -49,7 +49,9 @@ final class ExerciseAccordion {
     /**
      * Replaces the shown exercises with a lesson's, reading their saved
      * progress again. The old exercises keep the learner's work: an edit
-     * not yet graded is saved, and a running Submit is left to finish.
+     * not yet graded is saved, and a running Submit is left to finish. An
+     * exercise whose Submit is still running keeps its state, so the
+     * Submit's result is not later overwritten by a stale copy.
      *
      * @param lesson the lesson to show
      * @throws NullPointerException if lesson is null
@@ -57,10 +59,12 @@ final class ExerciseAccordion {
     void show(Lesson lesson) {
         Objects.requireNonNull(lesson, "lesson");
         leaveShownPanes();
+        List<ExerciseState> submittingStates =
+                departing.stream().map(ExercisePane::state).toList();
         List<ExercisePane> newPanes = new ArrayList<>();
         for (Exercise exercise : lesson.exercises()) {
-            ExerciseState state = new ExerciseState(exercise, store);
-            newPanes.add(new ExercisePane(state, grader, this::toggle, onStatusChanged));
+            ExerciseState state = stateFor(exercise, submittingStates, store);
+            newPanes.add(new ExercisePane(state, grader, this::toggle, this::onStatusChanged));
         }
         panes = List.copyOf(newPanes);
         container.getChildren().setAll(panes.stream().map(ExercisePane::node).toList());
@@ -91,6 +95,35 @@ final class ExerciseAccordion {
                 departing.add(pane);
             }
         }
+    }
+
+    /**
+     * Redraws the shown panes, since a Submit that finished on a pane the
+     * learner left may have changed a state they share, then tells the
+     * screen.
+     */
+    private void onStatusChanged() {
+        panes.forEach(ExercisePane::refresh);
+        onStatusChanged.run();
+    }
+
+    /**
+     * Finds the state to show an exercise with: the one a running Submit
+     * still holds, so both see the same status and pattern, or else a
+     * fresh one loaded from the store.
+     *
+     * @param exercise the exercise
+     * @param submittingStates the states of panes whose Submit is running
+     * @param store the store a fresh state is loaded from
+     * @return the exercise's state
+     * @throws NullPointerException if any argument is null
+     */
+    static ExerciseState stateFor(Exercise exercise, List<ExerciseState> submittingStates, ProgressStore store) {
+        Objects.requireNonNull(exercise, "exercise");
+        return submittingStates.stream()
+                .filter(state -> state.exercise().id().equals(exercise.id()))
+                .findFirst()
+                .orElseGet(() -> new ExerciseState(exercise, store));
     }
 
     /**
