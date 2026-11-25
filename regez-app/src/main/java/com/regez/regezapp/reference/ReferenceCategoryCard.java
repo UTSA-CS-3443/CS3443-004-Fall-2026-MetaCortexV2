@@ -8,7 +8,13 @@ package com.regez.regezapp.reference;
 
 import com.regez.core.content.ReferenceCategory;
 import com.regez.core.content.ReferenceToken;
+import java.util.Objects;
+import java.util.function.Consumer;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.Tooltip;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.Priority;
@@ -28,8 +34,10 @@ final class ReferenceCategoryCard extends VBox {
      * Builds a card for one category.
      *
      * @param category the category and the tokens to list
+     * @param insertToken receives the working token text when a token is chosen
      */
-    ReferenceCategoryCard(ReferenceCategory category) {
+    ReferenceCategoryCard(ReferenceCategory category, Consumer<String> insertToken) {
+        Objects.requireNonNull(insertToken, "insertToken");
         getStyleClass().add("reference-category");
 
         Label heading = new Label(category.category());
@@ -40,7 +48,7 @@ final class ReferenceCategoryCard extends VBox {
         rows.getColumnConstraints().addAll(tokenColumn(), meaningColumn());
         int rowIndex = 0;
         for (ReferenceToken token : category.tokens()) {
-            rows.addRow(rowIndex++, tokenLabel(token), meaningLabel(token));
+            rows.addRow(rowIndex++, tokenButton(token, insertToken), meaningLabel(token));
         }
 
         getChildren().addAll(heading, rows);
@@ -72,17 +80,36 @@ final class ReferenceCategoryCard extends VBox {
     }
 
     /**
-     * Creates the monospaced label showing a token. It never shrinks below
-     * its text, so a token is never cut off with an ellipsis.
+     * Creates a keyboard-accessible token button. Placeholder tokens insert
+     * their working example from the bundled content instead of their label.
      *
      * @param token the token to show
-     * @return the label
+     * @param insertToken receives the text to insert in the Workspace
+     * @return the button
      */
-    private static Label tokenLabel(ReferenceToken token) {
-        Label label = new Label(token.token());
-        label.getStyleClass().addAll("reference-token", "mono");
-        label.setMinWidth(Region.USE_PREF_SIZE);
-        return label;
+    private static Button tokenButton(ReferenceToken token, Consumer<String> insertToken) {
+        String insertion = token.insert() != null ? token.insert() : token.token();
+        Button button = new Button(token.token());
+        button.getStyleClass().addAll("reference-token", "mono");
+        button.setMinWidth(Region.USE_PREF_SIZE);
+        String action = "Insert " + insertion + " in Workspace";
+        button.setAccessibleText(action);
+        button.setTooltip(new Tooltip(action));
+        button.setOnAction(event -> insertToken.accept(insertion));
+        // JavaFX buttons use Space on every platform, but suppress Enter on
+        // macOS. Filter both Enter events so the native binding cannot also fire.
+        button.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
+            if (event.getCode() == KeyCode.ENTER) {
+                button.fire();
+                event.consume();
+            }
+        });
+        button.addEventFilter(KeyEvent.KEY_RELEASED, event -> {
+            if (event.getCode() == KeyCode.ENTER) {
+                event.consume();
+            }
+        });
+        return button;
     }
 
     /**

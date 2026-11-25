@@ -13,10 +13,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.nio.file.Path;
 import java.util.concurrent.ExecutionException;
-import java.util.concurrent.FutureTask;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
-import javafx.application.Platform;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledOnOs;
@@ -28,7 +25,6 @@ class ShellStartupSmokeTest {
     private static final String DISPLAY_VARIABLE = "DISPLAY";
     private static final String CI_VARIABLE = "CI";
     private static final String USER_HOME_PROPERTY = "user.home";
-    private static final long START_TIMEOUT_SECONDS = 60;
 
     /**
      * Runs the application's own start method, which loads the fonts, every screen wired in
@@ -78,17 +74,17 @@ class ShellStartupSmokeTest {
      * @throws TimeoutException if startup does not finish within the time limit
      */
     private static void startApplicationOnFxThread() throws InterruptedException, ExecutionException, TimeoutException {
-        // A FutureTask carries anything thrown on the JavaFX thread back to the test thread.
-        FutureTask<Void> startTask = new FutureTask<>(() -> {
-            Stage stage = new Stage();
-            new RegEzApplication().start(stage);
-            stage.hide();
-            return null;
-        });
-        // Platform.startup may be called only once per JVM, and Surefire runs every test class
-        // in this module in one JVM. A second test that needs the toolkit must share this
-        // startup rather than call it again.
-        Platform.startup(startTask);
-        startTask.get(START_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+        try {
+            FxTestSupport.run(() -> {
+                Stage stage = new Stage();
+                new RegEzApplication().start(stage);
+                stage.hide();
+                return null;
+            });
+        } catch (InterruptedException | ExecutionException | TimeoutException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new ExecutionException(e);
+        }
     }
 }

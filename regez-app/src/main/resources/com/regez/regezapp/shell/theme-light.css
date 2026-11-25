@@ -785,8 +785,22 @@
 }
 
 .reference-token {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-border-color: transparent;
+    -fx-border-radius: 3;
+    -fx-padding: 2 4;
+    -fx-cursor: hand;
     -fx-text-fill: -rz-text;
     -fx-font-weight: bold;
+}
+
+.reference-token:hover {
+    -fx-background-color: -rz-hover;
+}
+
+.reference-token:focused {
+    -fx-border-color: -rz-text;
 }
 
 .reference-meaning {

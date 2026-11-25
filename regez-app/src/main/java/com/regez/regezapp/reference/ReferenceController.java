@@ -3,7 +3,7 @@
  *           loads the bundled token categories,
  *           lays them out in two columns, and
  *           filters them as the user searches
- *           (REF-1 to REF-3).
+ *           (REF-1 to REF-4).
  ************************************************* */
 
 package com.regez.regezapp.reference;
@@ -11,9 +11,12 @@ package com.regez.regezapp.reference;
 import com.regez.core.content.ContentLoadException;
 import com.regez.core.content.JsonContentLoader;
 import com.regez.core.content.ReferenceCategory;
+import com.regez.regezapp.workspace.WorkspaceContract;
 import java.lang.System.Logger;
 import java.lang.System.Logger.Level;
 import java.util.List;
+import java.util.Objects;
+import java.util.function.Consumer;
 import javafx.event.EventHandler;
 import javafx.fxml.FXML;
 import javafx.scene.Scene;
@@ -49,9 +52,27 @@ public class ReferenceController {
     private StackPane results;
 
     private List<ReferenceCategory> categories = List.of();
+    private Consumer<String> onTokenChosen = token -> {};
 
     /** Held in a field so the same instance can be removed from a scene. */
     private final EventHandler<KeyEvent> escapeFilter = this::clearSearchOnEscape;
+
+    /**
+     * Connects token clicks to the shared Workspace, inserting before switching
+     * screens so navigation cannot move the remembered pattern cursor first.
+     *
+     * @param workspace the Workspace to insert into
+     * @param openWorkspace switches to the Workspace screen
+     * @throws NullPointerException if either argument is null
+     */
+    public void setWorkspace(WorkspaceContract workspace, Runnable openWorkspace) {
+        Objects.requireNonNull(workspace, "workspace");
+        Objects.requireNonNull(openWorkspace, "openWorkspace");
+        onTokenChosen = token -> {
+            workspace.insertToken(token);
+            openWorkspace.run();
+        };
+    }
 
     /**
      * Loads the reference content and wires up live search and Esc to
@@ -145,7 +166,7 @@ public class ReferenceController {
      * @param matches the categories to show
      * @return the grid of cards
      */
-    private static GridPane buildGrid(List<ReferenceCategory> matches) {
+    private GridPane buildGrid(List<ReferenceCategory> matches) {
         GridPane grid = new GridPane();
         grid.getStyleClass().add("reference-grid");
         for (int i = 0; i < COLUMN_COUNT; i++) {
@@ -154,7 +175,10 @@ public class ReferenceController {
             grid.getColumnConstraints().add(column);
         }
         for (int i = 0; i < matches.size(); i++) {
-            grid.add(new ReferenceCategoryCard(matches.get(i)), i % COLUMN_COUNT, i / COLUMN_COUNT);
+            grid.add(
+                    new ReferenceCategoryCard(matches.get(i), token -> onTokenChosen.accept(token)),
+                    i % COLUMN_COUNT,
+                    i / COLUMN_COUNT);
         }
         return grid;
     }
