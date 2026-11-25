@@ -44,8 +44,8 @@
     -fx-spacing: 4;
 }
 
-/* Shown only when settings fell back to memory (issue #71) */
-.settings-notice {
+/* Shown only when settings or tutorial progress fell back to memory (issue #71) */
+.storage-notice {
     -fx-background-color: -rz-error-bg;
     -fx-text-fill: -rz-error;
     -fx-border-color: transparent transparent -rz-divider transparent;
@@ -735,6 +735,171 @@
 .saved-patterns-empty {
     -fx-text-fill: -rz-text-muted;
     -fx-padding: 16 24;
+}
+
+/* ── Tutorial screen (TUT-1 to TUT-3, TUT-13, TUT-15) ── */
+
+.tutorial-root {
+    -fx-background-color: -rz-bg;
+}
+
+.tutorial-sidebar-scroll,
+.tutorial-sidebar-scroll > .viewport {
+    -fx-background-color: -rz-surface;
+}
+
+.tutorial-sidebar-scroll {
+    -fx-background-insets: 0;
+    -fx-border-color: transparent -rz-divider transparent transparent;
+    -fx-padding: 0;
+}
+
+.tutorial-sidebar {
+    -fx-padding: 24 16;
+    -fx-spacing: 12;
+}
+
+.lesson-list {
+    -fx-spacing: 2;
+}
+
+.lesson-row {
+    -fx-background-color: transparent;
+    -fx-background-radius: 6;
+    -fx-padding: 8 12;
+    -fx-alignment: center-left;
+    -fx-cursor: hand;
+}
+
+.lesson-row:hover {
+    -fx-background-color: -rz-hover;
+}
+
+.lesson-row-content {
+    -fx-spacing: 12;
+    -fx-alignment: center-left;
+}
+
+.lesson-row-number {
+    -fx-font-family: "JetBrains Mono";
+    -fx-text-fill: -rz-text-muted;
+    -fx-min-width: 16;
+}
+
+.lesson-row-title {
+    -fx-text-fill: -rz-text;
+}
+
+.lesson-row-status {
+    -fx-font-size: 12px;
+    -fx-text-fill: -rz-text-muted;
+    -fx-padding: 0 0 0 12;
+}
+
+/* The selected lesson is filled (TUT-1) */
+.lesson-row:selected {
+    -fx-background-color: -rz-accent;
+}
+
+.lesson-row:selected .lesson-row-number,
+.lesson-row:selected .lesson-row-title,
+.lesson-row:selected .lesson-row-status {
+    -fx-text-fill: -rz-on-accent;
+}
+
+.lesson-row:focus-visible {
+    -fx-background-color: -rz-accent, -rz-surface;
+    -fx-background-insets: 0, 2;
+    -fx-background-radius: 6, 4;
+}
+
+.lesson-row:selected:focus-visible {
+    -fx-background-color: -rz-accent, -rz-on-accent, -rz-accent;
+    -fx-background-insets: 0, 2, 3;
+    -fx-background-radius: 6, 4, 3;
+}
+
+.tutorial-lesson-scroll,
+.tutorial-lesson-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
+.tutorial-lesson-scroll {
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
+.tutorial-lesson {
+    -fx-padding: 40 56;
+    -fx-spacing: 20;
+    -fx-max-width: 880;
+}
+
+.lesson-header {
+    -fx-spacing: 24;
+    -fx-alignment: top-left;
+}
+
+.lesson-header-text {
+    -fx-spacing: 6;
+}
+
+.lesson-position {
+    -fx-font-family: "JetBrains Mono";
+    -fx-font-size: 13px;
+    -fx-text-fill: -rz-text-muted;
+}
+
+.lesson-title {
+    -fx-font-size: 28px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -rz-text;
+}
+
+.lesson-solved {
+    -fx-text-fill: -rz-text-muted;
+}
+
+.lesson-explanation {
+    -fx-line-spacing: 4;
+}
+
+.lesson-explanation-text {
+    -fx-font-size: 15px;
+    -fx-fill: -rz-text;
+}
+
+.lesson-explanation-token {
+    -fx-font-family: "JetBrains Mono";
+    -fx-font-size: 14px;
+    -fx-fill: -rz-text;
+}
+
+.lesson-navigation {
+    -fx-padding: 12 0 0 0;
+}
+
+.lesson-button {
+    -fx-background-color: -rz-border, -rz-surface;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 6, 5;
+    -fx-text-fill: -rz-text;
+    -fx-padding: 6 14;
+    -fx-cursor: hand;
+}
+
+.lesson-button:hover {
+    -fx-background-color: -rz-border, -rz-hover;
+}
+
+.lesson-button:focus-visible {
+    -fx-background-color: -rz-accent, -rz-surface;
+    -fx-background-insets: 0, 2;
+    -fx-background-radius: 6, 4;
+}
+
+.lesson-button:disabled {
+    -fx-opacity: 0.4;
 }
 
 /* ── Scroll bars ──────────────────────────────── */

@@ -1,11 +1,45 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
-<?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.TextFlow?>
 
-<VBox styleClass="screen" xmlns:fx="http://javafx.com/fxml">
-  <Label text="Tutorial" styleClass="screen-title"/>
-  <Label text="Placeholder. Built in T-1 to T-4." styleClass="screen-note"/>
-  <TextField promptText="Type here, switch screens, and come back" maxWidth="480"/>
-</VBox>
+<HBox styleClass="tutorial-root" xmlns:fx="http://javafx.com/fxml"
+      fx:controller="com.regez.regezapp.tutorial.TutorialController">
+  <!-- Lesson sidebar (TUT-1, TUT-2) -->
+  <ScrollPane styleClass="tutorial-sidebar-scroll" fitToWidth="true" hbarPolicy="NEVER"
+              minWidth="-Infinity">
+    <VBox styleClass="tutorial-sidebar">
+      <Label text="LESSONS" styleClass="workspace-section-heading"/>
+      <VBox fx:id="lessonList" styleClass="lesson-list"/>
+    </VBox>
+  </ScrollPane>
+
+  <!-- Lesson header and navigation (TUT-3, TUT-13, TUT-15) -->
+  <ScrollPane styleClass="tutorial-lesson-scroll" fitToWidth="true" HBox.hgrow="ALWAYS">
+    <VBox styleClass="tutorial-lesson">
+      <HBox styleClass="lesson-header">
+        <VBox styleClass="lesson-header-text" HBox.hgrow="ALWAYS">
+          <Label fx:id="lessonPosition" styleClass="lesson-position"/>
+          <Label fx:id="lessonTitle" styleClass="lesson-title" wrapText="true"/>
+          <Label fx:id="solvedSummary" styleClass="lesson-solved"/>
+        </VBox>
+        <Button fx:id="resetButton" text="Reset" styleClass="lesson-button"
+                onAction="#confirmAndReset" minWidth="-Infinity"
+                accessibleText="Reset this lesson's progress"/>
+      </HBox>
+      <TextFlow fx:id="lessonExplanation" styleClass="lesson-explanation"/>
+      <HBox styleClass="lesson-navigation">
+        <Button fx:id="previousButton" text="Previous" styleClass="lesson-button"
+                onAction="#showPrevious" minWidth="-Infinity"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button fx:id="nextButton" text="Next" styleClass="lesson-button"
+                onAction="#showNext" minWidth="-Infinity"/>
+      </HBox>
+    </VBox>
+  </ScrollPane>
+</HBox>

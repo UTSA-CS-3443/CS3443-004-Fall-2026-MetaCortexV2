@@ -19,7 +19,7 @@
         <Button fx:id="tutorialTab" text="Tutorial" styleClass="nav-tab" onAction="#showTutorial"/>
         <Button fx:id="referenceTab" text="Reference" styleClass="nav-tab" onAction="#showReference"/>
       </HBox>
-      <Label fx:id="settingsNotice" styleClass="settings-notice" wrapText="true"
+      <Label fx:id="storageNotice" styleClass="storage-notice" wrapText="true"
              maxWidth="Infinity" visible="false" managed="false"/>
     </VBox>
   </top>

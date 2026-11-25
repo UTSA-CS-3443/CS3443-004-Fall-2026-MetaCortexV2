@@ -1,19 +1,25 @@
 /* *************************************************
  *  Purpose: Top-level controller that owns the tab
  *           bar, loads each screen's FXML, and creates
- *           the single Settings and PatternStore
- *           instances every screen shares.
+ *           the single Settings, PatternStore, and
+ *           ProgressStore instances every screen
+ *           shares.
  ************************************************* */
 
 package com.regez.regezapp.shell;
 
+import com.regez.core.content.JsonContentLoader;
+import com.regez.core.storage.InMemoryProgressStore;
 import com.regez.core.storage.InMemorySettings;
 import com.regez.core.storage.JsonPatternStore;
+import com.regez.core.storage.JsonProgressStore;
 import com.regez.core.storage.JsonSettings;
 import com.regez.core.storage.PatternStore;
+import com.regez.core.storage.ProgressStore;
 import com.regez.core.storage.Settings;
 import com.regez.core.storage.StorageLocation;
 import com.regez.regezapp.reference.ReferenceController;
+import com.regez.regezapp.tutorial.TutorialController;
 import com.regez.regezapp.welcome.WelcomeController;
 import com.regez.regezapp.workspace.WorkspaceContract;
 import com.regez.regezapp.workspace.WorkspaceController;
@@ -39,12 +45,16 @@ public class ShellController {
             "Settings could not be opened, so settings changed in this session (such as flags) "
                     + "will not be saved. "
                     + "Check that the RegEz storage folder can be read and written.";
+    private static final String PROGRESS_UNAVAILABLE_MESSAGE =
+            "Tutorial progress could not be opened, so exercises solved in this session "
+                    + "will not be saved. "
+                    + "Check that the RegEz storage folder can be read and written.";
 
     @FXML
     private BorderPane root;
 
     @FXML
-    private Label settingsNotice;
+    private Label storageNotice;
 
     @FXML
     private Button homeTab;
@@ -65,6 +75,7 @@ public class ShellController {
 
     private WorkspaceContract workspaceContract;
     private WelcomeController welcomeController;
+    private TutorialController tutorialController;
 
     @FXML
     private void initialize() {
@@ -89,7 +100,13 @@ public class ShellController {
         workspaceContract = controller;
         welcomeController.setWorkspace(workspaceContract);
 
-        tutorial = load("/com/regez/regezapp/tutorial/tutorial.fxml");
+        FXMLLoader tutorialLoader = loader("/com/regez/regezapp/tutorial/tutorial.fxml");
+        tutorial = loadWith(tutorialLoader);
+        tutorialController = tutorialLoader.getController();
+        // Lessons are bundled and checked by ContentValidationTest, so a load
+        // failure is a build defect and is left to stop startup.
+        tutorialController.setLessons(new JsonContentLoader().loadLessons(), openProgressStore(storage));
+
         FXMLLoader referenceLoader = loader("/com/regez/regezapp/reference/reference.fxml");
         reference = loadWith(referenceLoader);
         ReferenceController referenceController = referenceLoader.getController();
@@ -113,8 +130,10 @@ public class ShellController {
         show(workspace, workspaceTab);
     }
 
+    /** Shows Tutorial, re-reading progress so lesson statuses are current. */
     @FXML
     private void showTutorial() {
+        tutorialController.refresh();
         show(tutorial, tutorialTab);
     }
 
@@ -151,11 +170,43 @@ public class ShellController {
             return new JsonSettings(file);
         } catch (UncheckedIOException e) {
             LOG.log(Level.ERROR, "Could not open settings file " + file, e);
-            settingsNotice.setText(SETTINGS_UNAVAILABLE_MESSAGE);
-            settingsNotice.setVisible(true);
-            settingsNotice.setManaged(true);
+            showNotice(SETTINGS_UNAVAILABLE_MESSAGE);
             return new InMemorySettings();
         }
+    }
+
+    /**
+     * Opens the tutorial progress file. A failure is logged rather than
+     * thrown so the app still opens: progress then lives in memory for this
+     * session and the notice under the top bar says it will not be saved.
+     *
+     * @param storage the app's storage folder
+     * @return the file-backed store, or an in-memory store if the file
+     *     could not be read or written
+     */
+    private ProgressStore openProgressStore(Path storage) {
+        Path file = storage.resolve(StorageLocation.PROGRESS_FILE);
+        try {
+            return new JsonProgressStore(file);
+        } catch (UncheckedIOException e) {
+            LOG.log(Level.ERROR, "Could not open progress file " + file, e);
+            showNotice(PROGRESS_UNAVAILABLE_MESSAGE);
+            return new InMemoryProgressStore();
+        }
+    }
+
+    /**
+     * Shows a message in the notice under the top bar, on its own line
+     * after any message already there.
+     *
+     * @param message the message to add
+     */
+    private void showNotice(String message) {
+        String current = storageNotice.getText();
+        boolean isEmpty = current == null || current.isEmpty();
+        storageNotice.setText(isEmpty ? message : current + System.lineSeparator() + message);
+        storageNotice.setVisible(true);
+        storageNotice.setManaged(true);
     }
 
     /**

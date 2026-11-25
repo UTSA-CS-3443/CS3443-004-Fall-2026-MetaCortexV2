@@ -1,0 +1,71 @@
+/* *************************************************
+ *  Purpose: Splits a lesson explanation into plain
+ *           text and regex tokens, so tokens can be
+ *           shown in monospace (TUT-3).
+ ************************************************* */
+
+package com.regez.regezapp.tutorial;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * Lesson explanations mark regex tokens with backticks, as in
+ * "`[abc]` matches a, b, or c". This splits the text at the backticks.
+ */
+final class ExplanationSegments {
+
+    private static final char TOKEN_DELIMITER = '`';
+
+    private ExplanationSegments() {}
+
+    /**
+     * One run of explanation text.
+     *
+     * @param text the text, without backticks
+     * @param isToken true if the text was between backticks
+     */
+    record Segment(String text, boolean isToken) {}
+
+    /**
+     * Splits an explanation into alternating plain and token runs. Empty
+     * runs are dropped. A backtick with no closing partner is kept as
+     * plain text, so a typo in content never hides the rest of the text.
+     *
+     * @param explanation the explanation text
+     * @return the runs in order
+     * @throws NullPointerException if explanation is null
+     */
+    static List<Segment> split(String explanation) {
+        Objects.requireNonNull(explanation, "explanation");
+        List<Segment> segments = new ArrayList<>();
+        int start = 0;
+        int open = explanation.indexOf(TOKEN_DELIMITER);
+        while (open >= 0) {
+            int close = explanation.indexOf(TOKEN_DELIMITER, open + 1);
+            if (close < 0) {
+                break;
+            }
+            addIfNotEmpty(segments, explanation.substring(start, open), false);
+            addIfNotEmpty(segments, explanation.substring(open + 1, close), true);
+            start = close + 1;
+            open = explanation.indexOf(TOKEN_DELIMITER, start);
+        }
+        addIfNotEmpty(segments, explanation.substring(start), false);
+        return List.copyOf(segments);
+    }
+
+    /**
+     * Appends a run unless its text is empty.
+     *
+     * @param segments the list to append to
+     * @param text the run's text
+     * @param isToken true if the run is a regex token
+     */
+    private static void addIfNotEmpty(List<Segment> segments, String text, boolean isToken) {
+        if (!text.isEmpty()) {
+            segments.add(new Segment(text, isToken));
+        }
+    }
+}
