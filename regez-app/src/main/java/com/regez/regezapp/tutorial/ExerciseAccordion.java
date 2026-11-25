@@ -46,15 +46,15 @@ final class ExerciseAccordion {
 
     /**
      * Replaces the shown exercises with a lesson's, reading their saved
-     * progress again. Grading for the old exercises is stopped first, so a
-     * late result cannot save over a reset.
+     * progress again. Grading for the old exercises is stopped before the
+     * new ones are built.
      *
      * @param lesson the lesson to show
      * @throws NullPointerException if lesson is null
      */
     void show(Lesson lesson) {
         Objects.requireNonNull(lesson, "lesson");
-        panes.forEach(ExercisePane::dispose);
+        stopGrading();
         List<ExercisePane> newPanes = new ArrayList<>();
         for (Exercise exercise : lesson.exercises()) {
             ExerciseState state = new ExerciseState(exercise, store);
@@ -62,12 +62,22 @@ final class ExerciseAccordion {
         }
         panes = List.copyOf(newPanes);
         container.getChildren().setAll(panes.stream().map(ExercisePane::node).toList());
-        expand(firstUnsolved());
+        List<ExerciseStatus> statuses =
+                panes.stream().map(pane -> pane.state().status()).toList();
+        expand(panes.get(firstUnsolvedIndex(statuses)));
     }
 
     /**
-     * Expands a pane and collapses the rest, or collapses it if it is
-     * already expanded.
+     * Stops every pending and running grade for the shown exercises, so no
+     * late result can save a pattern. Call before resetting the lesson.
+     */
+    void stopGrading() {
+        panes.forEach(ExercisePane::dispose);
+    }
+
+    /**
+     * Expands a pane, collapses the rest, and focuses its input; or
+     * collapses it if it is already expanded.
      *
      * @param pane the clicked pane
      */
@@ -91,11 +101,23 @@ final class ExerciseAccordion {
         }
     }
 
-    /** @return the first pane whose exercise is not solved, or the first pane */
-    private ExercisePane firstUnsolved() {
-        return panes.stream()
-                .filter(pane -> pane.state().status() != ExerciseStatus.SOLVED)
-                .findFirst()
-                .orElse(panes.get(0));
+    /**
+     * Finds the exercise a lesson opens on.
+     *
+     * @param statuses each exercise's status, in order; never empty, since
+     *     a lesson always has at least one exercise
+     * @return the index of the first exercise not solved, or 0 if all are
+     * @throws IllegalArgumentException if statuses is empty
+     */
+    static int firstUnsolvedIndex(List<ExerciseStatus> statuses) {
+        if (statuses.isEmpty()) {
+            throw new IllegalArgumentException("A lesson has at least one exercise");
+        }
+        for (int i = 0; i < statuses.size(); i++) {
+            if (statuses.get(i) != ExerciseStatus.SOLVED) {
+                return i;
+            }
+        }
+        return 0;
     }
 }

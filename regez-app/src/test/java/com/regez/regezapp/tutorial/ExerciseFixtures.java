@@ -8,16 +8,20 @@ package com.regez.regezapp.tutorial;
 import com.regez.core.content.Exercise;
 import com.regez.core.content.TestString;
 import com.regez.core.grading.GradeResult;
+import com.regez.core.grading.GradeStatus;
+import com.regez.core.grading.GradeTestCase;
+import com.regez.core.grading.GradeTestCaseResult;
 import com.regez.core.grading.Grader;
+import com.regez.core.grading.TestCaseOutcome;
 import com.regez.core.matching.MatchMode;
 import com.regez.core.matching.MatchService;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/** Builds a small hex-digit exercise and grades patterns against it. */
+/** Holds a small hex-digit exercise and grades patterns against it. */
 final class ExerciseFixtures {
 
-    /** Fails on "F" with this message, so feedback tests can check it. */
+    /** The custom failure message of the "F" should-match case (TUT-8). */
     static final String UPPERCASE_FAILURE = "Uppercase F failed. Your class only allows lowercase a to f.";
 
     /** A pattern that passes every case of {@link #HEX_DIGIT}. */
@@ -29,7 +33,10 @@ final class ExerciseFixtures {
     /** A pattern that does not compile. */
     static final String INVALID_PATTERN = "[a-";
 
-    /** Three should-match strings and one should-not-match string, graded as a full match. */
+    /**
+     * Three should-match strings and one should-not-match string, graded in
+     * find mode; the test patterns are anchored with ^ and $.
+     */
     static final Exercise HEX_DIGIT = new Exercise(
             "2.1",
             "A hex digit",
@@ -47,7 +54,26 @@ final class ExerciseFixtures {
     private static final Grader GRADER = new Grader(new MatchService());
     private static final int NO_FLAGS = 0;
 
+    /** The warning the grader attaches to cases it did not run. */
+    static final String STOPPED_WARNING = "This pattern took too long and was stopped.";
+
     private ExerciseFixtures() {}
+
+    /**
+     * Builds a grade where the first case passed, the second failed, and
+     * the pattern then ran too long, so the rest were not checked.
+     *
+     * @return the timed-out grade
+     */
+    static GradeResult timedOut() {
+        List<GradeTestCase> cases = HEX_DIGIT.toGradeTestCases();
+        List<GradeTestCaseResult> results = List.of(
+                new GradeTestCaseResult(cases.get(0), TestCaseOutcome.PASS, null),
+                new GradeTestCaseResult(cases.get(1), TestCaseOutcome.FAIL, "The digit 7 is a hex digit."),
+                new GradeTestCaseResult(cases.get(2), TestCaseOutcome.NEUTRAL, STOPPED_WARNING),
+                new GradeTestCaseResult(cases.get(3), TestCaseOutcome.NEUTRAL, STOPPED_WARNING));
+        return new GradeResult(results, GradeStatus.TIMED_OUT, null);
+    }
 
     /**
      * Grades a pattern against {@link #HEX_DIGIT} in the calling thread.

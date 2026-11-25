@@ -22,8 +22,9 @@ import java.util.Objects;
  * state, so the Submit rules can be tested without a window.
  *
  * <p>Typing never changes the status: only Submit does, through
- * {@link ExerciseStatus#derive}. The last pattern is saved each time it
- * is graded, and "Solved" stays when the pattern is edited afterwards.
+ * {@link ExerciseStatus#derive}. The last pattern is saved when a grade
+ * for it arrives and it differs from the saved one, and "Solved" stays
+ * when the pattern is edited afterwards.
  */
 final class ExerciseState {
     private static final Logger LOG = System.getLogger(ExerciseState.class.getName());
@@ -32,7 +33,9 @@ final class ExerciseState {
     private final ProgressStore store;
     private ExerciseStatus status;
     private String pattern;
+    private String savedPattern;
     private GradeResult result;
+    private boolean isSaveFailing;
 
     /**
      * Loads an exercise's saved status and last pattern.
@@ -47,6 +50,7 @@ final class ExerciseState {
         ExerciseProgress saved = store.get(exercise.id());
         status = saved.status();
         pattern = saved.lastPattern();
+        savedPattern = pattern;
     }
 
     /** @return the exercise */
@@ -64,28 +68,39 @@ final class ExerciseState {
         return pattern;
     }
 
-    /** @return the grade of the current pattern, or null if it is not graded yet */
+    /**
+     * Returns the latest grade. While a newly typed pattern is being graded
+     * this is still the previous pattern's grade, so the screen does not
+     * blank out between keystrokes; Submit never uses it.
+     *
+     * @return the latest grade, or null if nothing was graded yet
+     */
     GradeResult result() {
         return result;
     }
 
+    /** @return true if the last attempt to save the pattern failed */
+    boolean isSaveFailing() {
+        return isSaveFailing;
+    }
+
     /**
-     * Records a pattern the learner typed. Its old grade no longer
-     * applies, so the result is cleared until the new one arrives.
+     * Records a pattern the learner typed. The latest grade is kept until
+     * the new pattern's grade arrives.
      *
      * @param newPattern the pattern now in the input
      * @throws NullPointerException if newPattern is null
      */
     void setPattern(String newPattern) {
         pattern = Objects.requireNonNull(newPattern, "newPattern");
-        result = null;
     }
 
     /**
-     * Records a grade and saves the pattern it was for, keeping the status.
-     * A grade for an older pattern is ignored. A failed save is logged, not
-     * thrown, since the learner can keep working and the next grade saves
-     * again.
+     * Records a grade and, if its pattern differs from the saved one, saves
+     * it, keeping the status. A grade for an older pattern is ignored. A
+     * failed save is logged and reported by {@link #isSaveFailing} rather
+     * than thrown, since the learner can keep working and the next grade
+     * tries again.
      *
      * @param gradedPattern the pattern that was graded
      * @param grade the grade
@@ -97,17 +112,25 @@ final class ExerciseState {
             return false;
         }
         result = grade;
+        if (pattern.equals(savedPattern)) {
+            return true;
+        }
         try {
             store.save(exercise.id(), status, pattern);
+            savedPattern = pattern;
+            isSaveFailing = false;
         } catch (UncheckedIOException e) {
             LOG.log(Level.WARNING, "Could not save the pattern for exercise " + exercise.id(), e);
+            isSaveFailing = true;
         }
         return true;
     }
 
     /**
-     * Applies Submit with a grade of the current pattern: "Solved" when
-     * every case passes, otherwise "In progress" (TUT-11). A grade for an
+     * Applies Submit with a grade of the current pattern, through
+     * {@link ExerciseStatus#derive} (TUT-11): "Solved" when every case
+     * passes, "In progress" when an attempted pattern fails, and unchanged
+     * for an empty pattern or an exercise already solved. A grade for an
      * older pattern is ignored. The status changes only once it is saved.
      *
      * @param gradedPattern the pattern that was graded
@@ -125,6 +148,8 @@ final class ExerciseState {
         ExerciseStatus newStatus = ExerciseStatus.derive(status, true, grade);
         store.save(exercise.id(), newStatus, pattern);
         status = newStatus;
+        savedPattern = pattern;
+        isSaveFailing = false;
         return true;
     }
 
@@ -134,6 +159,7 @@ final class ExerciseState {
      * @param gradedPattern the pattern that was graded
      * @param grade the grade
      * @return true if gradedPattern is the current pattern
+     * @throws NullPointerException if either argument is null
      */
     private boolean isCurrent(String gradedPattern, GradeResult grade) {
         Objects.requireNonNull(gradedPattern, "gradedPattern");

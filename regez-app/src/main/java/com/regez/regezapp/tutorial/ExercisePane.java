@@ -3,7 +3,8 @@
  *           a clickable collapsed row, and when
  *           expanded the prompt, pattern input, test
  *           string chips, status line, feedback line,
- *           and Submit (TUT-4 to TUT-8, TUT-11, TUT-12).
+ *           and Submit (TUT-4 to TUT-6, TUT-8, TUT-11,
+ *           TUT-12).
  ************************************************* */
 
 package com.regez.regezapp.tutorial;
@@ -13,15 +14,17 @@ import com.regez.core.content.TestString;
 import com.regez.core.grading.ExerciseStatus;
 import com.regez.core.grading.GradeResult;
 import com.regez.core.grading.GradeStatus;
-import com.regez.core.grading.GradeTestCaseResult;
 import com.regez.core.grading.TestCaseOutcome;
+import com.regez.regezapp.tutorial.ExerciseGrader.GradingHandle;
 import com.regez.regezapp.tutorial.ExerciseText.Feedback;
 import com.regez.regezapp.tutorial.ExerciseText.FeedbackKind;
 import java.io.UncheckedIOException;
 import java.lang.System.Logger;
 import java.lang.System.Logger.Level;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
 import javafx.animation.PauseTransition;
@@ -39,7 +42,10 @@ import javafx.util.Duration;
 
 /**
  * The view of one {@link ExerciseState}. Typing grades live after a short
- * pause; Submit grades the current pattern at once and applies the result.
+ * pause, and the previous grade stays on screen until the new one arrives.
+ * Submit, or Enter in the input, grades the current pattern at once and
+ * applies the result; typing before that grade arrives cancels the Submit,
+ * since the pattern it was for is gone.
  */
 final class ExercisePane {
     private static final Logger LOG = System.getLogger(ExercisePane.class.getName());
@@ -47,8 +53,7 @@ final class ExercisePane {
     private static final PseudoClass EXPANDED = PseudoClass.getPseudoClass("expanded");
     private static final PseudoClass ERROR = PseudoClass.getPseudoClass("error");
     private static final PseudoClass WARNING = PseudoClass.getPseudoClass("warning");
-    private static final PseudoClass FAILURE = PseudoClass.getPseudoClass("failure");
-    private static final PseudoClass SUCCESS = PseudoClass.getPseudoClass("success");
+    private static final Map<FeedbackKind, PseudoClass> FEEDBACK_STYLES = feedbackStyles();
     private static final String CARD_CLASS = "exercise-card";
     private static final String NUMBER_CLASS = "exercise-number";
     private static final String TITLE_CLASS = "exercise-title";
@@ -60,6 +65,7 @@ final class ExercisePane {
     private static final String PROMPT_CLASS = "exercise-prompt";
     private static final String PASSING_CLASS = "exercise-passing";
     private static final String FEEDBACK_CLASS = "exercise-feedback";
+    private static final String SAVE_WARNING_CLASS = "exercise-save-warning";
     private static final String PRIMARY_BUTTON_CLASS = "primary-button";
     private static final String ACTIONS_CLASS = "exercise-actions";
     private static final String BODY_CLASS = "exercise-body";
@@ -69,16 +75,16 @@ final class ExercisePane {
     private static final String SECTION_HEADING_CLASS = "workspace-section-heading";
     private static final String CHIP_SECTION_CLASS = "exercise-chip-section";
     private static final String DELIMITER_CLASS = "pattern-delimiter";
-    private static final String EXPANDED_SUFFIX = ", expanded";
-    private static final String COLLAPSED_SUFFIX = ", collapsed";
+    private static final String ACCESSIBLE_SEPARATOR = ", ";
+    private static final String EXPANDED_LABEL = "expanded";
+    private static final String COLLAPSED_LABEL = "collapsed";
     private static final String INPUT_ACCESSIBLE_PREFIX = "Pattern for exercise ";
     private static final String SHOULD_MATCH_HEADING = "SHOULD MATCH";
     private static final String SHOULD_NOT_MATCH_HEADING = "SHOULD NOT MATCH";
     private static final String PATTERN_PROMPT = "type a pattern";
     private static final String DELIMITER = "/";
     private static final String SUBMIT_LABEL = "Submit";
-    private static final String SAVE_FAILED_MESSAGE = "Your answer could not be saved. "
-            + "Check that the RegEz storage folder can be read and written, then press Submit again.";
+    private static final String CHECKING_LABEL = "Checking…";
 
     private final ExerciseState state;
     private final ExerciseGrader grader;
@@ -95,9 +101,13 @@ final class ExercisePane {
     private final List<TestStringChip> chips = new ArrayList<>();
     private final Label passingLine = new Label();
     private final Label feedbackLine = new Label();
+    private final Label saveWarning = new Label(ExerciseText.PATTERN_SAVE_FAILED_MESSAGE);
     private final Button submitButton = new Button(SUBMIT_LABEL);
     private final PauseTransition gradeDelay = new PauseTransition(GRADE_DELAY);
-    private Runnable cancelGrading = () -> {};
+    private GradingHandle grading = GradingHandle.NONE;
+    private boolean isExpanded;
+    private boolean isSubmitPending;
+    private Feedback notice;
 
     /**
      * Builds the pane, collapsed, and grades the saved pattern so the
@@ -126,7 +136,6 @@ final class ExercisePane {
         root.getChildren().addAll(header, body);
         root.getStyleClass().add(CARD_CLASS);
         setExpanded(false);
-        render();
         gradeNow(false);
     }
 
@@ -143,19 +152,18 @@ final class ExercisePane {
     /**
      * Shows or hides the exercise's body.
      *
-     * @param isExpanded true to show the prompt, input, and test strings
+     * @param shouldExpand true to show the prompt, input, and test strings
      */
-    void setExpanded(boolean isExpanded) {
-        body.setVisible(isExpanded);
-        body.setManaged(isExpanded);
-        root.pseudoClassStateChanged(EXPANDED, isExpanded);
-        String name = state.exercise().id() + " " + state.exercise().title();
-        header.setAccessibleText(name + (isExpanded ? EXPANDED_SUFFIX : COLLAPSED_SUFFIX));
+    void setExpanded(boolean shouldExpand) {
+        isExpanded = shouldExpand;
+        setShown(body, shouldExpand);
+        root.pseudoClassStateChanged(EXPANDED, shouldExpand);
+        render();
     }
 
     /** @return true if the body is shown */
     boolean isExpanded() {
-        return body.isVisible();
+        return isExpanded;
     }
 
     /** Moves keyboard focus to the pattern input. */
@@ -165,11 +173,12 @@ final class ExercisePane {
 
     /**
      * Stops any pending or running grade, so a result for this pane can
-     * no longer save a pattern, for example after the lesson is reset.
+     * no longer save a pattern, for example before the lesson is reset.
      */
     void dispose() {
         gradeDelay.stop();
-        cancelGrading.run();
+        grading.cancel();
+        isSubmitPending = false;
     }
 
     /**
@@ -206,6 +215,8 @@ final class ExercisePane {
         passingLine.getStyleClass().add(PASSING_CLASS);
         feedbackLine.getStyleClass().add(FEEDBACK_CLASS);
         feedbackLine.setWrapText(true);
+        saveWarning.getStyleClass().add(SAVE_WARNING_CLASS);
+        saveWarning.setWrapText(true);
         submitButton.getStyleClass().add(PRIMARY_BUTTON_CLASS);
         submitButton.setOnAction(event -> submit());
         HBox actions = new HBox(submitButton);
@@ -218,6 +229,7 @@ final class ExercisePane {
                         chipSection(SHOULD_NOT_MATCH_HEADING, exercise.shouldNotMatch()),
                         passingLine,
                         feedbackLine,
+                        saveWarning,
                         actions);
         body.getStyleClass().add(BODY_CLASS);
     }
@@ -229,6 +241,7 @@ final class ExercisePane {
      * @param exercise the exercise
      */
     private void buildPatternFrame(Exercise exercise) {
+        // Set the saved text before listening, so loading it is not a keystroke.
         patternInput.setText(state.pattern());
         patternInput.setPromptText(PATTERN_PROMPT);
         patternInput.getStyleClass().addAll(PATTERN_FIELD_CLASS, MONO_CLASS);
@@ -242,7 +255,9 @@ final class ExercisePane {
     }
 
     /**
-     * Builds a heading and its list of test string chips.
+     * Builds a heading and its list of test string chips. Chips must be
+     * added should-match first, then should-not-match, to line up with
+     * {@link ExerciseText#chipOutcomes}.
      *
      * @param heading the list heading
      * @param testStrings the strings in the list
@@ -262,20 +277,28 @@ final class ExercisePane {
     }
 
     /**
-     * Records a typed pattern and grades it after a short pause.
+     * Records a typed pattern and grades it after a short pause. This also
+     * cancels a Submit still being graded, since its pattern is gone.
      *
      * @param newPattern the text now in the input
      */
     private void onPatternTyped(String newPattern) {
         state.setPattern(newPattern);
-        cancelGrading.run();
+        grading.cancel();
+        isSubmitPending = false;
+        notice = null;
         render();
         gradeDelay.playFromStart();
     }
 
     /** Grades the current pattern now and applies Submit when the grade arrives. */
     private void submit() {
+        if (state.pattern().isEmpty() || isSubmitPending) {
+            return;
+        }
         gradeDelay.stop();
+        isSubmitPending = true;
+        render();
         gradeNow(true);
     }
 
@@ -285,9 +308,10 @@ final class ExercisePane {
      * @param isSubmit true to apply Submit with the result
      */
     private void gradeNow(boolean isSubmit) {
-        cancelGrading.run();
+        grading.cancel();
         String pattern = state.pattern();
-        cancelGrading = grader.grade(state.exercise(), pattern, result -> onGraded(pattern, result, isSubmit));
+        grading = grader.grade(
+                state.exercise(), pattern, result -> onGraded(pattern, result, isSubmit), this::onGradingFailed);
     }
 
     /**
@@ -298,23 +322,37 @@ final class ExercisePane {
      * @param isSubmit true if Submit asked for this grade
      */
     private void onGraded(String pattern, GradeResult result, boolean isSubmit) {
-        if (!isSubmit) {
-            if (state.recordResult(pattern, result)) {
-                render();
-            }
+        isSubmitPending = false;
+        if (isSubmit) {
+            applySubmit(pattern, result);
             return;
         }
+        if (state.recordResult(pattern, result)) {
+            notice = null;
+        }
+        render();
+    }
+
+    /**
+     * Applies Submit and tells the screen if the status changed. A failed
+     * save keeps the old status and says so in the feedback line.
+     *
+     * @param pattern the pattern that was graded
+     * @param result the grade
+     */
+    private void applySubmit(String pattern, GradeResult result) {
         ExerciseStatus before = state.status();
         try {
-            state.submit(pattern, result);
+            if (!state.submit(pattern, result)) {
+                LOG.log(Level.DEBUG, "Ignored a Submit grade for an older pattern");
+            }
+            notice = null;
         } catch (UncheckedIOException e) {
             LOG.log(
                     Level.WARNING,
                     "Could not save Submit for exercise " + state.exercise().id(),
                     e);
-            render();
-            showFeedback(new Feedback(FeedbackKind.ERROR, SAVE_FAILED_MESSAGE));
-            return;
+            notice = new Feedback(FeedbackKind.ERROR, ExerciseText.SUBMIT_SAVE_FAILED_MESSAGE);
         }
         render();
         if (state.status() != before) {
@@ -322,34 +360,49 @@ final class ExercisePane {
         }
     }
 
-    /** Redraws the summary, chips, status line, and feedback from the state. */
+    /** Says grading failed, instead of leaving the old result on screen. */
+    private void onGradingFailed() {
+        isSubmitPending = false;
+        notice = new Feedback(FeedbackKind.ERROR, ExerciseText.GRADING_FAILED_MESSAGE);
+        render();
+    }
+
+    /** Redraws the row, chips, status line, feedback, and Submit from the state. */
     private void render() {
         GradeResult result = state.result();
         boolean isSolved = state.status() == ExerciseStatus.SOLVED;
-        summary.setText(ExerciseText.collapsedSummary(state.status(), result, totalCount));
+        String summaryText = ExerciseText.collapsedSummary(state.status(), result, totalCount);
+        summary.setText(summaryText);
         solvedPattern.setText(isSolved ? state.pattern() : "");
-        solvedPattern.setVisible(isSolved);
-        solvedPattern.setManaged(isSolved);
+        setShown(solvedPattern, isSolved);
         showOutcomes(result);
-        int passed = result == null ? 0 : result.passedTests();
-        passingLine.setText(ExerciseText.passingSummary(passed, totalCount));
-        showFeedback(ExerciseText.feedback(result, state.status()));
-        submitButton.setDisable(state.pattern().isEmpty());
+        passingLine.setText(ExerciseText.passingSummary(result == null ? 0 : result.passedTests(), totalCount));
+        showFeedback(notice != null ? notice : ExerciseText.feedback(result, state.status()));
+        setShown(saveWarning, state.isSaveFailing());
+        submitButton.setText(isSubmitPending ? CHECKING_LABEL : SUBMIT_LABEL);
+        submitButton.setDisable(state.pattern().isEmpty() || isSubmitPending);
+        header.setAccessibleText(String.join(
+                ACCESSIBLE_SEPARATOR,
+                state.exercise().id() + " " + state.exercise().title(),
+                summaryText,
+                isExpanded ? EXPANDED_LABEL : COLLAPSED_LABEL));
     }
 
     /**
-     * Shows each chip's outcome, or not checked before a grade arrives.
+     * Shows each chip's outcome and marks the input for an invalid or
+     * stopped pattern.
      *
-     * @param result the grade, or null
+     * @param result the latest grade, or null
      */
     private void showOutcomes(GradeResult result) {
-        List<GradeTestCaseResult> results = result == null ? List.of() : result.results();
+        List<TestCaseOutcome> outcomes = ExerciseText.chipOutcomes(result, chips.size());
         for (int i = 0; i < chips.size(); i++) {
-            TestCaseOutcome outcome = i < results.size() ? results.get(i).outcome() : TestCaseOutcome.NEUTRAL;
-            chips.get(i).setOutcome(outcome);
+            chips.get(i).setOutcome(outcomes.get(i));
         }
-        boolean isInvalid = result != null && result.status() == GradeStatus.INVALID_PATTERN;
-        patternFrame.pseudoClassStateChanged(ERROR, isInvalid);
+        GradeStatus status = result == null ? GradeStatus.EMPTY_PATTERN : result.status();
+        boolean isStopped = status == GradeStatus.TIMED_OUT || status == GradeStatus.TOO_COMPLEX;
+        patternFrame.pseudoClassStateChanged(ERROR, status == GradeStatus.INVALID_PATTERN);
+        patternFrame.pseudoClassStateChanged(WARNING, isStopped);
     }
 
     /**
@@ -359,14 +412,29 @@ final class ExercisePane {
      */
     private void showFeedback(Feedback feedback) {
         feedbackLine.setText(feedback.text());
-        boolean isShown =
-                feedback.kind() != FeedbackKind.NONE && !feedback.text().isEmpty();
-        feedbackLine.setVisible(isShown);
-        feedbackLine.setManaged(isShown);
-        feedbackLine.pseudoClassStateChanged(ERROR, feedback.kind() == FeedbackKind.ERROR);
-        feedbackLine.pseudoClassStateChanged(WARNING, feedback.kind() == FeedbackKind.WARNING);
-        feedbackLine.pseudoClassStateChanged(FAILURE, feedback.kind() == FeedbackKind.FAILURE);
-        feedbackLine.pseudoClassStateChanged(SUCCESS, feedback.kind() == FeedbackKind.SUCCESS);
+        setShown(feedbackLine, feedback.kind() != FeedbackKind.NONE);
+        FEEDBACK_STYLES.forEach((kind, style) -> feedbackLine.pseudoClassStateChanged(style, kind == feedback.kind()));
+    }
+
+    /**
+     * Shows or hides a node, taking its space away while hidden.
+     *
+     * @param node the node
+     * @param isShown true to show it
+     */
+    private static void setShown(Node node, boolean isShown) {
+        node.setVisible(isShown);
+        node.setManaged(isShown);
+    }
+
+    /** @return the CSS state for each visible feedback kind */
+    private static Map<FeedbackKind, PseudoClass> feedbackStyles() {
+        Map<FeedbackKind, PseudoClass> styles = new EnumMap<>(FeedbackKind.class);
+        styles.put(FeedbackKind.ERROR, ERROR);
+        styles.put(FeedbackKind.WARNING, WARNING);
+        styles.put(FeedbackKind.FAILURE, PseudoClass.getPseudoClass("failure"));
+        styles.put(FeedbackKind.SUCCESS, PseudoClass.getPseudoClass("success"));
+        return Map.copyOf(styles);
     }
 
     /** @return a "/" delimiter like the Workspace input's */

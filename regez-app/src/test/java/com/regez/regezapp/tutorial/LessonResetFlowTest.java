@@ -37,6 +37,8 @@ class LessonResetFlowTest {
     private final LessonProgress progress = new LessonProgress(store);
     private final List<String> askedTitles = new ArrayList<>();
     private int failureReports;
+    private int stopsBeforeReset;
+    private boolean wasClearedBeforeStop;
 
     @BeforeEach
     void saveSomeProgress() {
@@ -65,6 +67,21 @@ class LessonResetFlowTest {
     }
 
     @Test
+    void workIsStoppedAfterConfirmingAndBeforeClearing() {
+        flowAnswering(true).reset(QUANTIFIERS);
+
+        assertEquals(1, stopsBeforeReset);
+        assertFalse(wasClearedBeforeStop);
+    }
+
+    @Test
+    void cancellingStopsNothing() {
+        flowAnswering(false).reset(QUANTIFIERS);
+
+        assertEquals(0, stopsBeforeReset);
+    }
+
+    @Test
     void confirmationIsAskedWithTheLessonTitle() {
         flowAnswering(false).reset(QUANTIFIERS);
 
@@ -84,7 +101,8 @@ class LessonResetFlowTest {
                 throw new UncheckedIOException(new IOException("Simulated write failure"));
             }
         };
-        LessonResetFlow flow = new LessonResetFlow(new LessonProgress(failing), this::answerYes, this::countFailure);
+        LessonResetFlow flow =
+                new LessonResetFlow(new LessonProgress(failing), this::answerYes, this::countStop, this::countFailure);
 
         boolean isConfirmed = flow.reset(QUANTIFIERS);
 
@@ -95,9 +113,18 @@ class LessonResetFlowTest {
 
     @Test
     void nullArgumentsAreRejected() {
-        assertThrows(NullPointerException.class, () -> new LessonResetFlow(null, this::answerYes, this::countFailure));
-        assertThrows(NullPointerException.class, () -> new LessonResetFlow(progress, null, this::countFailure));
-        assertThrows(NullPointerException.class, () -> new LessonResetFlow(progress, this::answerYes, null));
+        assertThrows(
+                NullPointerException.class,
+                () -> new LessonResetFlow(null, this::answerYes, this::countStop, this::countFailure));
+        assertThrows(
+                NullPointerException.class,
+                () -> new LessonResetFlow(progress, null, this::countStop, this::countFailure));
+        assertThrows(
+                NullPointerException.class,
+                () -> new LessonResetFlow(progress, this::answerYes, this::countStop, null));
+        assertThrows(
+                NullPointerException.class,
+                () -> new LessonResetFlow(progress, this::answerYes, null, this::countFailure));
         assertThrows(NullPointerException.class, () -> flowAnswering(true).reset(null));
     }
 
@@ -115,6 +142,7 @@ class LessonResetFlowTest {
                     askedTitles.add(title);
                     return answer;
                 },
+                this::countStop,
                 this::countFailure);
     }
 
@@ -126,6 +154,12 @@ class LessonResetFlowTest {
      */
     private boolean answerYes(String title) {
         return true;
+    }
+
+    /** Counts a request to stop work before the reset, noting whether progress was already cleared. */
+    private void countStop() {
+        stopsBeforeReset++;
+        wasClearedBeforeStop = progress.statusOf(QUANTIFIERS) == LessonStatus.NOT_STARTED;
     }
 
     /** Counts a reported reset failure. */

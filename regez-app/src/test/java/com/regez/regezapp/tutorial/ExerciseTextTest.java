@@ -13,11 +13,13 @@ import static com.regez.regezapp.tutorial.ExerciseFixtures.UPPERCASE_FAILURE;
 import static com.regez.regezapp.tutorial.ExerciseFixtures.grade;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.regez.core.grading.ExerciseStatus;
 import com.regez.core.grading.TestCaseOutcome;
 import com.regez.regezapp.tutorial.ExerciseText.Feedback;
 import com.regez.regezapp.tutorial.ExerciseText.FeedbackKind;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class ExerciseTextTest {
@@ -77,7 +79,7 @@ class ExerciseTextTest {
         Feedback feedback = ExerciseText.feedback(grade(INVALID_PATTERN), ExerciseStatus.NOT_STARTED);
 
         assertEquals(FeedbackKind.ERROR, feedback.kind());
-        assertEquals(grade(INVALID_PATTERN).patternError(), feedback.text());
+        assertTrue(feedback.text().contains("character range"), feedback.text());
     }
 
     @Test
@@ -88,6 +90,55 @@ class ExerciseTextTest {
         assertEquals(FeedbackKind.SUCCESS, beforeSubmit.kind());
         assertEquals("Every case passes. Press Submit to mark it solved.", beforeSubmit.text());
         assertEquals("Solved. Every case passes.", afterSubmit.text());
+    }
+
+    @Test
+    void stoppedPatternShowsTheWarningNotAnEarlierFailure() {
+        Feedback feedback = ExerciseText.feedback(ExerciseFixtures.timedOut(), ExerciseStatus.NOT_STARTED);
+
+        assertEquals(new Feedback(FeedbackKind.WARNING, ExerciseFixtures.STOPPED_WARNING), feedback);
+    }
+
+    @Test
+    void collapsedSummaryOfStoppedPatternCountsWhatPassed() {
+        assertEquals(
+                "1 of 4 passing",
+                ExerciseText.collapsedSummary(ExerciseStatus.NOT_STARTED, ExerciseFixtures.timedOut(), TOTAL));
+    }
+
+    @Test
+    void chipOutcomesFollowTheGradeInOrder() {
+        assertEquals(
+                List.of(TestCaseOutcome.PASS, TestCaseOutcome.PASS, TestCaseOutcome.FAIL, TestCaseOutcome.PASS),
+                ExerciseText.chipOutcomes(grade(LOWERCASE_ONLY_PATTERN), TOTAL));
+    }
+
+    @Test
+    void chipsAreNotCheckedForAnInvalidPattern() {
+        assertEquals(
+                List.of(
+                        TestCaseOutcome.NEUTRAL,
+                        TestCaseOutcome.NEUTRAL,
+                        TestCaseOutcome.NEUTRAL,
+                        TestCaseOutcome.NEUTRAL),
+                ExerciseText.chipOutcomes(grade(INVALID_PATTERN), TOTAL));
+    }
+
+    @Test
+    void chipsWithoutAGradeAreNotChecked() {
+        assertEquals(List.of(TestCaseOutcome.NEUTRAL, TestCaseOutcome.NEUTRAL), ExerciseText.chipOutcomes(null, 2));
+    }
+
+    @Test
+    void passingSummaryOutsideRangeIsRejected() {
+        assertThrows(IllegalArgumentException.class, () -> ExerciseText.passingSummary(-1, 3));
+        assertThrows(IllegalArgumentException.class, () -> ExerciseText.passingSummary(4, 3));
+    }
+
+    @Test
+    void feedbackTextMustMatchItsKind() {
+        assertThrows(IllegalArgumentException.class, () -> new Feedback(FeedbackKind.ERROR, ""));
+        assertThrows(IllegalArgumentException.class, () -> new Feedback(FeedbackKind.NONE, "text"));
     }
 
     @Test

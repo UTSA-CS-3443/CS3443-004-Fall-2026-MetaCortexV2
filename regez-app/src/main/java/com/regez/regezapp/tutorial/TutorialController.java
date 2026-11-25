@@ -90,7 +90,8 @@ public class TutorialController {
 
         progress = newProgress;
         navigator = newNavigator;
-        resetFlow = new LessonResetFlow(newProgress, this::confirmReset, this::showResetFailed);
+        resetFlow =
+                new LessonResetFlow(newProgress, this::confirmReset, this::stopExerciseGrading, this::showResetFailed);
         exercises = new ExerciseAccordion(exerciseList, store, grader, this::refresh);
         rows = List.copyOf(newRows);
         lessonList
@@ -193,6 +194,14 @@ public class TutorialController {
      */
     private boolean confirmReset(String lessonTitle) {
         return TutorialDialogs.confirmReset(window(), lessonTitle);
+    }
+
+    /**
+     * Stops the exercises' grading before a reset, so a late result cannot
+     * save an old pattern over it, even while the Reset-failed dialog is open.
+     */
+    private void stopExerciseGrading() {
+        exercises.stopGrading();
     }
 
     /** Shows the Reset-failed message over this screen. */

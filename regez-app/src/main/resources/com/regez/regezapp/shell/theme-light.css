@@ -889,7 +889,8 @@
     -fx-padding: 12 0 0 0;
 }
 
-.lesson-button:disabled {
+.lesson-button:disabled,
+.primary-button:disabled {
     -fx-opacity: 0.4;
 }
 
@@ -943,12 +944,9 @@
     -fx-font-weight: bold;
 }
 
-.exercise-solved-pattern {
-    -fx-text-fill: -rz-text-muted;
-    -fx-font-size: 13px;
-}
-
-.exercise-summary {
+.exercise-solved-pattern,
+.exercise-summary,
+.exercise-passing {
     -fx-text-fill: -rz-text-muted;
     -fx-font-size: 13px;
 }
@@ -1023,11 +1021,6 @@
     -fx-text-fill: -rz-error;
 }
 
-.exercise-passing {
-    -fx-text-fill: -rz-text-muted;
-    -fx-font-size: 13px;
-}
-
 .exercise-feedback {
     -fx-background-radius: 6;
     -fx-padding: 8 12;
@@ -1049,6 +1042,12 @@
 .exercise-feedback:success {
     -fx-background-color: -rz-hover;
     -fx-text-fill: -rz-success;
+}
+
+/* Shown while the pattern cannot be saved */
+.exercise-save-warning {
+    -fx-text-fill: -rz-warning;
+    -fx-font-size: 12px;
 }
 
 .exercise-actions {
@@ -1077,10 +1076,6 @@
     -fx-background-color: -rz-accent, -rz-on-accent, -rz-accent;
     -fx-background-insets: 0, 2, 3;
     -fx-background-radius: 6, 4, 3;
-}
-
-.primary-button:disabled {
-    -fx-opacity: 0.4;
 }
 
 /* ── Themed dialogs (TutorialDialogs) ──────────── */

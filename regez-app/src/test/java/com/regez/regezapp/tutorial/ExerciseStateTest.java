@@ -65,6 +65,53 @@ class ExerciseStateTest {
     }
 
     @Test
+    void unchangedPatternIsNotSavedAgain() {
+        CountingStore counting = new CountingStore(store);
+        ExerciseState state = new ExerciseState(HEX_DIGIT, counting);
+
+        state.recordResult("", grade(""));
+        state.setPattern(PASSING_PATTERN);
+        state.recordResult(PASSING_PATTERN, grade(PASSING_PATTERN));
+        state.recordResult(PASSING_PATTERN, grade(PASSING_PATTERN));
+
+        assertEquals(1, counting.saves);
+    }
+
+    @Test
+    void previousGradeStaysShownWhileTheNewPatternIsGraded() {
+        ExerciseState state = new ExerciseState(HEX_DIGIT, store);
+        state.setPattern(PASSING_PATTERN);
+        state.recordResult(PASSING_PATTERN, grade(PASSING_PATTERN));
+
+        state.setPattern(LOWERCASE_ONLY_PATTERN);
+
+        assertEquals(4, state.result().passedTests());
+    }
+
+    @Test
+    void failedPatternSaveIsReportedUntilASaveWorks() {
+        ExerciseState failing = new ExerciseState(HEX_DIGIT, failingStore());
+        failing.setPattern(PASSING_PATTERN);
+        failing.recordResult(PASSING_PATTERN, grade(PASSING_PATTERN));
+        ExerciseState working = new ExerciseState(HEX_DIGIT, store);
+        working.setPattern(PASSING_PATTERN);
+        working.recordResult(PASSING_PATTERN, grade(PASSING_PATTERN));
+
+        assertTrue(failing.isSaveFailing());
+        assertFalse(working.isSaveFailing());
+    }
+
+    @Test
+    void submitWithATimedOutGradeIsInProgress() {
+        ExerciseState state = new ExerciseState(HEX_DIGIT, store);
+        state.setPattern(PASSING_PATTERN);
+
+        state.submit(PASSING_PATTERN, ExerciseFixtures.timedOut());
+
+        assertEquals(ExerciseStatus.IN_PROGRESS, state.status());
+    }
+
+    @Test
     void gradeForAnOlderPatternIsIgnored() {
         ExerciseState state = new ExerciseState(HEX_DIGIT, store);
         state.setPattern(PASSING_PATTERN);
@@ -170,6 +217,28 @@ class ExerciseStateTest {
         assertThrows(NullPointerException.class, () -> state.setPattern(null));
         assertThrows(NullPointerException.class, () -> state.recordResult(null, grade("")));
         assertThrows(NullPointerException.class, () -> state.submit("", null));
+    }
+
+    /** A store that counts writes and passes them on. */
+    private static final class CountingStore implements ProgressStore {
+        private final ProgressStore delegate;
+        private int saves;
+
+        /** @param delegate the store that receives every call */
+        CountingStore(ProgressStore delegate) {
+            this.delegate = delegate;
+        }
+
+        @Override
+        public ExerciseProgress get(String exerciseId) {
+            return delegate.get(exerciseId);
+        }
+
+        @Override
+        public void save(String exerciseId, ExerciseStatus status, String lastPattern) {
+            saves++;
+            delegate.save(exerciseId, status, lastPattern);
+        }
     }
 
     /** @return a store that reads normally but fails every write */
