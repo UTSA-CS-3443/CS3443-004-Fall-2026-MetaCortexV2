@@ -1,0 +1,189 @@
+/* *************************************************
+ *  Purpose: Tests ExerciseState: loading saved
+ *           progress, saving the pattern when graded,
+ *           and the Submit rules (TUT-11, TUT-15).
+ ************************************************* */
+
+package com.regez.regezapp.tutorial;
+
+import static com.regez.regezapp.tutorial.ExerciseFixtures.HEX_DIGIT;
+import static com.regez.regezapp.tutorial.ExerciseFixtures.INVALID_PATTERN;
+import static com.regez.regezapp.tutorial.ExerciseFixtures.LOWERCASE_ONLY_PATTERN;
+import static com.regez.regezapp.tutorial.ExerciseFixtures.PASSING_PATTERN;
+import static com.regez.regezapp.tutorial.ExerciseFixtures.grade;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.regez.core.grading.ExerciseStatus;
+import com.regez.core.storage.ExerciseProgress;
+import com.regez.core.storage.InMemoryProgressStore;
+import com.regez.core.storage.JsonProgressStore;
+import com.regez.core.storage.ProgressStore;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Path;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+class ExerciseStateTest {
+
+    private final ProgressStore store = new InMemoryProgressStore();
+
+    @Test
+    void loadsSavedStatusAndPattern() {
+        store.save(HEX_DIGIT.id(), ExerciseStatus.IN_PROGRESS, "[a-f]");
+
+        ExerciseState state = new ExerciseState(HEX_DIGIT, store);
+
+        assertEquals(ExerciseStatus.IN_PROGRESS, state.status());
+        assertEquals("[a-f]", state.pattern());
+        assertNull(state.result());
+    }
+
+    @Test
+    void typingDoesNotChangeStatusOrSave() {
+        ExerciseState state = new ExerciseState(HEX_DIGIT, store);
+
+        state.setPattern(PASSING_PATTERN);
+
+        assertEquals(ExerciseStatus.NOT_STARTED, state.status());
+        assertEquals("", store.get(HEX_DIGIT.id()).lastPattern());
+    }
+
+    @Test
+    void gradedPatternIsSavedWithoutChangingStatus() {
+        ExerciseState state = new ExerciseState(HEX_DIGIT, store);
+        state.setPattern(PASSING_PATTERN);
+
+        assertTrue(state.recordResult(PASSING_PATTERN, grade(PASSING_PATTERN)));
+
+        assertEquals(new ExerciseProgress(ExerciseStatus.NOT_STARTED, PASSING_PATTERN), store.get(HEX_DIGIT.id()));
+        assertEquals(4, state.result().passedTests());
+    }
+
+    @Test
+    void gradeForAnOlderPatternIsIgnored() {
+        ExerciseState state = new ExerciseState(HEX_DIGIT, store);
+        state.setPattern(PASSING_PATTERN);
+
+        assertFalse(state.recordResult(LOWERCASE_ONLY_PATTERN, grade(LOWERCASE_ONLY_PATTERN)));
+        assertFalse(state.submit(LOWERCASE_ONLY_PATTERN, grade(LOWERCASE_ONLY_PATTERN)));
+
+        assertNull(state.result());
+        assertEquals(ExerciseStatus.NOT_STARTED, state.status());
+    }
+
+    @Test
+    void submitWithEveryCasePassingSolves() {
+        ExerciseState state = new ExerciseState(HEX_DIGIT, store);
+        state.setPattern(PASSING_PATTERN);
+
+        assertTrue(state.submit(PASSING_PATTERN, grade(PASSING_PATTERN)));
+
+        assertEquals(ExerciseStatus.SOLVED, state.status());
+        assertEquals(new ExerciseProgress(ExerciseStatus.SOLVED, PASSING_PATTERN), store.get(HEX_DIGIT.id()));
+    }
+
+    @Test
+    void submitWithAFailingCaseIsInProgress() {
+        ExerciseState state = new ExerciseState(HEX_DIGIT, store);
+        state.setPattern(LOWERCASE_ONLY_PATTERN);
+
+        state.submit(LOWERCASE_ONLY_PATTERN, grade(LOWERCASE_ONLY_PATTERN));
+
+        assertEquals(ExerciseStatus.IN_PROGRESS, state.status());
+    }
+
+    @Test
+    void submitWithInvalidPatternIsInProgress() {
+        ExerciseState state = new ExerciseState(HEX_DIGIT, store);
+        state.setPattern(INVALID_PATTERN);
+
+        state.submit(INVALID_PATTERN, grade(INVALID_PATTERN));
+
+        assertEquals(ExerciseStatus.IN_PROGRESS, state.status());
+    }
+
+    @Test
+    void submitWithEmptyPatternChangesNothing() {
+        ExerciseState state = new ExerciseState(HEX_DIGIT, store);
+
+        state.submit("", grade(""));
+
+        assertEquals(ExerciseStatus.NOT_STARTED, state.status());
+    }
+
+    @Test
+    void solvedStaysAfterEditingAndSubmittingAFailingPattern() {
+        ExerciseState state = new ExerciseState(HEX_DIGIT, store);
+        state.setPattern(PASSING_PATTERN);
+        state.submit(PASSING_PATTERN, grade(PASSING_PATTERN));
+
+        state.setPattern(LOWERCASE_ONLY_PATTERN);
+        state.recordResult(LOWERCASE_ONLY_PATTERN, grade(LOWERCASE_ONLY_PATTERN));
+        state.submit(LOWERCASE_ONLY_PATTERN, grade(LOWERCASE_ONLY_PATTERN));
+
+        assertEquals(ExerciseStatus.SOLVED, state.status());
+        assertEquals(new ExerciseProgress(ExerciseStatus.SOLVED, LOWERCASE_ONLY_PATTERN), store.get(HEX_DIGIT.id()));
+    }
+
+    @Test
+    void solvedStatusAndLastPatternSurviveARestart(@TempDir Path tempDir) {
+        Path file = tempDir.resolve("progress.json");
+        ExerciseState state = new ExerciseState(HEX_DIGIT, new JsonProgressStore(file));
+        state.setPattern(PASSING_PATTERN);
+        state.submit(PASSING_PATTERN, grade(PASSING_PATTERN));
+
+        ExerciseState reopened = new ExerciseState(HEX_DIGIT, new JsonProgressStore(file));
+
+        assertEquals(ExerciseStatus.SOLVED, reopened.status());
+        assertEquals(PASSING_PATTERN, reopened.pattern());
+    }
+
+    @Test
+    void failedSubmitSaveKeepsOldStatusAndThrows() {
+        ExerciseState state = new ExerciseState(HEX_DIGIT, failingStore());
+        state.setPattern(PASSING_PATTERN);
+
+        assertThrows(UncheckedIOException.class, () -> state.submit(PASSING_PATTERN, grade(PASSING_PATTERN)));
+
+        assertEquals(ExerciseStatus.NOT_STARTED, state.status());
+    }
+
+    @Test
+    void failedPatternSaveIsNotThrown() {
+        ExerciseState state = new ExerciseState(HEX_DIGIT, failingStore());
+        state.setPattern(PASSING_PATTERN);
+
+        assertTrue(state.recordResult(PASSING_PATTERN, grade(PASSING_PATTERN)));
+    }
+
+    @Test
+    void nullArgumentsAreRejected() {
+        ExerciseState state = new ExerciseState(HEX_DIGIT, store);
+
+        assertThrows(NullPointerException.class, () -> new ExerciseState(null, store));
+        assertThrows(NullPointerException.class, () -> new ExerciseState(HEX_DIGIT, null));
+        assertThrows(NullPointerException.class, () -> state.setPattern(null));
+        assertThrows(NullPointerException.class, () -> state.recordResult(null, grade("")));
+        assertThrows(NullPointerException.class, () -> state.submit("", null));
+    }
+
+    /** @return a store that reads normally but fails every write */
+    private ProgressStore failingStore() {
+        return new ProgressStore() {
+            @Override
+            public ExerciseProgress get(String exerciseId) {
+                return store.get(exerciseId);
+            }
+
+            @Override
+            public void save(String exerciseId, ExerciseStatus status, String lastPattern) {
+                throw new UncheckedIOException(new IOException("Simulated write failure"));
+            }
+        };
+    }
+}
