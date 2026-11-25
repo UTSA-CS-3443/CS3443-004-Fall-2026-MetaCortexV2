@@ -3,7 +3,8 @@
  *           that the loader does not enforce: lesson and
  *           exercise id conventions, solutions passing
  *           grading, tokens marked in explanations,
- *           and the lesson file registry.
+ *           hints and solution notes present, and
+ *           the lesson file registry.
  ************************************************* */
 package com.regez.core.content;
 
@@ -57,6 +58,7 @@ class ContentValidationTest {
     private static final String LESSON_NUMBER_PREFIX = "lesson-0*";
     private static final JsonContentLoader LOADER = new JsonContentLoader();
     private static final char TOKEN_DELIMITER = '`';
+    private static final String LINE_BREAK = "\n";
 
     @TestFactory
     List<DynamicTest> lessonIdsMatchFileNames() {
@@ -124,6 +126,29 @@ class ContentValidationTest {
                     assertTrue(backticks > 0, lesson.id() + ": explanation marks no tokens with backticks");
                     assertEquals(0, backticks % 2, lesson.id() + ": explanation has an unclosed backtick");
                 }))
+                .collect(Collectors.toList());
+    }
+
+    @TestFactory
+    List<DynamicTest> everyExerciseHasAHintAndAOneLineSolutionNote() {
+        /* **************************
+         * Verify each exercise has a hint and a solution note, and
+         * that the note fits on one line, so the Tutorial's hint
+         * and solution panels are never missing (TUT-9, TUT-10).
+         * Blank values are already rejected by Exercise.
+         *
+         * @return one DynamicTest per lesson
+         ************************** */
+        return LOADER.loadLessons().stream()
+                .map(lesson -> DynamicTest.dynamicTest(
+                        lesson.id(),
+                        () -> assertAll(lesson.exercises().stream().map(exercise -> () -> {
+                            assertNotNull(exercise.hint(), exercise.id() + ": missing hint");
+                            assertNotNull(exercise.solutionNote(), exercise.id() + ": missing solution note");
+                            assertFalse(
+                                    exercise.solutionNote().contains(LINE_BREAK),
+                                    exercise.id() + ": solution note spans more than one line");
+                        }))))
                 .collect(Collectors.toList());
     }
 
