@@ -309,6 +309,9 @@ public class WorkspaceController implements WorkspaceContract {
 
     private int lastCursorPosition = -1;
 
+    /** Whether the current pattern has a cursor established by focus or focused editing. */
+    private boolean patternInputWasFocused;
+
     /**
      * Provide the Settings implementation used to persist flags.
      * Must be called before the controller is displayed.
@@ -347,7 +350,22 @@ public class WorkspaceController implements WorkspaceContract {
 
         debounce.setOnFinished(e -> runMatch());
         patternInput.textProperty().addListener((obs, old, val) -> scheduleMatch());
-        patternInput.caretPositionProperty().addListener((obs, old, val) -> lastCursorPosition = val.intValue());
+        patternInput.caretPositionProperty().addListener((obs, old, val) -> {
+            // JavaFX resets selection to zero when another control gains focus.
+            // Keep the learner's cursor instead of recording that focus-loss reset.
+            if (patternInput.isFocused()) {
+                patternInputWasFocused = true;
+                lastCursorPosition = val.intValue();
+            }
+        });
+        // A first click at position zero need not move the caret. Remember
+        // that focus too, so Reference inserts there rather than at the end.
+        patternInput.focusedProperty().addListener((obs, old, focused) -> {
+            if (focused) {
+                patternInputWasFocused = true;
+                lastCursorPosition = patternInput.getCaretPosition();
+            }
+        });
 
         for (ToggleButton toggle : flagButtons.keySet()) {
             toggle.selectedProperty().addListener((obs, old, val) -> {
@@ -1188,6 +1206,8 @@ public class WorkspaceController implements WorkspaceContract {
     public void loadPattern(String name, String pattern, Set<String> flags) {
         linkedPatternName = name;
         patternInput.setText(pattern != null ? pattern : "");
+        patternInputWasFocused = false;
+        lastCursorPosition = -1;
         applyStringFlags(flags);
     }
 
@@ -1207,6 +1227,8 @@ public class WorkspaceController implements WorkspaceContract {
         textModeButton.setSelected(true);
         setShown(fileMessage, false);
         patternInput.setText(pattern != null ? pattern : "");
+        patternInputWasFocused = false;
+        lastCursorPosition = -1;
         codeArea.replaceText(testStrings != null ? String.join("\n", testStrings) : "");
         codeArea.moveTo(0);
         codeArea.showParagraphAtTop(0);
@@ -1217,7 +1239,9 @@ public class WorkspaceController implements WorkspaceContract {
         if (token == null || token.isEmpty()) {
             return;
         }
-        int pos = lastCursorPosition >= 0 ? lastCursorPosition : patternInput.getLength();
+        int pos = patternInputWasFocused
+                ? Math.max(0, Math.min(lastCursorPosition, patternInput.getLength()))
+                : patternInput.getLength();
         patternInput.insertText(pos, token);
         lastCursorPosition = pos + token.length();
     }

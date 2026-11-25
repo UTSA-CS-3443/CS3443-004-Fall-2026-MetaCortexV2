@@ -13,6 +13,7 @@ import com.regez.core.storage.JsonSettings;
 import com.regez.core.storage.PatternStore;
 import com.regez.core.storage.Settings;
 import com.regez.core.storage.StorageLocation;
+import com.regez.regezapp.reference.ReferenceController;
 import com.regez.regezapp.welcome.WelcomeController;
 import com.regez.regezapp.workspace.WorkspaceContract;
 import com.regez.regezapp.workspace.WorkspaceController;
@@ -89,7 +90,10 @@ public class ShellController {
         welcomeController.setWorkspace(workspaceContract);
 
         tutorial = load("/com/regez/regezapp/tutorial/tutorial.fxml");
-        reference = load("/com/regez/regezapp/reference/reference.fxml");
+        FXMLLoader referenceLoader = loader("/com/regez/regezapp/reference/reference.fxml");
+        reference = loadWith(referenceLoader);
+        ReferenceController referenceController = referenceLoader.getController();
+        referenceController.setWorkspace(workspaceContract, this::showWorkspace);
         showHome();
     }
 
