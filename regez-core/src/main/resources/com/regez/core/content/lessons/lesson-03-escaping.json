@@ -2,7 +2,7 @@
   "schema-version": 1,
   "id": "lesson-03",
   "title": "Escaping",
-  "explanation": "A few characters are operators in a pattern rather than text: . you have met, and *, +, ?, (, ), [, {, |, ^, $, and \\ are coming in later lessons. To match any of them literally, put a backslash in front, so \\. matches a period and \\\\ matches one backslash. Inside a character class most of them are already literal, so [.] is a period with no escape needed. In a Java string literal every backslash is doubled again, so the pattern \\d is written \"\\\\d\". To match a longer run of special characters as plain text, wrap it in \\Q...\\E.",
+  "explanation": "A few characters are operators in a pattern rather than text: `.` you have met, and `*`, `+`, `?`, `(`, `)`, `[`, `{`, `|`, `^`, `$`, and `\\` are coming in later lessons. To match any of them literally, put a backslash in front, so `\\.` matches a period and `\\\\` matches one backslash. Inside a character class most of them are already literal, so `[.]` is a period with no escape needed. In a Java string literal every backslash is doubled again, so the pattern `\\d` is written `\"\\\\d\"`. To match a longer run of special characters as plain text, wrap it in `\\Q...\\E`.",
   "exercises": [
     {
       "id": "3.1",

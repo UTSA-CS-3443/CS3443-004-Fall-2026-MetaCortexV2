@@ -2,7 +2,7 @@
   "schema-version": 1,
   "id": "lesson-08",
   "title": "Alternation",
-  "explanation": "The vertical bar | means \"or\": cat|dog matches either word. Alternation has the lowest precedence, so ^cat|dog$ means \"starts with cat\" or \"ends with dog\", not what most people expect. Wrap alternatives in a group to limit their reach, as in ^(cat|dog)$. Java tries alternatives left to right and keeps the first one that works, so (a|ab) on ab matches just a; put the longer alternative first when it matters.",
+  "explanation": "The vertical bar `|` means \"or\": `cat|dog` matches either word. Alternation has the lowest precedence, so `^cat|dog$` means \"starts with cat\" or \"ends with dog\", not what most people expect. Wrap alternatives in a group to limit their reach, as in `^(cat|dog)$`. Java tries alternatives left to right and keeps the first one that works, so `(a|ab)` on ab matches just a; put the longer alternative first when it matters.",
   "exercises": [
     {
       "id": "8.1",

@@ -2,7 +2,8 @@
  *  Purpose: Build-time checks on the bundled content
  *           that the loader does not enforce: lesson and
  *           exercise id conventions, solutions passing
- *           grading, and the lesson file registry.
+ *           grading, tokens marked in explanations,
+ *           and the lesson file registry.
  ************************************************* */
 package com.regez.core.content;
 
@@ -55,6 +56,7 @@ class ContentValidationTest {
     private static final String LESSON_ID_PREFIX = "lesson-";
     private static final String LESSON_NUMBER_PREFIX = "lesson-0*";
     private static final JsonContentLoader LOADER = new JsonContentLoader();
+    private static final char TOKEN_DELIMITER = '`';
 
     @TestFactory
     List<DynamicTest> lessonIdsMatchFileNames() {
@@ -100,6 +102,27 @@ class ContentValidationTest {
                                 lesson.id() + ": exercise id must start with '" + lessonNumber + ".', got: "
                                         + exerciseId);
                     }
+                }))
+                .collect(Collectors.toList());
+    }
+
+    @TestFactory
+    List<DynamicTest> explanationsMarkTokensWithBackticks() {
+        /* **************************
+         * Verify each lesson explanation marks at least one regex
+         * token with backticks and closes every backtick it opens,
+         * so the Tutorial can show tokens in monospace (TUT-3).
+         *
+         * @return one DynamicTest per lesson
+         ************************** */
+        return LOADER.loadLessons().stream()
+                .map(lesson -> DynamicTest.dynamicTest(lesson.id(), () -> {
+                    long backticks = lesson.explanation()
+                            .chars()
+                            .filter(c -> c == TOKEN_DELIMITER)
+                            .count();
+                    assertTrue(backticks > 0, lesson.id() + ": explanation marks no tokens with backticks");
+                    assertEquals(0, backticks % 2, lesson.id() + ": explanation has an unclosed backtick");
                 }))
                 .collect(Collectors.toList());
     }
