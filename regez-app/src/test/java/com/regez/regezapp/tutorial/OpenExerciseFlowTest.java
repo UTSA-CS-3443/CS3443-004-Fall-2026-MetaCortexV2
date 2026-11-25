@@ -45,8 +45,8 @@ class OpenExerciseFlowTest {
     }
 
     @Test
-    void workspaceWithWorkAsksAndLoadsWhenConfirmed() {
-        workspace.hasWork = true;
+    void workspaceWithAPatternAsksAndLoadsWhenConfirmed() {
+        workspace.hasPattern = true;
 
         boolean isOpened = flowAnswering(true).open(HEX_DIGIT, PATTERN);
 
@@ -57,8 +57,19 @@ class OpenExerciseFlowTest {
     }
 
     @Test
+    void workspaceWithOnlyTextStillAsks() {
+        workspace.hasText = true;
+
+        flowAnswering(false).open(HEX_DIGIT, PATTERN);
+
+        assertEquals(1, confirmCalls);
+        assertNull(workspace.loadedPattern);
+    }
+
+    @Test
     void cancellingChangesNothing() {
-        workspace.hasWork = true;
+        workspace.hasPattern = true;
+        workspace.hasText = true;
 
         boolean isOpened = flowAnswering(false).open(HEX_DIGIT, PATTERN);
 
@@ -105,18 +116,19 @@ class OpenExerciseFlowTest {
 
     /** A Workspace that records what was loaded into it. */
     private static final class RecordingWorkspace implements WorkspaceContract {
-        private boolean hasWork;
+        private boolean hasPattern;
+        private boolean hasText;
         private String loadedPattern;
         private List<String> loadedTestStrings;
 
         @Override
         public boolean hasUnsavedWork() {
-            return hasWork;
+            return hasPattern || hasText;
         }
 
         @Override
         public boolean hasPattern() {
-            return hasWork;
+            return hasPattern;
         }
 
         @Override

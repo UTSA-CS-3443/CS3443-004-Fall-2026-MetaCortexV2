@@ -7,8 +7,9 @@
 
 package com.regez.regezapp.tutorial;
 
+import com.regez.core.content.Exercise;
 import java.util.Objects;
-import java.util.function.Consumer;
+import java.util.function.BiConsumer;
 
 /**
  * Callbacks the accordion passes to every exercise pane, kept together
@@ -16,10 +17,10 @@ import java.util.function.Consumer;
  * and the pane.
  *
  * @param onStatusChanged runs after Submit changes an exercise's status
- * @param onOpenInWorkspace receives an exercise's state when the learner
- *     presses "Open in Workspace"
+ * @param onOpenInWorkspace receives an exercise and the learner's current
+ *     pattern when they press "Open in Workspace"
  */
-record ExerciseActions(Runnable onStatusChanged, Consumer<ExerciseState> onOpenInWorkspace) {
+record ExerciseActions(Runnable onStatusChanged, BiConsumer<Exercise, String> onOpenInWorkspace) {
 
     /**
      * Validates the callbacks.

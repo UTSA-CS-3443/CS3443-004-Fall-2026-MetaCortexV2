@@ -269,7 +269,7 @@ final class ExercisePane {
         HelpPanels help = new HelpPanels(exercise, this::useSolution);
         Button openButton = new Button(OPEN_IN_WORKSPACE_LABEL);
         openButton.getStyleClass().add(SECONDARY_BUTTON_CLASS);
-        openButton.setOnAction(event -> actions.onOpenInWorkspace().accept(state));
+        openButton.setOnAction(event -> actions.onOpenInWorkspace().accept(state.exercise(), state.pattern()));
         HBox actionRow = new HBox(submitButton);
         actionRow.getChildren().addAll(help.buttons());
         actionRow.getChildren().add(openButton);

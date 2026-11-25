@@ -14,8 +14,6 @@ import com.regez.core.tutorial.LessonProgress;
 import com.regez.regezapp.tutorial.ExplanationSegments.Segment;
 import com.regez.regezapp.workspace.OverwriteDialog;
 import com.regez.regezapp.workspace.WorkspaceContract;
-import java.lang.System.Logger;
-import java.lang.System.Logger.Level;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -30,11 +28,11 @@ import javafx.stage.Window;
 /**
  * Shows one lesson at a time. Navigation rules live in
  * {@link LessonNavigator}, the reset steps in {@link LessonResetFlow},
- * and the exercises in {@link ExerciseAccordion}; this class only
- * connects them to the screen.
+ * the exercises in {@link ExerciseAccordion}, and "Open in Workspace"
+ * in {@link OpenExerciseFlow}; this class only connects them to the
+ * screen.
  */
 public class TutorialController {
-    private static final Logger LOG = System.getLogger(TutorialController.class.getName());
     private static final String EXPLANATION_CLASS = "lesson-explanation-text";
     private static final String TOKEN_CLASS = "lesson-explanation-token";
 
@@ -76,14 +74,20 @@ public class TutorialController {
     /**
      * Supplies the lessons and the store their progress is saved in, builds
      * the sidebar, and shows the first lesson. The navigation and Reset
-     * buttons stay disabled until this is called.
+     * buttons stay disabled until this is called. Call
+     * {@link #setWorkspace} first, so every exercise's "Open in Workspace"
+     * works.
      *
      * @param lessonsInOrder the lessons in display order
      * @param store the store the Tutorial reads and resets progress in
      * @throws NullPointerException if either argument is null
      * @throws IllegalArgumentException if lessonsInOrder is empty
+     * @throws IllegalStateException if the Workspace was not set first
      */
     public void setLessons(List<Lesson> lessonsInOrder, ProgressStore store) {
+        if (openExerciseFlow == null) {
+            throw new IllegalStateException("Call setWorkspace before setLessons");
+        }
         // Build everything before assigning, so bad arguments leave the
         // screen as it was.
         List<Lesson> lessons = List.copyOf(lessonsInOrder);
@@ -100,7 +104,7 @@ public class TutorialController {
         resetFlow =
                 new LessonResetFlow(newProgress, this::confirmReset, this::stopExerciseGrading, this::showResetFailed);
         exercises = new ExerciseAccordion(
-                exerciseList, store, grader, new ExerciseActions(this::refresh, this::openInWorkspace));
+                exerciseList, store, grader, new ExerciseActions(this::refresh, openExerciseFlow::open));
         rows = List.copyOf(newRows);
         lessonList
                 .getChildren()
@@ -205,21 +209,6 @@ public class TutorialController {
             exercises.show(lesson);
             refresh();
         }
-    }
-
-    /**
-     * Opens an exercise's current pattern and test strings in the
-     * Workspace. Does nothing, apart from a log line, if the shell never
-     * supplied the Workspace.
-     *
-     * @param exercise the exercise's state
-     */
-    private void openInWorkspace(ExerciseState exercise) {
-        if (openExerciseFlow == null) {
-            LOG.log(Level.WARNING, "Open in Workspace pressed before the Workspace was set");
-            return;
-        }
-        openExerciseFlow.open(exercise.exercise(), exercise.pattern());
     }
 
     /**
