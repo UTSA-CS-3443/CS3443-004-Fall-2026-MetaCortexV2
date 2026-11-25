@@ -37,8 +37,8 @@ public final class LessonProgress {
      * Derives a lesson's status from its exercises' saved statuses.
      *
      * @param lesson the lesson
-     * @return DONE when every exercise is solved, IN_PROGRESS when any
-     *     exercise was submitted but not all are solved, else NOT_STARTED
+     * @return the status {@link LessonStatus#derive} gives for the
+     *     lesson's exercise statuses
      * @throws NullPointerException if lesson is null
      */
     public LessonStatus statusOf(Lesson lesson) {

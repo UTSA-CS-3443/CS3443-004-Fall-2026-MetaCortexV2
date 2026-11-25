@@ -1,6 +1,7 @@
 /* *************************************************
  *  Purpose: Tests LessonProgress: lesson statuses,
- *           solved counts, reset, and that progress
+ *           solved counts, reset (including a write
+ *           failing partway), and that progress
  *           read through it survives a restart.
  ************************************************* */
 package com.regez.core.tutorial;
@@ -18,6 +19,8 @@ import com.regez.core.storage.ExerciseProgress;
 import com.regez.core.storage.InMemoryProgressStore;
 import com.regez.core.storage.JsonProgressStore;
 import com.regez.core.storage.ProgressStore;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -93,11 +96,58 @@ class LessonProgressTest {
     }
 
     @Test
+    void failedWritePartwayKeepsEarlierExercisesClearedAndPropagates() {
+        store.save("1.1", ExerciseStatus.SOLVED, "a");
+        store.save("1.2", ExerciseStatus.SOLVED, "b");
+        store.save("1.3", ExerciseStatus.SOLVED, "c");
+        LessonProgress failing = new LessonProgress(new FailingOnIdStore(store, "1.2"));
+
+        assertThrows(UncheckedIOException.class, () -> failing.reset(LESSON_ONE));
+
+        assertEquals(new ExerciseProgress(ExerciseStatus.NOT_STARTED, ""), store.get("1.1"));
+        assertEquals(new ExerciseProgress(ExerciseStatus.SOLVED, "b"), store.get("1.2"));
+        assertEquals(new ExerciseProgress(ExerciseStatus.SOLVED, "c"), store.get("1.3"));
+        assertEquals(LessonStatus.IN_PROGRESS, progress.statusOf(LESSON_ONE));
+    }
+
+    @Test
     void nullArgumentsAreRejected() {
         assertThrows(NullPointerException.class, () -> new LessonProgress(null));
         assertThrows(NullPointerException.class, () -> progress.statusOf(null));
         assertThrows(NullPointerException.class, () -> progress.solvedCount(null));
         assertThrows(NullPointerException.class, () -> progress.reset(null));
+    }
+
+    /**
+     * A store whose writes for one exercise id fail, the way
+     * JsonProgressStore fails when the file cannot be replaced.
+     * Other calls pass through to the wrapped store.
+     */
+    private static final class FailingOnIdStore implements ProgressStore {
+        private final ProgressStore delegate;
+        private final String failingId;
+
+        /**
+         * @param delegate the store that receives every other call
+         * @param failingId the exercise id whose save throws
+         */
+        FailingOnIdStore(ProgressStore delegate, String failingId) {
+            this.delegate = delegate;
+            this.failingId = failingId;
+        }
+
+        @Override
+        public ExerciseProgress get(String exerciseId) {
+            return delegate.get(exerciseId);
+        }
+
+        @Override
+        public void save(String exerciseId, ExerciseStatus status, String lastPattern) {
+            if (exerciseId.equals(failingId)) {
+                throw new UncheckedIOException(new IOException("Simulated write failure"));
+            }
+            delegate.save(exerciseId, status, lastPattern);
+        }
     }
 
     /**

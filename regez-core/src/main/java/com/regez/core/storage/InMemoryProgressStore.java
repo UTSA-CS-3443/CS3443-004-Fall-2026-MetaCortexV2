@@ -31,7 +31,7 @@ public class InMemoryProgressStore implements ProgressStore {
     }
 
     /**
-     * Checks an exercise id the same way JsonProgressStore does.
+     * Checks an exercise id against the ProgressStore contract.
      *
      * @param exerciseId the id to check
      * @throws IllegalArgumentException if the id is null or blank
