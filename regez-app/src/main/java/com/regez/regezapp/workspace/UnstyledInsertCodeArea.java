@@ -48,7 +48,8 @@ final class UnstyledInsertCodeArea extends CodeArea {
     @Override
     public void replace(
             int start, int end, StyledDocument<Collection<String>, String, Collection<String>> replacement) {
-        // Typing, paste, undo, and replaceText all pass through here.
+        // Typing, paste, and replaceText pass through here. Undo/redo and drag-moves
+        // go through replaceMulti instead, which also inserts unstyled text.
         super.replace(
                 start,
                 end,
