@@ -83,7 +83,6 @@ public class WorkspaceController implements WorkspaceContract {
     private static final Duration DEBOUNCE_DELAY = Duration.millis(150);
     private static final PseudoClass ERROR_CLASS = PseudoClass.getPseudoClass("error");
     private static final PseudoClass WARNING_CLASS = PseudoClass.getPseudoClass("warning");
-    private static final Logger LOG = System.getLogger(WorkspaceController.class.getName());
 
     /** Tooltip on "Save pattern" when the shell has no pattern store. */
     static final String SAVE_UNAVAILABLE_TOOLTIP = "Saved patterns could not be loaded, so saving is unavailable. "
