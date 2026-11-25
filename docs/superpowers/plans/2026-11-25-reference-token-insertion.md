@@ -45,5 +45,8 @@
 - A second review caught never-focused insertion after loading another saved pattern. The new regression failed with `+abc` instead of `abc+` before the fix.
 - Desktop integration tests run on Linux with a display and opt-in on macOS; Windows is skipped so its APPDATA storage is never touched by the fixture.
 - Final independent review: no actionable findings.
-- Full `./mvnw -o verify -Dregez.fx.tests=true`: 517 tests, zero failures/errors, one Linux-only startup test skipped on macOS.
+- Full `./mvnw -o verify -Dregez.fx.tests=true`: 536 tests, zero failures/errors, one Linux-only startup test skipped on macOS.
 - Visual inspection: Reference screen at normal and minimum window sizes, with wrapping meanings and focus/hover styles.
+
+- Post-PR review reproduced focus loss resetting the caret before the Reference tab action. The cursor listener now ignores unfocused resets, and every Reference navigation test transfers focus before firing the action.
+- Opt-in macOS focus checks bring their test window forward before requesting focus. The complete suite passes with all seven UI tests enabled.

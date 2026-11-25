@@ -350,7 +350,13 @@ public class WorkspaceController implements WorkspaceContract {
 
         debounce.setOnFinished(e -> runMatch());
         patternInput.textProperty().addListener((obs, old, val) -> scheduleMatch());
-        patternInput.caretPositionProperty().addListener((obs, old, val) -> lastCursorPosition = val.intValue());
+        patternInput.caretPositionProperty().addListener((obs, old, val) -> {
+            // JavaFX resets selection to zero when another control gains focus.
+            // Keep the learner's cursor instead of recording that focus-loss reset.
+            if (patternInput.isFocused()) {
+                lastCursorPosition = val.intValue();
+            }
+        });
         // A first click at position zero need not move the caret. Remember
         // that focus too, so Reference inserts there rather than at the end.
         patternInput.focusedProperty().addListener((obs, old, focused) -> {

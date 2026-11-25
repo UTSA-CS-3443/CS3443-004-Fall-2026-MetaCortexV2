@@ -105,11 +105,11 @@ class ReferenceTokenInsertionTest {
         focusPattern();
         FxTestSupport.run(() -> {
             pattern.selectRange(1, 3);
-            tab("referenceTab").fire();
+            openReference();
             token("\\d").fire();
             assertEquals("abc\\dXYZ", pattern.getText());
             assertSame(workspace, shell.getCenter());
-            tab("referenceTab").fire();
+            openReference();
             token("+").fire();
             assertEquals("abc\\d+XYZ", pattern.getText());
             return null;
@@ -126,7 +126,7 @@ class ReferenceTokenInsertionTest {
         });
         focusPattern();
         FxTestSupport.run(() -> {
-            tab("referenceTab").fire();
+            openReference();
             token("\\d").fire();
             assertEquals("\\dabc", pattern.getText());
             return null;
@@ -139,7 +139,7 @@ class ReferenceTokenInsertionTest {
         FxTestSupport.run(() -> {
             assertFalse(pattern.isFocused());
             pattern.setText("abc");
-            tab("referenceTab").fire();
+            openReference();
             token("\\d").fire();
             assertEquals("abc\\d", pattern.getText());
             return null;
@@ -150,11 +150,11 @@ class ReferenceTokenInsertionTest {
     @Test
     void stillAppendsAfterLoadingAnotherPatternWithoutFocusingTheInput() throws Exception {
         FxTestSupport.run(() -> {
-            tab("referenceTab").fire();
+            openReference();
             token("\\d").fire();
             workspaceApi.loadPattern("Letters", "abc", Set.of("i"));
             assertFalse(pattern.isFocused());
-            tab("referenceTab").fire();
+            openReference();
             token("+").fire();
             assertEquals("abc+", pattern.getText());
             assertTrue(((ToggleButton) shell.lookup("#flagI")).isSelected());
@@ -169,7 +169,7 @@ class ReferenceTokenInsertionTest {
             String[][] examples = {{"{n}", "{3}"}, {"{n,}", "{3,}"}, {"{n,m}", "{2,4}"}, {"\\Q...\\E", "\\Q.\\E"}};
             for (String[] example : examples) {
                 pattern.setText("");
-                tab("referenceTab").fire();
+                openReference();
                 token(example[0]).fire();
                 assertEquals(example[1], pattern.getText(), example[0]);
                 assertSame(workspace, shell.getCenter());
@@ -183,7 +183,7 @@ class ReferenceTokenInsertionTest {
     void filteredTokensStillInsert() throws Exception {
         FxTestSupport.run(() -> {
             pattern.setText("a");
-            tab("referenceTab").fire();
+            openReference();
             ((TextField) shell.lookup("#searchField")).setText("{n}");
             token("{n}").fire();
             assertEquals("a{3}", pattern.getText());
@@ -196,13 +196,13 @@ class ReferenceTokenInsertionTest {
     void enterAndSpaceEachInsertExactlyOnce() throws Exception {
         FxTestSupport.run(() -> {
             pattern.setText("a");
-            tab("referenceTab").fire();
+            openReference();
             Button digit = token("\\d");
             digit.requestFocus();
             press(digit, KeyCode.ENTER);
             assertEquals("a\\d", pattern.getText());
             assertSame(workspace, shell.getCenter());
-            tab("referenceTab").fire();
+            openReference();
             digit = token("\\d");
             digit.requestFocus();
             press(digit, KeyCode.SPACE);
@@ -218,6 +218,9 @@ class ReferenceTokenInsertionTest {
             pattern.focusedProperty().addListener((obs, old, value) -> {
                 if (value) focused.complete(null);
             });
+            // Bring an opt-in desktop test window forward before requesting
+            // input focus; background macOS windows can reject that request.
+            stage.toFront();
             stage.requestFocus();
             pattern.requestFocus();
             if (pattern.isFocused()) focused.complete(null);
@@ -229,6 +232,12 @@ class ReferenceTokenInsertionTest {
     private static void press(Button button, KeyCode code) {
         button.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, false, false, false));
         button.fireEvent(new KeyEvent(KeyEvent.KEY_RELEASED, "", "", code, false, false, false, false));
+    }
+
+    private void openReference() {
+        // A real mouse press focuses the tab before its action detaches Workspace.
+        tab("referenceTab").requestFocus();
+        tab("referenceTab").fire();
     }
 
     private Button tab(String id) {
