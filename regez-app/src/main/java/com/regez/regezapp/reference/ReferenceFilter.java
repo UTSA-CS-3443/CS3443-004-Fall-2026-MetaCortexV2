@@ -12,7 +12,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
-import java.util.regex.Pattern;
 
 /**
  * Filters reference categories by a case-insensitive search query.
@@ -27,8 +26,11 @@ import java.util.regex.Pattern;
  */
 final class ReferenceFilter {
 
-    /** Splits a category name into words. */
-    private static final Pattern WORD_SEPARATOR = Pattern.compile("\\s+");
+    /**
+     * Splits a category name into words. A single plain character makes
+     * {@link String#split} skip the regex engine, which app code must not use.
+     */
+    private static final String WORD_SEPARATOR = " ";
 
     /** Not instantiable; use {@link #filter}. */
     private ReferenceFilter() {}
@@ -79,7 +81,7 @@ final class ReferenceFilter {
         if (lowerName.startsWith(needle)) {
             return true;
         }
-        for (String word : WORD_SEPARATOR.split(lowerName)) {
+        for (String word : lowerName.split(WORD_SEPARATOR)) {
             if (word.startsWith(needle)) {
                 return true;
             }
