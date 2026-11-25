@@ -26,6 +26,9 @@ import org.fxmisc.richtext.model.StyledDocument;
  */
 final class UnstyledInsertCodeArea extends CodeArea {
 
+    /** Changes in a drag-move: one delete plus one insert. */
+    private static final int MOVE_CHANGE_COUNT = 2;
+
     private final Runnable refreshHighlights;
 
     /**
@@ -73,7 +76,7 @@ final class UnstyledInsertCodeArea extends CodeArea {
         }
         String moved = getSelectedText();
         int target = (position > selection.getEnd()) ? position - selection.getLength() : position;
-        createMultiChange(2)
+        createMultiChange(MOVE_CHANGE_COUNT)
                 .deleteText(selection)
                 .insertTextAbsolutely(target, moved)
                 .commit();
