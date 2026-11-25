@@ -207,6 +207,17 @@ class ExerciseStateTest {
     }
 
     @Test
+    void usingTheSolutionThenSubmittingSolves() {
+        ExerciseState state = new ExerciseState(HEX_DIGIT, store);
+        String solution = HEX_DIGIT.solution();
+        state.setPattern(solution);
+
+        state.submit(solution, grade(solution));
+
+        assertEquals(ExerciseStatus.SOLVED, state.status());
+    }
+
+    @Test
     void submitWithAFailingCaseIsInProgress() {
         ExerciseState state = new ExerciseState(HEX_DIGIT, store);
         state.setPattern(LOWERCASE_ONLY_PATTERN);

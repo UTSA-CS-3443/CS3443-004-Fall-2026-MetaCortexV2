@@ -3,8 +3,8 @@
  *           a clickable collapsed row, and when
  *           expanded the prompt, pattern input, test
  *           string chips, status line, feedback line,
- *           and Submit (TUT-4 to TUT-6, TUT-8, TUT-11,
- *           TUT-12).
+ *           hint and solution panels, and Submit
+ *           (TUT-4 to TUT-6, TUT-8 to TUT-12).
  ************************************************* */
 
 package com.regez.regezapp.tutorial;
@@ -256,7 +256,9 @@ final class ExercisePane {
         saveWarning.setWrapText(true);
         submitButton.getStyleClass().add(PRIMARY_BUTTON_CLASS);
         submitButton.setOnAction(event -> submit());
+        HelpPanels help = new HelpPanels(exercise, this::useSolution);
         HBox actions = new HBox(submitButton);
+        actions.getChildren().addAll(help.buttons());
         actions.getStyleClass().add(ACTIONS_CLASS);
         body.getChildren()
                 .addAll(
@@ -265,9 +267,9 @@ final class ExercisePane {
                         chipSection(SHOULD_MATCH_HEADING, exercise.shouldMatch()),
                         chipSection(SHOULD_NOT_MATCH_HEADING, exercise.shouldNotMatch()),
                         passingLine,
-                        feedbackLine,
-                        saveWarning,
-                        actions);
+                        feedbackLine);
+        body.getChildren().addAll(help.panels());
+        body.getChildren().addAll(saveWarning, actions);
         body.getStyleClass().add(BODY_CLASS);
     }
 
@@ -311,6 +313,19 @@ final class ExercisePane {
         VBox section = new VBox(styledLabel(heading, SECTION_HEADING_CLASS), list);
         section.getStyleClass().add(CHIP_SECTION_CLASS);
         return section;
+    }
+
+    /**
+     * Puts the solution in the input as if the learner typed it, so it is
+     * graded and saved the usual way; pressing Submit then solves the
+     * exercise like any other passing pattern (TUT-11).
+     *
+     * @param solution the solution pattern
+     */
+    private void useSolution(String solution) {
+        patternInput.setText(solution);
+        patternInput.requestFocus();
+        patternInput.end();
     }
 
     /**

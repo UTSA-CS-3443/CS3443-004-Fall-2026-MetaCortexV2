@@ -894,7 +894,7 @@
     -fx-opacity: 0.4;
 }
 
-/* ── Tutorial exercises (TUT-4 to TUT-6, TUT-8, TUT-11, TUT-12) ── */
+/* ── Tutorial exercises (TUT-4 to TUT-6, TUT-8 to TUT-12) ── */
 
 .exercise-list {
     -fx-spacing: 8;
@@ -1042,6 +1042,30 @@
 .exercise-feedback:success {
     -fx-background-color: -rz-hover;
     -fx-text-fill: -rz-success;
+}
+
+/* Hint and solution panels (TUT-9, TUT-10). Text wraps, so a panel
+   grows to fit it. */
+.exercise-help-panel {
+    -fx-background-color: -rz-bg;
+    -fx-background-radius: 6;
+    -fx-padding: 10 12;
+    -fx-spacing: 6;
+}
+
+.exercise-hint-text,
+.exercise-solution-note {
+    -fx-text-fill: -rz-text;
+}
+
+.exercise-solution-row {
+    -fx-spacing: 12;
+    -fx-alignment: center-left;
+}
+
+.exercise-solution-pattern {
+    -fx-text-fill: -rz-text;
+    -fx-font-size: 15px;
 }
 
 /* Shown while the pattern cannot be saved */

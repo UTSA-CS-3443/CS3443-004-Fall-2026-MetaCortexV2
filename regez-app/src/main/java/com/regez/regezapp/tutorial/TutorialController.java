@@ -2,7 +2,7 @@
  *  Purpose: Controller for the Tutorial screen's
  *           lesson sidebar, lesson header, exercises,
  *           Previous and Next navigation, and Reset
- *           (TUT-1 to TUT-8, TUT-11 to TUT-13, TUT-15).
+ *           (TUT-1 to TUT-13, TUT-15).
  ************************************************* */
 
 package com.regez.regezapp.tutorial;
