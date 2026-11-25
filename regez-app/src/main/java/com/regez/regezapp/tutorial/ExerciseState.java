@@ -23,8 +23,9 @@ import java.util.Objects;
  *
  * <p>Typing never changes the status: only Submit does, through
  * {@link ExerciseStatus#derive}. The last pattern is saved when a grade
- * for it arrives and it differs from the saved one, and "Solved" stays
- * when the pattern is edited afterwards.
+ * for it arrives, and also by {@link #savePattern} when the learner leaves
+ * the lesson before that grade arrives; either way only if it differs from
+ * the saved one. "Solved" stays when the pattern is edited afterwards.
  */
 final class ExerciseState {
     private static final Logger LOG = System.getLogger(ExerciseState.class.getName());
@@ -79,7 +80,7 @@ final class ExerciseState {
         return result;
     }
 
-    /** @return true if the last attempt to save the pattern failed */
+    /** @return true if the last attempt to save the pattern failed and nothing has saved it since */
     boolean isSaveFailing() {
         return isSaveFailing;
     }
@@ -96,11 +97,16 @@ final class ExerciseState {
     }
 
     /**
-     * Records a grade and, if its pattern differs from the saved one, saves
-     * it, keeping the status. A grade for an older pattern is ignored. A
-     * failed save is logged and reported by {@link #isSaveFailing} rather
-     * than thrown, since the learner can keep working and the next grade
-     * tries again.
+     * Forgets the latest grade, for when grading failed and the old grade
+     * would describe a different pattern.
+     */
+    void clearResult() {
+        result = null;
+    }
+
+    /**
+     * Records a grade and saves its pattern as {@link #savePattern} does.
+     * A grade for an older pattern is ignored.
      *
      * @param gradedPattern the pattern that was graded
      * @param grade the grade
@@ -112,8 +118,21 @@ final class ExerciseState {
             return false;
         }
         result = grade;
+        savePattern();
+        return true;
+    }
+
+    /**
+     * Saves the current pattern with the current status if it differs from
+     * the saved one. A pattern equal to the saved one needs no write, which
+     * also clears an earlier save failure. A failed save is logged and
+     * reported by {@link #isSaveFailing} rather than thrown, since the
+     * learner can keep working and the next save tries again.
+     */
+    void savePattern() {
         if (pattern.equals(savedPattern)) {
-            return true;
+            isSaveFailing = false;
+            return;
         }
         try {
             store.save(exercise.id(), status, pattern);
@@ -123,7 +142,6 @@ final class ExerciseState {
             LOG.log(Level.WARNING, "Could not save the pattern for exercise " + exercise.id(), e);
             isSaveFailing = true;
         }
-        return true;
     }
 
     /**
@@ -144,9 +162,9 @@ final class ExerciseState {
         if (!isCurrent(gradedPattern, grade)) {
             return false;
         }
-        result = grade;
         ExerciseStatus newStatus = ExerciseStatus.derive(status, true, grade);
         store.save(exercise.id(), newStatus, pattern);
+        result = grade;
         status = newStatus;
         savedPattern = pattern;
         isSaveFailing = false;

@@ -27,6 +27,8 @@ final class ExerciseAccordion {
     private final ExerciseGrader grader;
     private final Runnable onStatusChanged;
     private List<ExercisePane> panes = List.of();
+    /** Panes from lessons the learner left while their Submit was still running. */
+    private final List<ExercisePane> departing = new ArrayList<>();
 
     /**
      * Creates an accordion that fills the given container.
@@ -46,15 +48,15 @@ final class ExerciseAccordion {
 
     /**
      * Replaces the shown exercises with a lesson's, reading their saved
-     * progress again. Grading for the old exercises is stopped before the
-     * new ones are built.
+     * progress again. The old exercises keep the learner's work: an edit
+     * not yet graded is saved, and a running Submit is left to finish.
      *
      * @param lesson the lesson to show
      * @throws NullPointerException if lesson is null
      */
     void show(Lesson lesson) {
         Objects.requireNonNull(lesson, "lesson");
-        stopGrading();
+        leaveShownPanes();
         List<ExercisePane> newPanes = new ArrayList<>();
         for (Exercise exercise : lesson.exercises()) {
             ExerciseState state = new ExerciseState(exercise, store);
@@ -68,11 +70,27 @@ final class ExerciseAccordion {
     }
 
     /**
-     * Stops every pending and running grade for the shown exercises, so no
-     * late result can save a pattern. Call before resetting the lesson.
+     * Stops every pending and running grade, including Submits still
+     * running for lessons the learner left, so no late result can save a
+     * pattern. Call before resetting a lesson.
      */
     void stopGrading() {
         panes.forEach(ExercisePane::dispose);
+        departing.forEach(ExercisePane::dispose);
+        departing.clear();
+    }
+
+    /**
+     * Lets the shown panes save their work before they are replaced, and
+     * keeps the ones whose Submit is still running so Reset can stop them.
+     */
+    private void leaveShownPanes() {
+        departing.removeIf(pane -> !pane.isSubmitting());
+        for (ExercisePane pane : panes) {
+            if (pane.leave()) {
+                departing.add(pane);
+            }
+        }
     }
 
     /**

@@ -24,8 +24,8 @@ import javafx.application.Platform;
 /**
  * Runs {@link Grader} in the background, since a runaway pattern can take
  * up to the match timeout. Exercises use inline flags such as (?i), so
- * patterns are graded with no flags set (TUT-5). Grades run one at a time
- * on one thread.
+ * patterns are graded with no flags set (TUT-5). The app's grader runs
+ * grades one at a time on one daemon thread.
  */
 final class ExerciseGrader {
     private static final Logger LOG = System.getLogger(ExerciseGrader.class.getName());

@@ -6,6 +6,7 @@
 
 package com.regez.regezapp.tutorial;
 
+import static com.regez.regezapp.tutorial.ExerciseFixtures.HEX_DIGIT;
 import static com.regez.regezapp.tutorial.ExerciseFixtures.INVALID_PATTERN;
 import static com.regez.regezapp.tutorial.ExerciseFixtures.LOWERCASE_ONLY_PATTERN;
 import static com.regez.regezapp.tutorial.ExerciseFixtures.PASSING_PATTERN;
@@ -16,6 +17,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.regez.core.grading.ExerciseStatus;
+import com.regez.core.grading.GradeResult;
+import com.regez.core.grading.GradeStatus;
+import com.regez.core.grading.GradeTestCaseResult;
 import com.regez.core.grading.TestCaseOutcome;
 import com.regez.regezapp.tutorial.ExerciseText.Feedback;
 import com.regez.regezapp.tutorial.ExerciseText.FeedbackKind;
@@ -97,6 +101,22 @@ class ExerciseTextTest {
         Feedback feedback = ExerciseText.feedback(ExerciseFixtures.timedOut(), ExerciseStatus.NOT_STARTED);
 
         assertEquals(new Feedback(FeedbackKind.WARNING, ExerciseFixtures.STOPPED_WARNING), feedback);
+    }
+
+    @Test
+    void stoppedPatternWithoutAWarningUsesAGeneralOne() {
+        List<GradeTestCaseResult> unchecked = HEX_DIGIT.toGradeTestCases().stream()
+                .map(testCase -> new GradeTestCaseResult(testCase, TestCaseOutcome.NEUTRAL, null))
+                .toList();
+
+        Feedback timedOut = ExerciseText.feedback(
+                new GradeResult(unchecked, GradeStatus.TIMED_OUT, null), ExerciseStatus.NOT_STARTED);
+        Feedback tooComplex = ExerciseText.feedback(
+                new GradeResult(unchecked, GradeStatus.TOO_COMPLEX, null), ExerciseStatus.NOT_STARTED);
+
+        assertEquals(FeedbackKind.WARNING, timedOut.kind());
+        assertTrue(timedOut.text().contains("too long"), timedOut.text());
+        assertTrue(tooComplex.text().contains("too complex"), tooComplex.text());
     }
 
     @Test

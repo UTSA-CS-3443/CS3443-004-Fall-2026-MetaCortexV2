@@ -107,6 +107,7 @@ class LessonResetFlowTest {
         boolean isConfirmed = flow.reset(QUANTIFIERS);
 
         assertTrue(isConfirmed);
+        assertEquals(1, stopsBeforeReset);
         assertEquals(1, failureReports);
         assertEquals(LessonStatus.IN_PROGRESS, progress.statusOf(QUANTIFIERS));
     }

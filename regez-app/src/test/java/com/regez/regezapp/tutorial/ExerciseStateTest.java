@@ -102,6 +102,72 @@ class ExerciseStateTest {
     }
 
     @Test
+    void savePatternStoresAnEditWhoseGradeNeverArrived() {
+        ExerciseState state = new ExerciseState(HEX_DIGIT, store);
+        state.setPattern(PASSING_PATTERN);
+
+        state.savePattern();
+
+        assertEquals(new ExerciseProgress(ExerciseStatus.NOT_STARTED, PASSING_PATTERN), store.get(HEX_DIGIT.id()));
+    }
+
+    @Test
+    void failedSaveIsRetriedAndClearedOnTheSameExercise() {
+        SwitchableStore switchable = new SwitchableStore(store);
+        ExerciseState state = new ExerciseState(HEX_DIGIT, switchable);
+        state.setPattern(PASSING_PATTERN);
+        switchable.isFailing = true;
+        state.recordResult(PASSING_PATTERN, grade(PASSING_PATTERN));
+        boolean wasFailing = state.isSaveFailing();
+
+        switchable.isFailing = false;
+        state.recordResult(PASSING_PATTERN, grade(PASSING_PATTERN));
+
+        assertTrue(wasFailing);
+        assertFalse(state.isSaveFailing());
+        assertEquals(PASSING_PATTERN, store.get(HEX_DIGIT.id()).lastPattern());
+    }
+
+    @Test
+    void revertingToTheSavedPatternClearsTheSaveWarning() {
+        SwitchableStore switchable = new SwitchableStore(store);
+        ExerciseState state = new ExerciseState(HEX_DIGIT, switchable);
+        switchable.isFailing = true;
+        state.setPattern(PASSING_PATTERN);
+        state.recordResult(PASSING_PATTERN, grade(PASSING_PATTERN));
+
+        state.setPattern("");
+        state.recordResult("", grade(""));
+
+        assertFalse(state.isSaveFailing());
+    }
+
+    @Test
+    void submitClearsAnEarlierSaveWarning() {
+        SwitchableStore switchable = new SwitchableStore(store);
+        ExerciseState state = new ExerciseState(HEX_DIGIT, switchable);
+        state.setPattern(PASSING_PATTERN);
+        switchable.isFailing = true;
+        state.recordResult(PASSING_PATTERN, grade(PASSING_PATTERN));
+
+        switchable.isFailing = false;
+        state.submit(PASSING_PATTERN, grade(PASSING_PATTERN));
+
+        assertFalse(state.isSaveFailing());
+    }
+
+    @Test
+    void clearResultForgetsTheGrade() {
+        ExerciseState state = new ExerciseState(HEX_DIGIT, store);
+        state.setPattern(PASSING_PATTERN);
+        state.recordResult(PASSING_PATTERN, grade(PASSING_PATTERN));
+
+        state.clearResult();
+
+        assertNull(state.result());
+    }
+
+    @Test
     void submitWithATimedOutGradeIsInProgress() {
         ExerciseState state = new ExerciseState(HEX_DIGIT, store);
         state.setPattern(PASSING_PATTERN);
@@ -217,6 +283,30 @@ class ExerciseStateTest {
         assertThrows(NullPointerException.class, () -> state.setPattern(null));
         assertThrows(NullPointerException.class, () -> state.recordResult(null, grade("")));
         assertThrows(NullPointerException.class, () -> state.submit("", null));
+    }
+
+    /** A store whose writes can be made to fail and then work again. */
+    private static final class SwitchableStore implements ProgressStore {
+        private final ProgressStore delegate;
+        private boolean isFailing;
+
+        /** @param delegate the store that receives every call that does not fail */
+        SwitchableStore(ProgressStore delegate) {
+            this.delegate = delegate;
+        }
+
+        @Override
+        public ExerciseProgress get(String exerciseId) {
+            return delegate.get(exerciseId);
+        }
+
+        @Override
+        public void save(String exerciseId, ExerciseStatus status, String lastPattern) {
+            if (isFailing) {
+                throw new UncheckedIOException(new IOException("Simulated write failure"));
+            }
+            delegate.save(exerciseId, status, lastPattern);
+        }
     }
 
     /** A store that counts writes and passes them on. */

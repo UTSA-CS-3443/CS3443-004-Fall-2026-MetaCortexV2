@@ -99,19 +99,24 @@ class ExerciseGraderTest {
 
     @Test
     void unexpectedGradingErrorIsReportedNotThrown() {
-        Grader broken = new Grader(new MatchService()) {
-            @Override
-            public GradeResult grade(
-                    String regex, int flags, List<GradeTestCase> testCases, MatchMode mode, AtomicBoolean cancelFlag) {
-                throw new IllegalStateException("Simulated grading bug");
-            }
-        };
+        Grader broken = brokenGrader();
 
         new ExerciseGrader(broken, SAME_THREAD, SAME_THREAD)
                 .grade(HEX_DIGIT, PASSING_PATTERN, delivered::add, this::countFailure);
 
         assertTrue(delivered.isEmpty());
         assertEquals(1, failures);
+    }
+
+    @Test
+    void failedGradeCancelledBeforeDeliveryIsNotReported() {
+        GradingHandle handle = new ExerciseGrader(brokenGrader(), SAME_THREAD, queued::add)
+                .grade(HEX_DIGIT, PASSING_PATTERN, delivered::add, this::countFailure);
+
+        handle.cancel();
+        queued.forEach(Runnable::run);
+
+        assertEquals(0, failures);
     }
 
     @Test
@@ -161,6 +166,17 @@ class ExerciseGraderTest {
                 null,
                 "^[0-9a-f]$",
                 null);
+    }
+
+    /** @return a grader that always throws, as a bug in grading would */
+    private static Grader brokenGrader() {
+        return new Grader(new MatchService()) {
+            @Override
+            public GradeResult grade(
+                    String regex, int flags, List<GradeTestCase> testCases, MatchMode mode, AtomicBoolean cancelFlag) {
+                throw new IllegalStateException("Simulated grading bug");
+            }
+        };
     }
 
     /** Counts a reported grading failure. */

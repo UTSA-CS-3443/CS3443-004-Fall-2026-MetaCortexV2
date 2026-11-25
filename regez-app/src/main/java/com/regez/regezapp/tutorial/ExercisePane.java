@@ -106,8 +106,20 @@ final class ExercisePane {
     private final PauseTransition gradeDelay = new PauseTransition(GRADE_DELAY);
     private GradingHandle grading = GradingHandle.NONE;
     private boolean isExpanded;
-    private boolean isSubmitPending;
+    private GradingPhase phase = GradingPhase.IDLE;
+    private boolean isDisposed;
+    /** Overrides the grade's feedback line, or null to show the grade's own. */
     private Feedback notice;
+
+    /** What the pane's current grade, if any, is for. */
+    private enum GradingPhase {
+        /** No grade is pending or running. */
+        IDLE,
+        /** A live grade, from typing or loading, is pending or running. */
+        LIVE,
+        /** A Submit grade is running. */
+        SUBMITTING
+    }
 
     /**
      * Builds the pane, collapsed, and grades the saved pattern so the
@@ -174,11 +186,42 @@ final class ExercisePane {
     /**
      * Stops any pending or running grade, so a result for this pane can
      * no longer save a pattern, for example before the lesson is reset.
+     * The pane must not be used again.
      */
     void dispose() {
+        isDisposed = true;
         gradeDelay.stop();
         grading.cancel();
-        isSubmitPending = false;
+        phase = GradingPhase.IDLE;
+    }
+
+    /**
+     * Prepares the pane to be replaced when the learner moves to another
+     * lesson, keeping their work: an edit whose grade has not arrived is
+     * saved now, and a running Submit is left to finish and save its
+     * result. Any other grade is stopped.
+     *
+     * @return true if a Submit is still running, so the caller must keep
+     *     the pane until it can be disposed; false for a disposed pane,
+     *     which saves nothing
+     */
+    boolean leave() {
+        if (isDisposed) {
+            return false;
+        }
+        gradeDelay.stop();
+        state.savePattern();
+        if (phase == GradingPhase.SUBMITTING) {
+            return true;
+        }
+        grading.cancel();
+        phase = GradingPhase.IDLE;
+        return false;
+    }
+
+    /** @return true if a Submit grade is still running */
+    boolean isSubmitting() {
+        return phase == GradingPhase.SUBMITTING;
     }
 
     /**
@@ -285,21 +328,24 @@ final class ExercisePane {
     private void onPatternTyped(String newPattern) {
         state.setPattern(newPattern);
         grading.cancel();
-        isSubmitPending = false;
+        phase = GradingPhase.IDLE;
         notice = null;
         render();
         gradeDelay.playFromStart();
     }
 
-    /** Grades the current pattern now and applies Submit when the grade arrives. */
+    /**
+     * Grades the current pattern now and applies Submit when the grade
+     * arrives. Does nothing for an empty pattern or while a Submit is
+     * already running.
+     */
     private void submit() {
-        if (state.pattern().isEmpty() || isSubmitPending) {
+        if (state.pattern().isEmpty() || phase == GradingPhase.SUBMITTING) {
             return;
         }
         gradeDelay.stop();
-        isSubmitPending = true;
-        render();
         gradeNow(true);
+        render();
     }
 
     /**
@@ -309,6 +355,7 @@ final class ExercisePane {
      */
     private void gradeNow(boolean isSubmit) {
         grading.cancel();
+        phase = isSubmit ? GradingPhase.SUBMITTING : GradingPhase.LIVE;
         String pattern = state.pattern();
         grading = grader.grade(
                 state.exercise(), pattern, result -> onGraded(pattern, result, isSubmit), this::onGradingFailed);
@@ -322,7 +369,7 @@ final class ExercisePane {
      * @param isSubmit true if Submit asked for this grade
      */
     private void onGraded(String pattern, GradeResult result, boolean isSubmit) {
-        isSubmitPending = false;
+        phase = GradingPhase.IDLE;
         if (isSubmit) {
             applySubmit(pattern, result);
             return;
@@ -360,9 +407,13 @@ final class ExercisePane {
         }
     }
 
-    /** Says grading failed, instead of leaving the old result on screen. */
+    /**
+     * Says grading failed, and marks the chips and counts not checked so
+     * they do not show an older pattern's grade.
+     */
     private void onGradingFailed() {
-        isSubmitPending = false;
+        phase = GradingPhase.IDLE;
+        state.clearResult();
         notice = new Feedback(FeedbackKind.ERROR, ExerciseText.GRADING_FAILED_MESSAGE);
         render();
     }
@@ -379,8 +430,9 @@ final class ExercisePane {
         passingLine.setText(ExerciseText.passingSummary(result == null ? 0 : result.passedTests(), totalCount));
         showFeedback(notice != null ? notice : ExerciseText.feedback(result, state.status()));
         setShown(saveWarning, state.isSaveFailing());
-        submitButton.setText(isSubmitPending ? CHECKING_LABEL : SUBMIT_LABEL);
-        submitButton.setDisable(state.pattern().isEmpty() || isSubmitPending);
+        boolean isSubmitting = phase == GradingPhase.SUBMITTING;
+        submitButton.setText(isSubmitting ? CHECKING_LABEL : SUBMIT_LABEL);
+        submitButton.setDisable(state.pattern().isEmpty() || isSubmitting);
         header.setAccessibleText(String.join(
                 ACCESSIBLE_SEPARATOR,
                 state.exercise().id() + " " + state.exercise().title(),

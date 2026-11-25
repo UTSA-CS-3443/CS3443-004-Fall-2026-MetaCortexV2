@@ -9,6 +9,7 @@ package com.regez.regezapp.tutorial;
 
 import com.regez.core.grading.ExerciseStatus;
 import com.regez.core.grading.GradeResult;
+import com.regez.core.grading.GradeStatus;
 import com.regez.core.grading.GradeTestCaseResult;
 import com.regez.core.grading.TestCaseOutcome;
 import java.util.ArrayList;
@@ -30,7 +31,8 @@ final class ExerciseText {
     private static final String EMPTY_STRING_LABEL = "(empty string)";
     private static final String ALL_PASSING_MESSAGE = "Every case passes. Press Submit to mark it solved.";
     private static final String SOLVED_MESSAGE = "Solved. Every case passes.";
-    private static final String STOPPED_MESSAGE = "This pattern took too long to check and was stopped.";
+    private static final String TIMED_OUT_MESSAGE = "This pattern took too long to check and was stopped.";
+    private static final String TOO_COMPLEX_MESSAGE = "This pattern was too complex to check.";
     private static final String INVALID_FALLBACK = "This pattern is not valid.";
     private static final String FAILURE_FALLBACK = "A test string does not give the expected result.";
 
@@ -109,8 +111,9 @@ final class ExerciseText {
      * @param status the exercise's saved status
      * @param result the latest grade, or null if nothing was graded yet
      * @param totalCount the number of test strings
-     * @return "Solved"; "n of m passing" for a grade that ran the pattern,
-     *     or for an exercise already submitted; otherwise "Not started"
+     * @return "Solved"; "n of m passing" for any attempted grade, including
+     *     an invalid or stopped pattern, or for an exercise already
+     *     submitted; otherwise "Not started"
      * @throws NullPointerException if status is null
      */
     static String collapsedSummary(ExerciseStatus status, GradeResult result, int totalCount) {
@@ -204,15 +207,17 @@ final class ExerciseText {
      * failure.
      *
      * @param result a timed-out or too-complex grade
-     * @return the warning, or a general one if none was attached
+     * @return the warning, or a general one for the grade's status if none
+     *     was attached
      */
     private static String stoppedMessage(GradeResult result) {
+        String fallback = result.status() == GradeStatus.TOO_COMPLEX ? TOO_COMPLEX_MESSAGE : TIMED_OUT_MESSAGE;
         return result.results().stream()
                 .filter(each -> each.outcome() == TestCaseOutcome.NEUTRAL)
                 .map(GradeTestCaseResult::message)
-                .filter(Objects::nonNull)
+                .filter(message -> message != null && !message.isBlank())
                 .findFirst()
-                .orElse(STOPPED_MESSAGE);
+                .orElse(fallback);
     }
 
     /**
