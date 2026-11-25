@@ -9,8 +9,6 @@ import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * Purpose: Reads a single text file safely for the RegEz
@@ -68,7 +66,7 @@ public class FileReader {
 
         byte[] decoded = stripBom(raw);
         String content = decode(decoded);
-        int[] lineStarts = buildLineIndex(content);
+        int[] lineStarts = LineIndex.of(content).lineStarts();
 
         return FileReadResult.success(content, lineStarts);
     }
@@ -122,34 +120,5 @@ public class FileReader {
         } catch (CharacterCodingException e) {
             return new String(bytes, StandardCharsets.ISO_8859_1);
         }
-    }
-
-    /**
-     * Builds a line index by scanning for line breaks.
-     * Treats \r\n, \n, and \r each as one line break.
-     *
-     * @param content the decoded text
-     * @return an array of character offsets where each line begins
-     */
-    private int[] buildLineIndex(String content) {
-        List<Integer> starts = new ArrayList<>();
-        starts.add(0);
-        int length = content.length();
-        for (int i = 0; i < length; i++) {
-            char ch = content.charAt(i);
-            if (ch == '\r') {
-                if (i + 1 < length && content.charAt(i + 1) == '\n') {
-                    i++;
-                }
-                if (i + 1 < length) {
-                    starts.add(i + 1);
-                }
-            } else if (ch == '\n') {
-                if (i + 1 < length) {
-                    starts.add(i + 1);
-                }
-            }
-        }
-        return starts.stream().mapToInt(Integer::intValue).toArray();
     }
 }

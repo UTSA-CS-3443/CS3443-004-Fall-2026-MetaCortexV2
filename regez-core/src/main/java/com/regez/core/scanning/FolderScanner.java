@@ -3,6 +3,8 @@ package com.regez.core.scanning;
 import com.regez.core.io.FileReadErrorKind;
 import com.regez.core.io.FileReadResult;
 import com.regez.core.io.FileReader;
+import com.regez.core.io.LineIndex;
+import com.regez.core.matching.MatchInfo;
 import com.regez.core.matching.MatchService;
 import com.regez.core.matching.MatchServiceResult;
 import java.io.IOException;
@@ -166,7 +168,7 @@ public class FolderScanner {
 
             MatchServiceResult matchResult = matchService.findMatches(pattern, content, cancelled);
 
-            results.add(new FileMatchResult(entry.getRelativePath(), matchResult));
+            results.add(new FileMatchResult(entry.getRelativePath(), matchResult, matchLines(matchResult, content)));
 
             if (listener != null) {
                 listener.onProgress(i + 1, readableFiles.size());
@@ -319,6 +321,28 @@ public class FolderScanner {
         } catch (IOException e) {
             return false;
         }
+    }
+
+    /**
+     * Finds the 1-based line of each stored match, while the file's
+     * text is at hand, so the Matches panel can show "path : line"
+     * without keeping or rereading the text (WS-30).
+     *
+     * @param matchResult the file's match result
+     * @param content the text that was matched
+     * @return one line number per stored match, in order
+     */
+    private static int[] matchLines(MatchServiceResult matchResult, String content) {
+        List<MatchInfo> matches = matchResult.getMatches();
+        int[] lines = new int[matches.size()];
+        if (lines.length == 0) {
+            return lines;
+        }
+        LineIndex index = LineIndex.of(content);
+        for (int i = 0; i < lines.length; i++) {
+            lines[i] = index.lineOf(matches.get(i).getStart());
+        }
+        return lines;
     }
 
     /**
