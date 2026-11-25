@@ -44,6 +44,14 @@
     -fx-spacing: 4;
 }
 
+/* Shown only when settings fell back to memory (issue #71) */
+.settings-notice {
+    -fx-background-color: -rz-error-bg;
+    -fx-text-fill: -rz-error;
+    -fx-border-color: transparent transparent -rz-divider transparent;
+    -fx-padding: 8 24 8 16;
+}
+
 .wordmark {
     -fx-font-family: "JetBrains Mono";
     -fx-font-size: 20px;

@@ -79,10 +79,10 @@ import org.fxmisc.richtext.model.TwoDimensional.Bias;
  */
 public class WorkspaceController implements WorkspaceContract {
 
+    private static final Logger LOG = System.getLogger(WorkspaceController.class.getName());
     private static final Duration DEBOUNCE_DELAY = Duration.millis(150);
     private static final PseudoClass ERROR_CLASS = PseudoClass.getPseudoClass("error");
     private static final PseudoClass WARNING_CLASS = PseudoClass.getPseudoClass("warning");
-    private static final Logger LOG = System.getLogger(WorkspaceController.class.getName());
 
     /** Tooltip on "Save pattern" when the shell has no pattern store. */
     static final String SAVE_UNAVAILABLE_TOOLTIP = "Saved patterns could not be loaded, so saving is unavailable. "
@@ -1125,25 +1125,25 @@ public class WorkspaceController implements WorkspaceContract {
         if (settings == null) {
             return;
         }
-        try {
-            int saved = settings.getLastFlags();
-            for (Map.Entry<ToggleButton, Integer> entry : flagButtons.entrySet()) {
-                entry.getKey().setSelected((saved & entry.getValue()) != 0);
-            }
-        } catch (RuntimeException e) {
-            System.err.println("Could not restore flags: " + e.getMessage());
+        int saved = settings.getLastFlags();
+        for (Map.Entry<ToggleButton, Integer> entry : flagButtons.entrySet()) {
+            entry.getKey().setSelected((saved & entry.getValue()) != 0);
         }
     }
 
-    /** Persist the current flag toggle state to settings. */
+    /**
+     * Persist the current flag toggle state to settings. A failed write is
+     * logged, not thrown: this runs on the FX thread from a toggle, and the
+     * toggle itself still applies for the session.
+     */
     private void saveFlags() {
         if (settings == null) {
             return;
         }
         try {
             settings.setLastFlags(currentFlagBitmask());
-        } catch (RuntimeException e) {
-            System.err.println("Could not save flags: " + e.getMessage());
+        } catch (UncheckedIOException e) {
+            LOG.log(Level.WARNING, "Could not save flags to settings", e);
         }
     }
 
