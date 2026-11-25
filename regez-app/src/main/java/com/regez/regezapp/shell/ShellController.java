@@ -2,8 +2,8 @@
  *  Purpose: Top-level controller that owns the tab
  *           bar, loads each screen's FXML, and creates
  *           the single Settings, PatternStore, and
- *           ProgressStore instances every screen
- *           shares.
+ *           ProgressStore instances, so a screen that
+ *           needs one always gets the same instance.
  ************************************************* */
 
 package com.regez.regezapp.shell;
@@ -79,12 +79,13 @@ public class ShellController {
 
     @FXML
     private void initialize() {
-        // One Settings and one PatternStore instance for every screen: two
-        // instances on the same file would each overwrite the other's
-        // changes, and a store only sees writes made through itself.
+        // One Settings, PatternStore, and ProgressStore instance for every
+        // screen: two instances on the same file would each overwrite the
+        // other's changes, and a store only sees writes made through itself.
         Path storage = StorageLocation.defaultDirectory();
         Settings settings = openSettings(storage);
         Optional<PatternStore> patternStore = openPatternStore(storage, settings);
+        ProgressStore progressStore = openProgressStore(storage);
 
         FXMLLoader welcomeLoader = loader("/com/regez/regezapp/welcome/welcome.fxml");
         welcome = loadWith(welcomeLoader);
@@ -105,7 +106,7 @@ public class ShellController {
         tutorialController = tutorialLoader.getController();
         // Lessons are bundled and checked by ContentValidationTest, so a load
         // failure is a build defect and is left to stop startup.
-        tutorialController.setLessons(new JsonContentLoader().loadLessons(), openProgressStore(storage));
+        tutorialController.setLessons(new JsonContentLoader().loadLessons(), progressStore);
 
         FXMLLoader referenceLoader = loader("/com/regez/regezapp/reference/reference.fxml");
         reference = loadWith(referenceLoader);

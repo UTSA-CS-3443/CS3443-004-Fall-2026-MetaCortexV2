@@ -44,7 +44,7 @@
     -fx-spacing: 4;
 }
 
-/* Shown only when settings or tutorial progress fell back to memory (issue #71) */
+/* Shown only when settings or tutorial progress fell back to memory */
 .storage-notice {
     -fx-background-color: -rz-error-bg;
     -fx-text-fill: -rz-error;
@@ -713,7 +713,10 @@
     -fx-background-radius: 13, 11, 10;
 }
 
-.saved-pattern-button {
+/* Outline button shared by Welcome rows, the Tutorial, and themed dialogs */
+.saved-pattern-button,
+.lesson-button,
+.rz-dialog .button {
     -fx-background-color: -rz-border, -rz-surface;
     -fx-background-insets: 0, 1;
     -fx-background-radius: 6, 5;
@@ -722,11 +725,15 @@
     -fx-cursor: hand;
 }
 
-.saved-pattern-button:hover {
+.saved-pattern-button:hover,
+.lesson-button:hover,
+.rz-dialog .button:hover {
     -fx-background-color: -rz-border, -rz-hover;
 }
 
-.saved-pattern-button:focus-visible {
+.saved-pattern-button:focus-visible,
+.lesson-button:focus-visible,
+.rz-dialog .button:focus-visible {
     -fx-background-color: -rz-accent, -rz-surface;
     -fx-background-insets: 0, 2;
     -fx-background-radius: 6, 4;
@@ -754,6 +761,10 @@
     -fx-padding: 0;
 }
 
+/* The sidebar pane does not reserve room for its scroll bar, so when the
+   lesson list scrolls the bar covers the right edge of the content. The
+   right padding must stay wider than the bar (8px) so it covers padding,
+   not the status labels. */
 .tutorial-sidebar {
     -fx-padding: 24 16;
     -fx-spacing: 12;
@@ -783,7 +794,6 @@
 .lesson-row-number {
     -fx-font-family: "JetBrains Mono";
     -fx-text-fill: -rz-text-muted;
-    -fx-min-width: 16;
 }
 
 .lesson-row-title {
@@ -879,25 +889,6 @@
     -fx-padding: 12 0 0 0;
 }
 
-.lesson-button {
-    -fx-background-color: -rz-border, -rz-surface;
-    -fx-background-insets: 0, 1;
-    -fx-background-radius: 6, 5;
-    -fx-text-fill: -rz-text;
-    -fx-padding: 6 14;
-    -fx-cursor: hand;
-}
-
-.lesson-button:hover {
-    -fx-background-color: -rz-border, -rz-hover;
-}
-
-.lesson-button:focus-visible {
-    -fx-background-color: -rz-accent, -rz-surface;
-    -fx-background-insets: 0, 2;
-    -fx-background-radius: 6, 4;
-}
-
 .lesson-button:disabled {
     -fx-opacity: 0.4;
 }
@@ -933,25 +924,10 @@
     -fx-padding: 16 24 20 24;
 }
 
-/* Same as the Tutorial's Previous / Next / Reset buttons */
+/* Dialog buttons use the shared outline button above; Modena makes the
+   default button bold, which this undoes */
 .rz-dialog .button {
-    -fx-background-color: -rz-border, -rz-surface;
-    -fx-background-insets: 0, 1;
-    -fx-background-radius: 6, 5;
-    -fx-text-fill: -rz-text;
     -fx-font-weight: normal;
-    -fx-padding: 6 14;
-    -fx-cursor: hand;
-}
-
-.rz-dialog .button:hover {
-    -fx-background-color: -rz-border, -rz-hover;
-}
-
-.rz-dialog .button:focus-visible {
-    -fx-background-color: -rz-accent, -rz-surface;
-    -fx-background-insets: 0, 2;
-    -fx-background-radius: 6, 4;
 }
 
 /* The confirming action is filled, like the selected nav tab */
