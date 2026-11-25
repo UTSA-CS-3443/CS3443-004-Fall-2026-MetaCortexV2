@@ -26,11 +26,26 @@ final class ExplanationSegments {
      * @param text the text, without backticks
      * @param isToken true if the text was between backticks
      */
-    record Segment(String text, boolean isToken) {}
+    record Segment(String text, boolean isToken) {
+
+        /**
+         * Validates the run.
+         *
+         * @throws NullPointerException if text is null
+         * @throws IllegalArgumentException if text is empty
+         */
+        Segment {
+            Objects.requireNonNull(text, "text");
+            if (text.isEmpty()) {
+                throw new IllegalArgumentException("A segment must have text");
+            }
+        }
+    }
 
     /**
-     * Splits an explanation into alternating plain and token runs. Empty
-     * runs are dropped. A backtick with no closing partner is kept as
+     * Splits an explanation into plain and token runs, in order. Empty
+     * runs are dropped, so two plain runs can be adjacent. A token cannot
+     * contain a backtick. A backtick with no closing partner is kept as
      * plain text, so a typo in content never hides the rest of the text.
      *
      * @param explanation the explanation text

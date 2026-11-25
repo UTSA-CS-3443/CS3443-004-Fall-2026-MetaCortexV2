@@ -11,25 +11,23 @@ import com.regez.core.content.Lesson;
 import com.regez.core.storage.ProgressStore;
 import com.regez.core.tutorial.LessonProgress;
 import com.regez.regezapp.tutorial.ExplanationSegments.Segment;
-import java.io.UncheckedIOException;
-import java.lang.System.Logger;
-import java.lang.System.Logger.Level;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextFlow;
+import javafx.stage.Window;
 
 /**
- * Shows one lesson at a time. Statuses are read from the progress store
- * each time the screen is refreshed, so changes saved elsewhere (by the
- * exercises, for example) appear when the learner returns.
+ * Shows one lesson at a time. Navigation rules live in
+ * {@link LessonNavigator} and the reset steps in {@link LessonResetFlow};
+ * this class only copies their state onto the screen.
  */
 public class TutorialController {
-    private static final Logger LOG = System.getLogger(TutorialController.class.getName());
     private static final String EXPLANATION_CLASS = "lesson-explanation-text";
     private static final String TOKEN_CLASS = "lesson-explanation-token";
 
@@ -57,48 +55,57 @@ public class TutorialController {
     @FXML
     private Button resetButton;
 
-    private final List<LessonSidebarRow> rows = new ArrayList<>();
-    private List<Lesson> lessons = List.of();
+    private List<LessonSidebarRow> rows = List.of();
     private LessonProgress progress;
-    private int selectedIndex;
+    private LessonNavigator navigator;
+    private LessonResetFlow resetFlow;
 
     /**
      * Supplies the lessons and the store their progress is saved in, builds
-     * the sidebar, and shows the first lesson.
+     * the sidebar, and shows the first lesson. The navigation and Reset
+     * buttons stay disabled until this is called.
      *
      * @param lessonsInOrder the lessons in display order
-     * @param store the progress store shared with the rest of the app
+     * @param store the store the Tutorial reads and resets progress in
+     * @throws NullPointerException if either argument is null
      * @throws IllegalArgumentException if lessonsInOrder is empty
      */
     public void setLessons(List<Lesson> lessonsInOrder, ProgressStore store) {
-        if (lessonsInOrder.isEmpty()) {
-            throw new IllegalArgumentException("The tutorial needs at least one lesson");
-        }
-        lessons = List.copyOf(lessonsInOrder);
-        progress = new LessonProgress(store);
-        rows.clear();
+        // Build everything before assigning, so bad arguments leave the
+        // screen as it was.
+        List<Lesson> lessons = List.copyOf(lessonsInOrder);
+        LessonProgress newProgress = new LessonProgress(store);
+        LessonNavigator newNavigator = new LessonNavigator(lessons.size());
+        List<LessonSidebarRow> newRows = new ArrayList<>();
         for (int i = 0; i < lessons.size(); i++) {
             int index = i;
-            rows.add(new LessonSidebarRow(lessons.get(i), i, () -> select(index)));
+            newRows.add(new LessonSidebarRow(lessons.get(i), i, () -> select(index)));
         }
+
+        progress = newProgress;
+        navigator = newNavigator;
+        resetFlow = new LessonResetFlow(newProgress, this::confirmReset, this::showResetFailed);
+        rows = List.copyOf(newRows);
         lessonList
                 .getChildren()
-                .setAll(rows.stream().map(LessonSidebarRow::getButton).toList());
+                .setAll(rows.stream().map(LessonSidebarRow::node).toList());
+        resetButton.setDisable(false);
         select(0);
     }
 
     /**
-     * Re-reads every lesson's progress and redraws the statuses and header.
-     * Does nothing before lessons are supplied.
+     * Re-reads every lesson's progress and redraws the sidebar statuses and
+     * the shown lesson's solved count, so progress saved since the screen
+     * was last drawn appears. Does nothing before lessons are supplied.
      */
     public void refresh() {
-        if (lessons.isEmpty()) {
+        if (rows.isEmpty()) {
             return;
         }
-        for (int i = 0; i < lessons.size(); i++) {
-            rows.get(i).setStatus(progress.statusOf(lessons.get(i)));
+        for (LessonSidebarRow row : rows) {
+            row.setStatus(progress.statusOf(row.lesson()));
         }
-        Lesson lesson = lessons.get(selectedIndex);
+        Lesson lesson = selectedLesson();
         solvedSummary.setText(LessonText.solvedSummary(
                 progress.solvedCount(lesson), lesson.exercises().size()));
     }
@@ -109,17 +116,22 @@ public class TutorialController {
      * @param index the lesson's 0-based index
      */
     private void select(int index) {
-        selectedIndex = index;
+        navigator.select(index);
         for (int i = 0; i < rows.size(); i++) {
             rows.get(i).setSelected(i == index);
         }
-        Lesson lesson = lessons.get(index);
-        lessonPosition.setText(LessonText.position(index, lessons.size()));
+        Lesson lesson = selectedLesson();
+        lessonPosition.setText(LessonText.position(index, navigator.lessonCount()));
         lessonTitle.setText(lesson.title());
         showExplanation(lesson.explanation());
-        previousButton.setDisable(index == 0);
-        nextButton.setDisable(index == lessons.size() - 1);
+        previousButton.setDisable(!navigator.canGoPrevious());
+        nextButton.setDisable(!navigator.canGoNext());
         refresh();
+    }
+
+    /** @return the lesson the screen shows */
+    private Lesson selectedLesson() {
+        return rows.get(navigator.selectedIndex()).lesson();
     }
 
     /**
@@ -137,33 +149,55 @@ public class TutorialController {
         lessonExplanation.getChildren().setAll(runs);
     }
 
+    /** Shows the previous lesson. The button is disabled on the first lesson. */
     @FXML
     private void showPrevious() {
-        if (selectedIndex > 0) {
-            select(selectedIndex - 1);
-        }
+        navigator.previous();
+        select(navigator.selectedIndex());
     }
 
+    /** Shows the next lesson. The button is disabled on the last lesson. */
     @FXML
     private void showNext() {
-        if (selectedIndex < lessons.size() - 1) {
-            select(selectedIndex + 1);
+        navigator.next();
+        select(navigator.selectedIndex());
+    }
+
+    /**
+     * Resets the shown lesson after the learner confirms, then redraws so
+     * the sidebar shows what was cleared, even if a failed write left the
+     * lesson only partly reset.
+     */
+    @FXML
+    private void confirmAndReset() {
+        if (resetFlow.reset(selectedLesson())) {
+            refresh();
         }
     }
 
-    /** Clears the shown lesson's progress after the learner confirms. */
-    @FXML
-    private void confirmAndReset() {
-        Lesson lesson = lessons.get(selectedIndex);
-        if (!TutorialDialogs.confirmReset(resetButton.getScene().getWindow(), lesson.title())) {
-            return;
-        }
-        try {
-            progress.reset(lesson);
-        } catch (UncheckedIOException e) {
-            LOG.log(Level.ERROR, "Could not reset progress for " + lesson.id(), e);
-            TutorialDialogs.showResetFailed(resetButton.getScene().getWindow());
-        }
-        refresh();
+    /**
+     * Shows the Reset confirmation over this screen.
+     *
+     * @param lessonTitle the title of the lesson to reset
+     * @return true if the learner confirmed
+     */
+    private boolean confirmReset(String lessonTitle) {
+        return TutorialDialogs.confirmReset(window(), lessonTitle);
+    }
+
+    /** Shows the Reset-failed message over this screen. */
+    private void showResetFailed() {
+        TutorialDialogs.showResetFailed(window());
+    }
+
+    /**
+     * Finds the window this screen is shown in, for dialog ownership.
+     *
+     * @return the window
+     * @throws NullPointerException if the screen is not in a scene
+     */
+    private Window window() {
+        return Objects.requireNonNull(resetButton.getScene(), "Tutorial is not in a scene")
+                .getWindow();
     }
 }

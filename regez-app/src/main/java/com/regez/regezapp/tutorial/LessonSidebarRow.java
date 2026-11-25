@@ -8,8 +8,10 @@ package com.regez.regezapp.tutorial;
 
 import com.regez.core.content.Lesson;
 import com.regez.core.grading.LessonStatus;
+import java.util.Objects;
 import javafx.css.PseudoClass;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
@@ -18,32 +20,42 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 
 /**
- * A sidebar row. Every label keeps its preferred width, so the sidebar
- * grows to fit the longest title instead of truncating it, and the status
- * column always reserves room for the longest status, so the sidebar does
+ * A sidebar row. Every label's minimum width is its text width, so the
+ * row never asks for less room than its title needs, and the status
+ * column always reserves room for the longest status, so the row does
  * not change width as statuses change.
  */
 final class LessonSidebarRow {
 
     private static final PseudoClass SELECTED = PseudoClass.getPseudoClass("selected");
     private static final String ROW_CLASS = "lesson-row";
+    private static final String CONTENT_CLASS = "lesson-row-content";
     private static final String NUMBER_CLASS = "lesson-row-number";
     private static final String TITLE_CLASS = "lesson-row-title";
     private static final String STATUS_CLASS = "lesson-row-status";
 
+    private final Lesson lesson;
     private final Button button = new Button();
     private final Label status = new Label();
     private final String accessibleName;
 
     /**
-     * Builds the row for a lesson.
+     * Builds the row for a lesson, showing it as not started until
+     * {@link #setStatus} is called.
      *
      * @param lesson the lesson
      * @param index the lesson's 0-based index
      * @param onSelect runs when the row is clicked
+     * @throws NullPointerException if lesson or onSelect is null
+     * @throws IllegalArgumentException if index is negative
      */
     LessonSidebarRow(Lesson lesson, int index, Runnable onSelect) {
-        accessibleName = "Lesson " + LessonText.number(index) + ", " + lesson.title();
+        this.lesson = Objects.requireNonNull(lesson, "lesson");
+        Objects.requireNonNull(onSelect, "onSelect");
+        if (index < 0) {
+            throw new IllegalArgumentException("Lesson index must not be negative, got " + index);
+        }
+        accessibleName = LessonText.name(index, lesson.title());
 
         Label number = fixedWidthLabel(String.valueOf(LessonText.number(index)), NUMBER_CLASS);
         Label title = fixedWidthLabel(lesson.title(), TITLE_CLASS);
@@ -51,7 +63,7 @@ final class LessonSidebarRow {
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
         HBox content = new HBox(number, title, spacer, statusColumn());
-        content.getStyleClass().add("lesson-row-content");
+        content.getStyleClass().add(CONTENT_CLASS);
 
         button.setGraphic(content);
         button.setMaxWidth(Double.MAX_VALUE);
@@ -60,8 +72,13 @@ final class LessonSidebarRow {
         setStatus(LessonStatus.NOT_STARTED);
     }
 
-    /** @return the row's button, for adding to the sidebar */
-    Button getButton() {
+    /** @return the lesson this row shows */
+    Lesson lesson() {
+        return lesson;
+    }
+
+    /** @return the row's node, for adding to the sidebar */
+    Node node() {
         return button;
     }
 
@@ -75,14 +92,13 @@ final class LessonSidebarRow {
     }
 
     /**
-     * Shows the lesson's status.
+     * Shows the lesson's status, on screen and to screen readers.
      *
      * @param lessonStatus the lesson's current status
      */
     void setStatus(LessonStatus lessonStatus) {
-        String label = LessonText.statusLabel(lessonStatus);
-        status.setText(label);
-        button.setAccessibleText(label.isEmpty() ? accessibleName : accessibleName + ", " + label);
+        status.setText(LessonText.statusLabel(lessonStatus));
+        button.setAccessibleText(LessonText.nameWithStatus(accessibleName, lessonStatus));
     }
 
     /**
@@ -102,7 +118,9 @@ final class LessonSidebarRow {
     }
 
     /**
-     * Creates a label that never shrinks below its text width.
+     * Creates a label whose minimum width is its text width. The theme
+     * must not set -fx-min-width on these labels, since a stylesheet value
+     * overrides this one.
      *
      * @param text the label text
      * @param styleClass the label's style class

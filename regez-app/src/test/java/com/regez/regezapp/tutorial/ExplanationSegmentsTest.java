@@ -43,6 +43,12 @@ class ExplanationSegmentsTest {
     }
 
     @Test
+    void segmentWithoutTextIsRejected() {
+        assertThrows(IllegalArgumentException.class, () -> new Segment("", true));
+        assertThrows(NullPointerException.class, () -> new Segment(null, false));
+    }
+
+    @Test
     void nullExplanationIsRejected() {
         assertThrows(NullPointerException.class, () -> ExplanationSegments.split(null));
     }

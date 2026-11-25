@@ -29,16 +29,16 @@
           <Label fx:id="solvedSummary" styleClass="lesson-solved"/>
         </VBox>
         <Button fx:id="resetButton" text="Reset" styleClass="lesson-button"
-                onAction="#confirmAndReset" minWidth="-Infinity"
+                onAction="#confirmAndReset" minWidth="-Infinity" disable="true"
                 accessibleText="Reset this lesson's progress"/>
       </HBox>
       <TextFlow fx:id="lessonExplanation" styleClass="lesson-explanation"/>
       <HBox styleClass="lesson-navigation">
         <Button fx:id="previousButton" text="Previous" styleClass="lesson-button"
-                onAction="#showPrevious" minWidth="-Infinity"/>
+                onAction="#showPrevious" minWidth="-Infinity" disable="true"/>
         <Region HBox.hgrow="ALWAYS"/>
         <Button fx:id="nextButton" text="Next" styleClass="lesson-button"
-                onAction="#showNext" minWidth="-Infinity"/>
+                onAction="#showNext" minWidth="-Infinity" disable="true"/>
       </HBox>
     </VBox>
   </ScrollPane>

@@ -70,6 +70,35 @@ class LessonTextTest {
     }
 
     @Test
+    void longestStatusLabelIsTheInProgressLabel() {
+        assertEquals("In progress", LessonText.LONGEST_STATUS_LABEL);
+    }
+
+    @Test
+    void nameUsesOneBasedNumberAndTitle() {
+        assertEquals("Lesson 2, Character Classes", LessonText.name(1, "Character Classes"));
+    }
+
+    @Test
+    void nameWithStatusAddsTheLabel() {
+        assertEquals(
+                "Lesson 2, Anchors, In progress",
+                LessonText.nameWithStatus("Lesson 2, Anchors", LessonStatus.IN_PROGRESS));
+        assertEquals("Lesson 2, Anchors, Done", LessonText.nameWithStatus("Lesson 2, Anchors", LessonStatus.DONE));
+    }
+
+    @Test
+    void nameWithStatusLeavesNotStartedLessonUnchanged() {
+        assertEquals("Lesson 2, Anchors", LessonText.nameWithStatus("Lesson 2, Anchors", LessonStatus.NOT_STARTED));
+    }
+
+    @Test
+    void nullNameArgumentsAreRejected() {
+        assertThrows(NullPointerException.class, () -> LessonText.name(0, null));
+        assertThrows(NullPointerException.class, () -> LessonText.nameWithStatus(null, LessonStatus.DONE));
+    }
+
+    @Test
     void nullStatusIsRejected() {
         assertThrows(NullPointerException.class, () -> LessonText.statusLabel(null));
     }

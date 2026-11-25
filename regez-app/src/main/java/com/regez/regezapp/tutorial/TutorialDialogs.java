@@ -7,6 +7,9 @@
 
 package com.regez.regezapp.tutorial;
 
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
+import java.util.Objects;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
@@ -23,11 +26,23 @@ import javafx.stage.Window;
  */
 final class TutorialDialogs {
 
+    private static final Logger LOG = System.getLogger(TutorialDialogs.class.getName());
     private static final String DIALOG_CLASS = "rz-dialog";
     private static final String PRIMARY_BUTTON_CLASS = "rz-dialog-primary";
     private static final String BUTTON_BAR_SELECTOR = ".button-bar";
     /** Cancel on the left and the action on the right, on every platform. */
     private static final String BUTTON_ORDER = "+CO";
+
+    private static final String RESET_BUTTON_LABEL = "Reset lesson";
+    private static final String RESET_TITLE = "Reset lesson?";
+    private static final String RESET_HEADER_FORMAT = "Reset \u201C%s\u201D?";
+    private static final String RESET_CONTENT = "Its exercises go back to not started and their patterns are cleared. "
+            + "Other lessons keep their progress. This cannot be undone.";
+    private static final String RESET_FAILED_TITLE = "Reset failed";
+    private static final String RESET_FAILED_HEADER = "The lesson could not be fully reset.";
+    private static final String RESET_FAILED_CONTENT =
+            "Some of its exercises may already be reset. Check that the RegEz storage folder "
+                    + "can be read and written, then try Reset again.";
 
     private TutorialDialogs() {}
 
@@ -37,16 +52,13 @@ final class TutorialDialogs {
      *
      * @param owner the window the dialog belongs to
      * @param lessonTitle the title of the lesson to reset
-     * @return true if the learner chose "Reset"
+     * @return true if the learner chose the reset button
+     * @throws NullPointerException if lessonTitle is null
      */
     static boolean confirmReset(Window owner, String lessonTitle) {
-        ButtonType reset = new ButtonType("Reset lesson", ButtonData.OK_DONE);
-        Alert alert = themedAlert(
-                owner,
-                "Reset lesson?",
-                "Reset “" + lessonTitle + "”?",
-                "Its exercises go back to not started and their patterns are cleared. "
-                        + "Other lessons keep their progress. This cannot be undone.");
+        Objects.requireNonNull(lessonTitle, "lessonTitle");
+        ButtonType reset = new ButtonType(RESET_BUTTON_LABEL, ButtonData.OK_DONE);
+        Alert alert = themedAlert(owner, RESET_TITLE, String.format(RESET_HEADER_FORMAT, lessonTitle), RESET_CONTENT);
         alert.getButtonTypes().setAll(ButtonType.CANCEL, reset);
 
         DialogPane pane = alert.getDialogPane();
@@ -59,16 +71,13 @@ final class TutorialDialogs {
     }
 
     /**
-     * Tells the learner a reset could not be saved.
+     * Tells the learner a reset could not be fully saved, and that some
+     * exercises may already be cleared.
      *
      * @param owner the window the dialog belongs to
      */
     static void showResetFailed(Window owner) {
-        Alert alert = themedAlert(
-                owner,
-                "Reset failed",
-                "The lesson could not be fully reset.",
-                "Your progress could not be saved. Check that the RegEz storage folder can be read and written.");
+        Alert alert = themedAlert(owner, RESET_FAILED_TITLE, RESET_FAILED_HEADER, RESET_FAILED_CONTENT);
         alert.getButtonTypes().setAll(ButtonType.OK);
         alert.showAndWait();
     }
@@ -97,19 +106,23 @@ final class TutorialDialogs {
         Node buttonBar = pane.lookup(BUTTON_BAR_SELECTOR);
         if (buttonBar instanceof ButtonBar bar) {
             bar.setButtonOrder(BUTTON_ORDER);
+        } else {
+            LOG.log(Level.WARNING, "Dialog has no button bar, so its buttons keep the platform order");
         }
         return alert;
     }
 
     /**
      * Gives the dialog's window the same stylesheets as its owner, so the
-     * theme's colors and fonts apply inside it.
+     * theme's colors and fonts apply inside it. If either window has no
+     * scene the dialog keeps the JavaFX default look, which is logged.
      *
      * @param owner the owning window
      * @param dialogScene the dialog's scene
      */
     private static void copyStylesheets(Window owner, Scene dialogScene) {
         if (owner == null || owner.getScene() == null || dialogScene == null) {
+            LOG.log(Level.WARNING, "Dialog has no owner scene to copy the theme from");
             return;
         }
         dialogScene.getStylesheets().setAll(owner.getScene().getStylesheets());
