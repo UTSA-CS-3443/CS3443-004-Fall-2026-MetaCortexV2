@@ -26,7 +26,7 @@ final class ExerciseAccordion {
     private final VBox container;
     private final ProgressStore store;
     private final ExerciseGrader grader;
-    private final Runnable onStatusChanged;
+    private final ExerciseActions actions;
     private List<ExercisePane> panes = List.of();
     /** Panes from lessons the learner left while their Submit was still running. */
     private final List<ExercisePane> departing = new ArrayList<>();
@@ -37,15 +37,14 @@ final class ExerciseAccordion {
      * @param container the node the exercise panes are added to
      * @param store the store exercise progress is read from and saved to
      * @param grader grades patterns in the background
-     * @param onStatusChanged runs after a Submit finishes, which may have
-     *     changed an exercise's status
+     * @param actions what the exercises ask the screen to do
      * @throws NullPointerException if any argument is null
      */
-    ExerciseAccordion(VBox container, ProgressStore store, ExerciseGrader grader, Runnable onStatusChanged) {
+    ExerciseAccordion(VBox container, ProgressStore store, ExerciseGrader grader, ExerciseActions actions) {
         this.container = Objects.requireNonNull(container, "container");
         this.store = Objects.requireNonNull(store, "store");
         this.grader = Objects.requireNonNull(grader, "grader");
-        this.onStatusChanged = Objects.requireNonNull(onStatusChanged, "onStatusChanged");
+        this.actions = Objects.requireNonNull(actions, "actions");
     }
 
     /**
@@ -66,7 +65,7 @@ final class ExerciseAccordion {
         List<ExercisePane> newPanes = new ArrayList<>();
         for (Exercise exercise : lesson.exercises()) {
             ExerciseState state = stateFor(exercise, submittingStates, store);
-            newPanes.add(new ExercisePane(state, grader, this::toggle, this::onSubmitFinished));
+            newPanes.add(new ExercisePane(state, grader, this::toggle, this::onSubmitFinished, actions));
         }
         panes = List.copyOf(newPanes);
         container.getChildren().setAll(panes.stream().map(ExercisePane::node).toList());
@@ -127,7 +126,7 @@ final class ExerciseAccordion {
      */
     private void onSubmitFinished() {
         panes.forEach(ExercisePane::refresh);
-        onStatusChanged.run();
+        actions.onStatusChanged().run();
     }
 
     /**

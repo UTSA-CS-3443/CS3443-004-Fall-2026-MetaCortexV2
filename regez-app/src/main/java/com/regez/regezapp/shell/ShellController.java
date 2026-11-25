@@ -104,6 +104,7 @@ public class ShellController {
         FXMLLoader tutorialLoader = loader("/com/regez/regezapp/tutorial/tutorial.fxml");
         tutorial = loadWith(tutorialLoader);
         tutorialController = tutorialLoader.getController();
+        tutorialController.setWorkspace(workspaceContract, this::showWorkspace);
         // Lessons are bundled and checked by ContentValidationTest, so a load
         // failure is a build defect and is left to stop startup.
         tutorialController.setLessons(new JsonContentLoader().loadLessons(), progressStore);

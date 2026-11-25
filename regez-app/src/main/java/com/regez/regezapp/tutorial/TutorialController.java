@@ -1,8 +1,9 @@
 /* *************************************************
  *  Purpose: Controller for the Tutorial screen's
  *           lesson sidebar, lesson header, exercises,
- *           Previous and Next navigation, and Reset
- *           (TUT-1 to TUT-13, TUT-15).
+ *           hints and solutions, Open in Workspace,
+ *           Previous and Next, and Reset (TUT-1 to
+ *           TUT-15).
  ************************************************* */
 
 package com.regez.regezapp.tutorial;
@@ -11,6 +12,10 @@ import com.regez.core.content.Lesson;
 import com.regez.core.storage.ProgressStore;
 import com.regez.core.tutorial.LessonProgress;
 import com.regez.regezapp.tutorial.ExplanationSegments.Segment;
+import com.regez.regezapp.workspace.OverwriteDialog;
+import com.regez.regezapp.workspace.WorkspaceContract;
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -29,6 +34,7 @@ import javafx.stage.Window;
  * connects them to the screen.
  */
 public class TutorialController {
+    private static final Logger LOG = System.getLogger(TutorialController.class.getName());
     private static final String EXPLANATION_CLASS = "lesson-explanation-text";
     private static final String TOKEN_CLASS = "lesson-explanation-token";
 
@@ -65,6 +71,7 @@ public class TutorialController {
     private LessonResetFlow resetFlow;
     private ExerciseAccordion exercises;
     private final ExerciseGrader grader = new ExerciseGrader();
+    private OpenExerciseFlow openExerciseFlow;
 
     /**
      * Supplies the lessons and the store their progress is saved in, builds
@@ -92,13 +99,27 @@ public class TutorialController {
         navigator = newNavigator;
         resetFlow =
                 new LessonResetFlow(newProgress, this::confirmReset, this::stopExerciseGrading, this::showResetFailed);
-        exercises = new ExerciseAccordion(exerciseList, store, grader, this::refresh);
+        exercises = new ExerciseAccordion(
+                exerciseList, store, grader, new ExerciseActions(this::refresh, this::openInWorkspace));
         rows = List.copyOf(newRows);
         lessonList
                 .getChildren()
                 .setAll(rows.stream().map(LessonSidebarRow::node).toList());
         resetButton.setDisable(false);
         select(0);
+    }
+
+    /**
+     * Provides the Workspace that "Open in Workspace" loads exercises into
+     * (TUT-14), and the way to switch to it.
+     *
+     * @param workspace the Workspace contract
+     * @param openWorkspace switches to the Workspace screen
+     * @throws NullPointerException if either argument is null
+     */
+    public void setWorkspace(WorkspaceContract workspace, Runnable openWorkspace) {
+        openExerciseFlow =
+                new OpenExerciseFlow(workspace, () -> OverwriteDialog.confirmOverwrite(window()), openWorkspace);
     }
 
     /**
@@ -184,6 +205,21 @@ public class TutorialController {
             exercises.show(lesson);
             refresh();
         }
+    }
+
+    /**
+     * Opens an exercise's current pattern and test strings in the
+     * Workspace. Does nothing, apart from a log line, if the shell never
+     * supplied the Workspace.
+     *
+     * @param exercise the exercise's state
+     */
+    private void openInWorkspace(ExerciseState exercise) {
+        if (openExerciseFlow == null) {
+            LOG.log(Level.WARNING, "Open in Workspace pressed before the Workspace was set");
+            return;
+        }
+        openExerciseFlow.open(exercise.exercise(), exercise.pattern());
     }
 
     /**
