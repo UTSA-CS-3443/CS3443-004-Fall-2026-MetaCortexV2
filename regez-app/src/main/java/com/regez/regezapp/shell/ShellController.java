@@ -35,7 +35,8 @@ public class ShellController {
     private static final PseudoClass ACTIVE = PseudoClass.getPseudoClass("active");
     private static final Logger LOG = System.getLogger(ShellController.class.getName());
     private static final String SETTINGS_UNAVAILABLE_MESSAGE =
-            "Settings could not be opened, so changes this session will not be saved. "
+            "Settings could not be opened, so settings changed in this session (such as flags) "
+                    + "will not be saved. "
                     + "Check that the RegEz storage folder can be read and written.";
 
     @FXML
