@@ -17,9 +17,7 @@ import java.lang.System.Logger.Level;
 import java.util.ArrayList;
 import java.util.List;
 import javafx.fxml.FXML;
-import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
-import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
@@ -157,44 +155,15 @@ public class TutorialController {
     @FXML
     private void confirmAndReset() {
         Lesson lesson = lessons.get(selectedIndex);
-        if (!confirmReset(lesson)) {
+        if (!TutorialDialogs.confirmReset(resetButton.getScene().getWindow(), lesson.title())) {
             return;
         }
         try {
             progress.reset(lesson);
         } catch (UncheckedIOException e) {
             LOG.log(Level.ERROR, "Could not reset progress for " + lesson.id(), e);
-            showResetFailed();
+            TutorialDialogs.showResetFailed(resetButton.getScene().getWindow());
         }
         refresh();
-    }
-
-    /**
-     * Asks whether to reset a lesson.
-     *
-     * @param lesson the lesson to reset
-     * @return true if the learner chose "Reset"
-     */
-    private boolean confirmReset(Lesson lesson) {
-        ButtonType reset = new ButtonType("Reset");
-        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
-        alert.initOwner(resetButton.getScene().getWindow());
-        alert.setTitle("Reset lesson?");
-        alert.setHeaderText("Reset \"" + lesson.title() + "\"?");
-        alert.setContentText("Every exercise in this lesson goes back to not started and its pattern is cleared. "
-                + "Other lessons are not affected. This cannot be undone.");
-        alert.getButtonTypes().setAll(reset, ButtonType.CANCEL);
-        return alert.showAndWait().filter(response -> response == reset).isPresent();
-    }
-
-    /** Tells the learner the reset could not be saved. */
-    private void showResetFailed() {
-        Alert alert = new Alert(Alert.AlertType.ERROR);
-        alert.initOwner(resetButton.getScene().getWindow());
-        alert.setTitle("Reset failed");
-        alert.setHeaderText("The lesson could not be fully reset.");
-        alert.setContentText(
-                "Your progress could not be saved. " + "Check that the RegEz storage folder can be read and written.");
-        alert.showAndWait();
     }
 }
