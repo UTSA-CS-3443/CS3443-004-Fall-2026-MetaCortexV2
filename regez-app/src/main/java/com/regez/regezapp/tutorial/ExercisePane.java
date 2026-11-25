@@ -9,6 +9,9 @@
 
 package com.regez.regezapp.tutorial;
 
+import static com.regez.regezapp.tutorial.TutorialNodes.setShown;
+import static com.regez.regezapp.tutorial.TutorialNodes.styledLabel;
+
 import com.regez.core.content.Exercise;
 import com.regez.core.content.TestString;
 import com.regez.core.grading.ExerciseStatus;
@@ -268,8 +271,10 @@ final class ExercisePane {
                         chipSection(SHOULD_NOT_MATCH_HEADING, exercise.shouldNotMatch()),
                         passingLine,
                         feedbackLine);
+        // The save warning sits by the feedback line, above any open help.
+        body.getChildren().add(saveWarning);
         body.getChildren().addAll(help.panels());
-        body.getChildren().addAll(saveWarning, actions);
+        body.getChildren().add(actions);
         body.getStyleClass().add(BODY_CLASS);
     }
 
@@ -316,14 +321,23 @@ final class ExercisePane {
     }
 
     /**
-     * Puts the solution in the input as if the learner typed it, so it is
-     * graded and saved the usual way; pressing Submit then solves the
-     * exercise like any other passing pattern (TUT-11).
+     * Puts the solution in the input as an edit, so it is graded and saved
+     * the usual way and Ctrl+Z brings back the learner's own pattern;
+     * pressing Submit then solves the exercise like any other passing
+     * pattern (TUT-11). If the input already holds the solution it is
+     * graded again, which also clears an earlier grading error.
      *
      * @param solution the solution pattern
      */
     private void useSolution(String solution) {
-        patternInput.setText(solution);
+        if (patternInput.getText().equals(solution)) {
+            notice = null;
+            gradeNow(false);
+            render();
+        } else {
+            // replaceText keeps the undo history; setText would clear it.
+            patternInput.replaceText(0, patternInput.getLength(), solution);
+        }
         patternInput.requestFocus();
         patternInput.end();
     }
@@ -488,17 +502,6 @@ final class ExercisePane {
         FEEDBACK_STYLES.forEach((kind, style) -> feedbackLine.pseudoClassStateChanged(style, kind == feedback.kind()));
     }
 
-    /**
-     * Shows or hides a node, taking its space away while hidden.
-     *
-     * @param node the node
-     * @param isShown true to show it
-     */
-    private static void setShown(Node node, boolean isShown) {
-        node.setVisible(isShown);
-        node.setManaged(isShown);
-    }
-
     /** @return the CSS state for each visible feedback kind */
     private static Map<FeedbackKind, PseudoClass> feedbackStyles() {
         Map<FeedbackKind, PseudoClass> styles = new EnumMap<>(FeedbackKind.class);
@@ -514,18 +517,5 @@ final class ExercisePane {
         Label delimiter = styledLabel(DELIMITER, DELIMITER_CLASS);
         delimiter.getStyleClass().add(MONO_CLASS);
         return delimiter;
-    }
-
-    /**
-     * Creates a label with one style class.
-     *
-     * @param text the label text
-     * @param styleClass the style class
-     * @return the label
-     */
-    private static Label styledLabel(String text, String styleClass) {
-        Label label = new Label(text);
-        label.getStyleClass().add(styleClass);
-        return label;
     }
 }

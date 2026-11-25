@@ -27,6 +27,9 @@ final class ExerciseFixtures {
     /** A pattern that passes every case of {@link #HEX_DIGIT}. */
     static final String PASSING_PATTERN = "^[0-9a-fA-F]$";
 
+    /** The exercise's solution: passes every case, and differs from {@link #PASSING_PATTERN}. */
+    static final String SOLUTION = "^[\\da-fA-F]$";
+
     /** A pattern that fails only the "F" case. */
     static final String LOWERCASE_ONLY_PATTERN = "^[0-9a-f]$";
 
@@ -47,9 +50,9 @@ final class ExerciseFixtures {
                     new TestString("7", "The digit 7 is a hex digit."),
                     new TestString("F", UPPERCASE_FAILURE)),
             List.of(new TestString("g", "The letter g is not a hex digit.")),
-            null,
-            PASSING_PATTERN,
-            null);
+            "Allow both lowercase and uppercase letters a to f.",
+            SOLUTION,
+            "[\\da-fA-F] matches one digit or one letter a to f in either case.");
 
     private static final Grader GRADER = new Grader(new MatchService());
     private static final int NO_FLAGS = 0;

@@ -1,7 +1,8 @@
 /* *************************************************
- *  Purpose: Labels for an exercise's hint and
- *           solution toggles, which name what pressing
- *           them will do (TUT-9, TUT-10).
+ *  Purpose: Words for an exercise's hint and
+ *           solution buttons and panels; the toggles
+ *           name what pressing them will do (TUT-9,
+ *           TUT-10).
  ************************************************* */
 
 package com.regez.regezapp.tutorial;
@@ -12,7 +13,7 @@ final class HelpText {
     /** Heading over the solution panel. */
     static final String SOLUTION_HEADING = "SOLUTION";
 
-    /** Copies the solution into the pattern input. */
+    /** Label of the button that copies the solution into the pattern input. */
     static final String USE_SOLUTION_LABEL = "Use solution";
 
     private static final String SHOW_HINT_LABEL = "Hint";
@@ -25,20 +26,20 @@ final class HelpText {
     /**
      * Labels the hint button (TUT-9).
      *
-     * @param isHintShown true if the hint panel is open
-     * @return "Hide hint" while the hint is shown, otherwise "Hint"
+     * @param isOpen true if the hint panel is open
+     * @return the hide label while the hint is open, otherwise the show label
      */
-    static String hintButtonLabel(boolean isHintShown) {
-        return isHintShown ? HIDE_HINT_LABEL : SHOW_HINT_LABEL;
+    static String hintButtonLabel(boolean isOpen) {
+        return isOpen ? HIDE_HINT_LABEL : SHOW_HINT_LABEL;
     }
 
     /**
      * Labels the solution button (TUT-10).
      *
-     * @param isSolutionShown true if the solution panel is open
-     * @return "Hide solution" while the solution is shown, otherwise "Show solution"
+     * @param isOpen true if the solution panel is open
+     * @return the hide label while the solution is open, otherwise the show label
      */
-    static String solutionButtonLabel(boolean isSolutionShown) {
-        return isSolutionShown ? HIDE_SOLUTION_LABEL : SHOW_SOLUTION_LABEL;
+    static String solutionButtonLabel(boolean isOpen) {
+        return isOpen ? HIDE_SOLUTION_LABEL : SHOW_SOLUTION_LABEL;
     }
 }

@@ -207,14 +207,15 @@ class ExerciseStateTest {
     }
 
     @Test
-    void usingTheSolutionThenSubmittingSolves() {
+    void submittingTheExercisesOwnSolutionSolves() {
         ExerciseState state = new ExerciseState(HEX_DIGIT, store);
         String solution = HEX_DIGIT.solution();
         state.setPattern(solution);
 
-        state.submit(solution, grade(solution));
+        assertTrue(state.submit(solution, grade(solution)));
 
         assertEquals(ExerciseStatus.SOLVED, state.status());
+        assertEquals(new ExerciseProgress(ExerciseStatus.SOLVED, solution), store.get(HEX_DIGIT.id()));
     }
 
     @Test

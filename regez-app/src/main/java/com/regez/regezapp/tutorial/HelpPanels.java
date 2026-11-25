@@ -6,12 +6,15 @@
 
 package com.regez.regezapp.tutorial;
 
+import static com.regez.regezapp.tutorial.TutorialNodes.setShown;
+import static com.regez.regezapp.tutorial.TutorialNodes.styledLabel;
+
 import com.regez.core.content.Exercise;
+import com.regez.regezapp.tutorial.HelpToggles.Panel;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
-import java.util.function.Function;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -21,14 +24,13 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 /**
- * The help for one exercise. The hint and solution panels open
- * independently, so both can be open at once. An exercise without a hint
- * gets no "Hint" button, and a solution without a note shows only the
- * pattern.
+ * The view of one exercise's {@link HelpToggles}. Pressing a toggle
+ * flips its state there and then redraws the button and panel from it,
+ * so the label always matches the panel.
  */
 final class HelpPanels {
 
-    private static final String TOGGLE_CLASS = "lesson-button";
+    private static final String SECONDARY_BUTTON_CLASS = "lesson-button";
     private static final String PANEL_CLASS = "exercise-help-panel";
     private static final String HINT_TEXT_CLASS = "exercise-hint-text";
     private static final String SOLUTION_ROW_CLASS = "exercise-solution-row";
@@ -36,12 +38,16 @@ final class HelpPanels {
     private static final String SOLUTION_NOTE_CLASS = "exercise-solution-note";
     private static final String HEADING_CLASS = "workspace-section-heading";
     private static final String MONO_CLASS = "mono";
+    private static final String OPEN_SUFFIX = ", open";
+    private static final String CLOSED_SUFFIX = ", closed";
 
-    private final List<Node> buttons = new ArrayList<>();
-    private final List<Node> panels = new ArrayList<>();
+    private final HelpToggles toggles;
+    private final List<Node> buttons;
+    private final List<Node> panels;
 
     /**
-     * Builds the toggles and their panels, both closed.
+     * Builds a toggle and a closed panel for each help panel the exercise
+     * has: the hint, if it has one, and always the solution.
      *
      * @param exercise the exercise whose hint and solution are shown
      * @param useSolution receives the solution pattern when the learner
@@ -51,39 +57,60 @@ final class HelpPanels {
     HelpPanels(Exercise exercise, Consumer<String> useSolution) {
         Objects.requireNonNull(exercise, "exercise");
         Objects.requireNonNull(useSolution, "useSolution");
-        if (exercise.hint() != null) {
-            addToggle(hintPanel(exercise.hint()), HelpText::hintButtonLabel);
+        toggles = new HelpToggles(exercise.hint() != null);
+        List<Node> newButtons = new ArrayList<>();
+        List<Node> newPanels = new ArrayList<>();
+        for (Panel panel : toggles.panels()) {
+            VBox content = panel == Panel.HINT ? hintPanel(exercise.hint()) : solutionPanel(exercise, useSolution);
+            newButtons.add(toggleFor(panel, content));
+            newPanels.add(content);
         }
-        addToggle(solutionPanel(exercise, useSolution), HelpText::solutionButtonLabel);
+        buttons = List.copyOf(newButtons);
+        panels = List.copyOf(newPanels);
     }
 
-    /** @return the toggle buttons, for the exercise's button row */
+    /** @return the toggle buttons, hint first, for the exercise's button row */
     List<Node> buttons() {
-        return List.copyOf(buttons);
+        return buttons;
     }
 
     /** @return the panels, hint first, for placing below the feedback line */
     List<Node> panels() {
-        return List.copyOf(panels);
+        return panels;
     }
 
     /**
-     * Adds a button that opens and closes a panel, relabelling itself.
+     * Builds the button that opens and closes a panel.
      *
-     * @param panel the panel, which starts closed
-     * @param label gives the button's label for whether the panel is open
+     * @param panel which panel it controls
+     * @param content the panel's node
+     * @return the button
      */
-    private void addToggle(VBox panel, Function<Boolean, String> label) {
-        Button toggle = new Button(label.apply(false));
-        toggle.getStyleClass().add(TOGGLE_CLASS);
-        setShown(panel, false);
+    private Button toggleFor(Panel panel, VBox content) {
+        Button toggle = new Button();
+        toggle.getStyleClass().add(SECONDARY_BUTTON_CLASS);
         toggle.setOnAction(event -> {
-            boolean isOpen = !panel.isVisible();
-            setShown(panel, isOpen);
-            toggle.setText(label.apply(isOpen));
+            toggles.toggle(panel);
+            show(panel, toggle, content);
         });
-        buttons.add(toggle);
-        panels.add(panel);
+        show(panel, toggle, content);
+        return toggle;
+    }
+
+    /**
+     * Draws a toggle and its panel from the panel's state, telling screen
+     * readers whether it is open.
+     *
+     * @param panel which panel
+     * @param toggle its button
+     * @param content its node
+     */
+    private void show(Panel panel, Button toggle, VBox content) {
+        boolean isOpen = toggles.isOpen(panel);
+        String label = toggles.label(panel);
+        toggle.setText(label);
+        toggle.setAccessibleText(label + (isOpen ? OPEN_SUFFIX : CLOSED_SUFFIX));
+        setShown(content, isOpen);
     }
 
     /**
@@ -101,8 +128,8 @@ final class HelpPanels {
     }
 
     /**
-     * Builds the solution panel: heading, the pattern with "Use solution",
-     * and the one-line note when the exercise has one.
+     * Builds the solution panel: a heading, the pattern with "Use
+     * solution", and the explanation when the exercise has one.
      *
      * @param exercise the exercise
      * @param useSolution receives the solution when the button is pressed
@@ -111,10 +138,13 @@ final class HelpPanels {
     private static VBox solutionPanel(Exercise exercise, Consumer<String> useSolution) {
         Label pattern = styledLabel(exercise.solution(), SOLUTION_PATTERN_CLASS);
         pattern.getStyleClass().add(MONO_CLASS);
+        // Never shorten the pattern with "...": a cut-off regex looks whole.
+        pattern.setMinWidth(Region.USE_PREF_SIZE);
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
         Button use = new Button(HelpText.USE_SOLUTION_LABEL);
-        use.getStyleClass().add(TOGGLE_CLASS);
+        use.getStyleClass().add(SECONDARY_BUTTON_CLASS);
+        use.setAccessibleText(HelpText.USE_SOLUTION_LABEL + ": " + exercise.solution());
         use.setOnAction(event -> useSolution.accept(exercise.solution()));
         HBox row = new HBox(pattern, spacer, use);
         row.getStyleClass().add(SOLUTION_ROW_CLASS);
@@ -126,29 +156,5 @@ final class HelpPanels {
         }
         panel.getStyleClass().add(PANEL_CLASS);
         return panel;
-    }
-
-    /**
-     * Shows or hides a node, taking its space away while hidden.
-     *
-     * @param node the node
-     * @param isShown true to show it
-     */
-    private static void setShown(Node node, boolean isShown) {
-        node.setVisible(isShown);
-        node.setManaged(isShown);
-    }
-
-    /**
-     * Creates a label with one style class.
-     *
-     * @param text the label text
-     * @param styleClass the style class
-     * @return the label
-     */
-    private static Label styledLabel(String text, String styleClass) {
-        Label label = new Label(text);
-        label.getStyleClass().add(styleClass);
-        return label;
     }
 }

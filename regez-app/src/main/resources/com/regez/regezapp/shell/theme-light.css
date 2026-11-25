@@ -1044,8 +1044,7 @@
     -fx-text-fill: -rz-success;
 }
 
-/* Hint and solution panels (TUT-9, TUT-10). Text wraps, so a panel
-   grows to fit it. */
+/* Hint and solution panels (TUT-9, TUT-10) */
 .exercise-help-panel {
     -fx-background-color: -rz-bg;
     -fx-background-radius: 6;
@@ -1076,6 +1075,7 @@
 
 .exercise-actions {
     -fx-alignment: center-left;
+    -fx-spacing: 8;
 }
 
 /* Filled main action, like the selected nav tab: Submit and the dialogs'
