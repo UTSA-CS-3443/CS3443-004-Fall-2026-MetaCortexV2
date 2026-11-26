@@ -3,25 +3,34 @@
  *           UI thread. A new folder restarts both
  *           stages; a pattern or flag change cancels
  *           only the match stage and reruns it on
- *           the cached content.
+ *           the cached content. Also finds every
+ *           match in the file being viewed.
  ************************************************* */
 
 package com.regez.regezapp.workspace.folder;
 
 import com.regez.core.io.FileReadResult;
 import com.regez.core.io.FileReader;
+import com.regez.core.matching.MatchPositions;
+import com.regez.core.matching.MatchService;
+import com.regez.core.matching.MatchServiceResult;
 import com.regez.core.scanning.FolderMatchResult;
 import com.regez.core.scanning.FolderScanner;
 import com.regez.core.scanning.ScanResult;
 import com.regez.core.scanning.ScannedFile;
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 
 /**
  * Owns a FolderScanner and serialises its work on one background thread.
@@ -36,6 +45,8 @@ import java.util.function.Consumer;
 public class FolderScanCoordinator {
 
     private static final long PROGRESS_INTERVAL_NANOS = 50_000_000L;
+
+    private static final Logger LOGGER = System.getLogger(FolderScanCoordinator.class.getName());
 
     /** Receives results on the UI executor. */
     public interface Listener {
@@ -76,6 +87,7 @@ public class FolderScanCoordinator {
 
     private final FolderScanner scanner;
     private final FileReader fileReader;
+    private final MatchService matchService;
     private final ExecutorService worker;
     private final ExecutorService fileReadWorker;
     private final Executor uiExecutor;
@@ -93,7 +105,13 @@ public class FolderScanCoordinator {
     private int flags;
     private Map<Path, ScannedFile> filesByPath = Map.of();
 
+    /** Cancels the file-view match in flight, if any; replaced by each new one. */
+    private AtomicBoolean fileMatchCancel = new AtomicBoolean();
+
     /**
+     * Create a coordinator that matches the viewed file with a default
+     * MatchService.
+     *
      * @param scanner    scanner that owns the content cache
      * @param fileReader reader used when a file's content was not cached
      * @param uiExecutor runs listener callbacks (e.g. Platform::runLater)
@@ -101,11 +119,29 @@ public class FolderScanCoordinator {
      * @throws IllegalArgumentException if any argument is null
      */
     public FolderScanCoordinator(FolderScanner scanner, FileReader fileReader, Executor uiExecutor, Listener listener) {
-        if (scanner == null || fileReader == null || uiExecutor == null || listener == null) {
+        this(scanner, fileReader, new MatchService(), uiExecutor, listener);
+    }
+
+    /**
+     * @param scanner      scanner that owns the content cache
+     * @param fileReader   reader used when a file's content was not cached
+     * @param matchService finds every match in the viewed file
+     * @param uiExecutor   runs listener callbacks (e.g. Platform::runLater)
+     * @param listener     result callbacks
+     * @throws IllegalArgumentException if any argument is null
+     */
+    public FolderScanCoordinator(
+            FolderScanner scanner,
+            FileReader fileReader,
+            MatchService matchService,
+            Executor uiExecutor,
+            Listener listener) {
+        if (Stream.of(scanner, fileReader, matchService, uiExecutor, listener).anyMatch(Objects::isNull)) {
             throw new IllegalArgumentException("Arguments must not be null");
         }
         this.scanner = scanner;
         this.fileReader = fileReader;
+        this.matchService = matchService;
         this.uiExecutor = uiExecutor;
         this.listener = listener;
         this.worker = Executors.newSingleThreadExecutor(r -> {
@@ -139,6 +175,7 @@ public class FolderScanCoordinator {
             }
             scanGeneration++;
             matchGeneration++;
+            fileMatchCancel.set(true);
             generation = scanGeneration;
             folder = newFolder;
             scanReady = false;
@@ -266,12 +303,75 @@ public class FolderScanCoordinator {
         }
     }
 
+    /**
+     * Find every match of the current pattern in one file's text, for
+     * highlighting the file view (WS-21). The folder match stores only the
+     * first 10,000 positions per file; this records all of them, but for
+     * the viewed file only. Runs off the calling thread and cancels the
+     * previous request. The result is delivered through the UI executor,
+     * and dropped if a newer request, pattern, or scan replaced it.
+     * An empty pattern, a failed folder match, or a pattern that errors,
+     * times out, or is too complex for this text all give no positions.
+     *
+     * @param text     the file's text as read
+     * @param onResult receives every match position in the text
+     * @throws IllegalArgumentException if either argument is null
+     */
+    public void matchFileAsync(String text, Consumer<MatchPositions> onResult) {
+        if (text == null || onResult == null) {
+            throw new IllegalArgumentException("Text and callback must not be null");
+        }
+        AtomicBoolean cancel = new AtomicBoolean();
+        String matchRegex;
+        int matchFlags;
+        long generation;
+        synchronized (lock) {
+            fileMatchCancel.set(true);
+            fileMatchCancel = cancel;
+            matchRegex = matchFailed ? "" : regex;
+            matchFlags = flags;
+            generation = matchGeneration;
+        }
+        if (matchRegex.isEmpty()) {
+            ui(() -> onResult.accept(MatchPositions.empty()));
+            return;
+        }
+        try {
+            fileReadWorker.submit(() -> {
+                MatchPositions positions = findAllPositions(matchRegex, matchFlags, text, cancel);
+                ui(() -> {
+                    if (!cancel.get() && isCurrentMatch(generation)) {
+                        onResult.accept(positions);
+                    }
+                });
+            });
+        } catch (RejectedExecutionException e) {
+            // shutdown() ran first; the window is closing, so drop the work.
+        }
+    }
+
+    /**
+     * @return every match position in text, or none if the pattern fails
+     *         on it in any way
+     */
+    private MatchPositions findAllPositions(String matchRegex, int matchFlags, String text, AtomicBoolean cancel) {
+        try {
+            MatchServiceResult result = matchService.findMatches(matchRegex, text, matchFlags, cancel, true);
+            return result.isSuccess() && result.hasAllPositions() ? result.getAllPositions() : MatchPositions.empty();
+        } catch (RuntimeException e) {
+            // Highlights are a view aid: the folder match reports real failures.
+            LOGGER.log(Level.WARNING, "Could not find matches in the viewed file", e);
+            return MatchPositions.empty();
+        }
+    }
+
     /** Stop the worker. Pending results are dropped. */
     public void shutdown() {
         synchronized (lock) {
             scanGeneration++;
             matchGeneration++;
             scanner.cancel();
+            fileMatchCancel.set(true);
         }
         worker.shutdownNow();
         fileReadWorker.shutdownNow();
@@ -318,6 +418,8 @@ public class FolderScanCoordinator {
 
     /** Queue a match with the current pattern. Caller holds lock. */
     private void startMatchLocked() {
+        // The viewed file's matches belong to the old pattern.
+        fileMatchCancel.set(true);
         matchGeneration++;
         long generation = matchGeneration;
         String matchRegex = regex;

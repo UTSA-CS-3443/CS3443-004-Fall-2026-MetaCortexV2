@@ -2,7 +2,8 @@
  *  Purpose: Tests the two-stage folder scan
  *           orchestration: ordering, pattern-only
  *           reruns, scan survival across pattern
- *           changes, and dropping superseded runs.
+ *           changes, dropping superseded runs, and
+ *           finding every match in the viewed file.
  ************************************************* */
 
 package com.regez.regezapp.workspace.folder;
@@ -15,7 +16,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.regez.core.io.FileReadResult;
 import com.regez.core.io.FileReader;
+import com.regez.core.matching.MatchPositions;
 import com.regez.core.matching.MatchService;
+import com.regez.core.matching.MatchServiceResult;
 import com.regez.core.scanning.FolderMatchResult;
 import com.regez.core.scanning.FolderScanner;
 import com.regez.core.scanning.ScanProgressListener;
@@ -429,5 +432,127 @@ class FolderScanCoordinatorTest {
 
         assertEquals(
                 "Not a scanned file", coordinator.readContent(Path.of("a.txt")).error());
+    }
+
+    /** A MatchService whose first findMatches call waits until the test releases it. */
+    private static final class GatedMatchService extends MatchService {
+        final CountDownLatch entered = new CountDownLatch(1);
+        final CountDownLatch release = new CountDownLatch(1);
+        private final AtomicBoolean gated = new AtomicBoolean();
+
+        @Override
+        public MatchServiceResult findMatches(
+                String regex, String text, int flags, AtomicBoolean cancelFlag, boolean recordAllPositions) {
+            if (gated.compareAndSet(false, true)) {
+                entered.countDown();
+                try {
+                    release.await(WAIT_SECONDS, TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+            return super.findMatches(regex, text, flags, cancelFlag, recordAllPositions);
+        }
+    }
+
+    /** Scan a one-file folder with a pattern and wait for its match, using matchService for the file view. */
+    private Recorder startMatched(MatchService matchService, String pattern) throws Exception {
+        write("a.txt", "a");
+        Recorder recorder = new Recorder();
+        FileReader reader = new FileReader();
+        coordinator = new FolderScanCoordinator(
+                new FolderScanner(reader, new MatchService()), reader, matchService, Runnable::run, recorder);
+        coordinator.setPattern(pattern, 0);
+        coordinator.scan(tempDir);
+        recorder.await("matchFinished");
+        return recorder;
+    }
+
+    @Test
+    void fileMatchRecordsEveryPositionPastTheListCap() throws Exception {
+        startMatched(new MatchService(), "a");
+        int count = MatchServiceResult.getMaxStoredMatches() + 50;
+        BlockingQueue<MatchPositions> results = new LinkedBlockingQueue<>();
+
+        coordinator.matchFileAsync("a".repeat(count), results::add);
+
+        MatchPositions positions = results.poll(WAIT_SECONDS, TimeUnit.SECONDS);
+        assertNotNull(positions);
+        assertEquals(count, positions.size());
+        assertEquals(count - 1, positions.getStart(count - 1));
+    }
+
+    @Test
+    void fileMatchWithEmptyPatternHasNoPositions() throws Exception {
+        startMatched(new MatchService(), "");
+        BlockingQueue<MatchPositions> results = new LinkedBlockingQueue<>();
+
+        coordinator.matchFileAsync("aaa", results::add);
+
+        assertEquals(0, results.poll(WAIT_SECONDS, TimeUnit.SECONDS).size());
+    }
+
+    @Test
+    void fileMatchWithInvalidPatternHasNoPositions() throws Exception {
+        startMatched(new MatchService(), "(");
+        BlockingQueue<MatchPositions> results = new LinkedBlockingQueue<>();
+
+        coordinator.matchFileAsync("(((", results::add);
+
+        assertEquals(0, results.poll(WAIT_SECONDS, TimeUnit.SECONDS).size());
+    }
+
+    @Test
+    void fileMatchAfterFailedFolderMatchHasNoPositions() throws Exception {
+        write("a.txt", "aaa");
+        Recorder recorder = new Recorder();
+        coordinator = new FolderScanCoordinator(
+                new FailsFirstMatchScanner(new FileReader()), new FileReader(), Runnable::run, recorder);
+        coordinator.setPattern("a", 0);
+        coordinator.scan(tempDir);
+        recorder.await("failure");
+        BlockingQueue<MatchPositions> results = new LinkedBlockingQueue<>();
+
+        coordinator.matchFileAsync("aaa", results::add);
+
+        assertEquals(0, results.poll(WAIT_SECONDS, TimeUnit.SECONDS).size());
+    }
+
+    @Test
+    void fileMatchForAnOldPatternIsDropped() throws Exception {
+        GatedMatchService matchService = new GatedMatchService();
+        Recorder recorder = startMatched(matchService, "a");
+        BlockingQueue<MatchPositions> results = new LinkedBlockingQueue<>();
+        coordinator.matchFileAsync("aaa", results::add);
+        assertTrue(matchService.entered.await(WAIT_SECONDS, TimeUnit.SECONDS));
+
+        coordinator.setPattern("b", 0);
+        recorder.await("matchFinished");
+        matchService.release.countDown();
+
+        assertNull(results.poll(300, TimeUnit.MILLISECONDS), "a result for the old pattern must not be delivered");
+    }
+
+    @Test
+    void newerFileMatchReplacesAnOlderOne() throws Exception {
+        GatedMatchService matchService = new GatedMatchService();
+        startMatched(matchService, "a");
+        BlockingQueue<MatchPositions> results = new LinkedBlockingQueue<>();
+        coordinator.matchFileAsync("aaaa", results::add);
+        assertTrue(matchService.entered.await(WAIT_SECONDS, TimeUnit.SECONDS));
+
+        coordinator.matchFileAsync("aa", results::add);
+        matchService.release.countDown();
+
+        assertEquals(2, results.poll(WAIT_SECONDS, TimeUnit.SECONDS).size());
+        assertNull(results.poll(300, TimeUnit.MILLISECONDS), "the older request must not be delivered");
+    }
+
+    @Test
+    void fileMatchRejectsNulls() {
+        start(new FileReader());
+
+        assertThrows(IllegalArgumentException.class, () -> coordinator.matchFileAsync(null, positions -> {}));
+        assertThrows(IllegalArgumentException.class, () -> coordinator.matchFileAsync("a", null));
     }
 }

@@ -176,6 +176,80 @@ public final class HighlightPlanner {
     }
 
     /**
+     * Plan the highlights for one window of a view whose text differs from
+     * the text the matches ran on. The window and the returned spans and
+     * marker positions are in view offsets; matches are in source offsets.
+     * A span that shrinks to nothing in the view (a match on only the \r
+     * of a \r\n) is dropped.
+     *
+     * @param matches       all match positions in Matcher.find() order,
+     *                      in source offsets
+     * @param colorOrdinals colorOrdinals(matches)
+     * @param selectedIndex index into matches of the selected match, or -1
+     * @param windowStart   first view offset of the window
+     * @param windowEnd     view offset just past the window's last character
+     * @param mapping       converts between source and view offsets
+     * @return the spans and zero-length marker positions in the window, in
+     *         view offsets
+     * @throws IllegalArgumentException as plan() does, or if mapping is null
+     */
+    public static Plan plan(
+            MatchPositions matches,
+            int[] colorOrdinals,
+            int selectedIndex,
+            int windowStart,
+            int windowEnd,
+            OffsetMapping mapping) {
+        if (mapping == null) {
+            throw new IllegalArgumentException("Mapping must not be null");
+        }
+        if (mapping == OffsetMapping.IDENTITY) {
+            return plan(matches, colorOrdinals, selectedIndex, windowStart, windowEnd);
+        }
+        Plan sourcePlan =
+                plan(matches, colorOrdinals, selectedIndex, mapping.toSource(windowStart), mapping.toSource(windowEnd));
+        List<Span> spans = new ArrayList<>(sourcePlan.spans().size());
+        for (Span span : sourcePlan.spans()) {
+            int start = mapping.toView(span.start());
+            int end = mapping.toView(span.end());
+            if (start < end) {
+                spans.add(new Span(start, end, span.styleClass()));
+            }
+        }
+        List<Integer> emptyPositions =
+                new ArrayList<>(sourcePlan.emptyMatchPositions().size());
+        for (int position : sourcePlan.emptyMatchPositions()) {
+            emptyPositions.add(mapping.toView(position));
+        }
+        return new Plan(List.copyOf(spans), List.copyOf(emptyPositions));
+    }
+
+    /**
+     * Find the match with an exact range, such as one chosen in the
+     * Matches panel, so it can be selected among all matches.
+     *
+     * @param matches all match positions in Matcher.find() order
+     * @param start   start offset of the match
+     * @param end     end offset of the match; equal to start for a
+     *                zero-length match
+     * @return the index of the match with that range, or -1 if none
+     * @throws IllegalArgumentException if matches is null
+     */
+    public static int indexOf(MatchPositions matches, int start, int end) {
+        if (matches == null) {
+            throw new IllegalArgumentException("Matches must not be null");
+        }
+        // A non-empty match can end where the wanted one starts, so step
+        // past matches that start before or at the same spot.
+        for (int i = firstCandidate(matches, start); i < matches.size() && matches.getStart(i) <= start; i++) {
+            if (matches.getStart(i) == start && matches.getEnd(i) == end) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /**
      * The style class for an unselected match. The color comes from the
      * match's position among all highlighted matches, not in the window,
      * so a match keeps its color while scrolling.
