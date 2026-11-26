@@ -44,6 +44,33 @@ public final class HighlightPlanner {
      */
     public record Span(int start, int end, String styleClass) {}
 
+    /** A character range [start, end) of the content. */
+    record Range(int start, int end) {}
+
+    /**
+     * Move a styled range through an edit. Inserted text is never styled, so
+     * the result is the smallest range holding every styled character left.
+     *
+     * @param range      the styled range before the edit
+     * @param position   offset where the edit starts
+     * @param removalEnd offset just past the removed text, before the edit
+     * @param netLength  inserted length minus removed length
+     * @return the styled range after the edit, empty if none of it is left
+     */
+    static Range rangeAfterEdit(Range range, int position, int removalEnd, int netLength) {
+        int start = range.start();
+        if (start >= position) {
+            // A start inside removed text moves past the replacement, which is unstyled.
+            start = Math.max(start, removalEnd) + netLength;
+        }
+        int end = range.end();
+        if (end > position) {
+            // An end inside removed text moves back to where the edit began.
+            end = (end > removalEnd) ? end + netLength : position;
+        }
+        return new Range(start, Math.max(start, end));
+    }
+
     /**
      * Everything to draw inside one window.
      *
@@ -55,6 +82,20 @@ public final class HighlightPlanner {
     public record Plan(List<Span> spans, List<Integer> emptyMatchPositions) {}
 
     private HighlightPlanner() {}
+
+    /**
+     * Helper function to determine if two match highlight ranges overlap.
+     * Touching ranges count as overlapping.
+     *
+     * @param firstStart start of the first range (inclusive)
+     * @param firstEnd end of the first range (exclusive)
+     * @param secondStart start of the second range (inclusive)
+     * @param secondEnd end of the second range (exclusive)
+     * @return {@code true} if the two ranges overlap, {@code false} otherwise
+     */
+    static boolean rangesOverlap(int firstStart, int firstEnd, int secondStart, int secondEnd) {
+        return firstStart <= secondEnd && secondStart <= firstEnd;
+    }
 
     /**
      * Number each match for color rotation, counting only matches that

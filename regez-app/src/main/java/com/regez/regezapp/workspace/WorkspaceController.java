@@ -532,22 +532,21 @@ public class WorkspaceController implements WorkspaceContract {
      * highlights.
      */
     private void initContentView() {
-        codeArea = new CodeArea();
+        codeArea = new UnstyledInsertCodeArea(this::refreshHighlights);
         codeArea.setParagraphGraphicFactory(LineNumberFactory.get(codeArea));
-        codeArea.textProperty().addListener((obs, old, val) -> {
-            // Edits move existing highlights, and only the change in length
-            // is known here, not where it happened. Widen the styled range
-            // on the side the highlights may have moved toward, so the
-            // next refresh still clears them. Too wide is harmless.
-            int growth = val.length() - old.length();
-            if (growth > 0) {
-                // Inserted text pushes highlights later.
-                styledTo += growth;
-            } else if (growth < 0) {
-                // Deleted text pulls highlights earlier.
-                styledFrom = Math.max(0, styledFrom + growth);
-            }
-            setTextContent(val);
+        // Do not observe codeArea.textProperty(): that makes every restyle build
+        // and compare the whole document, even though the text is unchanged (#91).
+        codeArea.plainTextChanges().subscribe(change -> {
+            // Edits move existing highlights, and inserted text is never
+            // highlighted, so the styled range moves with the edit.
+            HighlightPlanner.Range styled = HighlightPlanner.rangeAfterEdit(
+                    new HighlightPlanner.Range(styledFrom, styledTo),
+                    change.getPosition(),
+                    change.getRemovalEnd(),
+                    change.getNetLength());
+            styledFrom = styled.start();
+            styledTo = styled.end();
+            setTextContent(codeArea.getText());
         });
         codeArea.getVisibleParagraphs().addListener((InvalidationListener) obs -> onViewportChanged());
         codeArea.caretPositionProperty().addListener((obs, old, val) -> onCaretMoved(val));
@@ -1013,8 +1012,8 @@ public class WorkspaceController implements WorkspaceContract {
     /**
      * Restyle the content view so the highlight window covers the
      * visible paragraphs plus a buffer on each side (WS-21, WS-33).
-     * Styles left over from the previous window are cleared in the
-     * same call. Skipped while the stored matches belong to older
+     * Styles left over from the previous window are cleared.
+     * Skipped while the stored matches belong to older
      * text; the rematch scheduled by the edit refreshes them.
      */
     private void refreshHighlights() {
@@ -1045,10 +1044,20 @@ public class WorkspaceController implements WorkspaceContract {
         HighlightPlanner.Plan plan =
                 HighlightPlanner.plan(currentMatches, currentColorOrdinals, selectedMatchIndex, windowStart, windowEnd);
 
-        // Cover the old window too, so its highlights are cleared.
         int length = codeArea.getLength();
-        int applyFrom = Math.min(windowStart, Math.min(styledFrom, length));
-        int applyTo = Math.max(windowEnd, Math.min(styledTo, length));
+        int oldStart = Math.min(styledFrom, length);
+        int oldEnd = Math.min(styledTo, length);
+        int applyFrom = windowStart;
+        int applyTo = windowEnd;
+        if (HighlightPlanner.rangesOverlap(oldStart, oldEnd, windowStart, windowEnd)) {
+            // One call clears the old window and styles the new one.
+            applyFrom = Math.min(windowStart, oldStart);
+            applyTo = Math.max(windowEnd, oldEnd);
+        } else if (oldEnd > oldStart) {
+            // Clear separately, so the lines between the windows are not restyled.
+            codeArea.setStyleSpans(oldStart, toStyleSpans(List.of(), oldStart, oldEnd));
+        }
+
         codeArea.setStyleSpans(applyFrom, toStyleSpans(plan.spans(), applyFrom, applyTo));
         emptyMatchOverlay.setPositions(plan.emptyMatchPositions());
 

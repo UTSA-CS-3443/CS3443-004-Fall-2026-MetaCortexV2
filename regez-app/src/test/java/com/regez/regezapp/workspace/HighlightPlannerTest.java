@@ -1,14 +1,16 @@
 /* *************************************************
  *  Purpose: Tests HighlightPlanner's window clipping,
  *           rotating match colors, selected-match
- *           styling, zero-length marker positions, and
- *           binary search.
+ *           styling, zero-length marker positions,
+ *           binary search, range overlap, and moving
+ *           the styled range through edits.
  ************************************************* */
 
 package com.regez.regezapp.workspace;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -16,6 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.regez.core.matching.MatchInfo;
 import com.regez.core.matching.MatchPositions;
 import com.regez.regezapp.workspace.HighlightPlanner.Plan;
+import com.regez.regezapp.workspace.HighlightPlanner.Range;
 import com.regez.regezapp.workspace.HighlightPlanner.Span;
 import java.util.ArrayList;
 import java.util.List;
@@ -50,6 +53,12 @@ class HighlightPlannerTest {
         MatchPositions positions = positions(matches);
         return HighlightPlanner.plan(
                 positions, HighlightPlanner.colorOrdinals(positions), selectedIndex, windowStart, windowEnd);
+    }
+
+    /** Move a range through replacing [position, removalEnd) with insertedLength characters. */
+    private static Range edit(Range range, int position, int removalEnd, int insertedLength) {
+        int netLength = insertedLength - (removalEnd - position);
+        return HighlightPlanner.rangeAfterEdit(range, position, removalEnd, netLength);
     }
 
     /** Verify no matches produces an empty plan. */
@@ -282,6 +291,157 @@ class HighlightPlannerTest {
         assertEquals(1, HighlightPlanner.firstCandidate(positions(matches), 25));
         assertEquals(2, HighlightPlanner.firstCandidate(positions(matches), 41));
         assertEquals(0, HighlightPlanner.firstCandidate(MatchPositions.empty(), 0));
+    }
+
+    /** Verify partly overlapping ranges overlap, whichever comes first. */
+    @Test
+    void partlyOverlappingRangesOverlap() {
+        assertTrue(HighlightPlanner.rangesOverlap(0, 10, 5, 15));
+        assertTrue(HighlightPlanner.rangesOverlap(5, 15, 0, 10));
+    }
+
+    /** Verify a range inside another, or identical to it, overlaps it. */
+    @Test
+    void nestedAndIdenticalRangesOverlap() {
+        assertTrue(HighlightPlanner.rangesOverlap(0, 100, 20, 30));
+        assertTrue(HighlightPlanner.rangesOverlap(20, 30, 0, 100));
+        assertTrue(HighlightPlanner.rangesOverlap(20, 30, 20, 30));
+    }
+
+    /** Verify ranges sharing only an edge count as overlapping, so they restyle in one call. */
+    @Test
+    void touchingRangesOverlap() {
+        assertTrue(HighlightPlanner.rangesOverlap(0, 10, 10, 20));
+        assertTrue(HighlightPlanner.rangesOverlap(10, 20, 0, 10));
+    }
+
+    /** Verify ranges with a gap, even of one character, do not overlap in either direction. */
+    @Test
+    void separateRangesDoNotOverlap() {
+        assertFalse(HighlightPlanner.rangesOverlap(0, 10, 11, 20));
+        assertFalse(HighlightPlanner.rangesOverlap(11, 20, 0, 10));
+        // A jump from the top of a 2 MB file to the bottom, and back
+        assertFalse(HighlightPlanner.rangesOverlap(0, 50_000, 1_950_000, 2_000_000));
+        assertFalse(HighlightPlanner.rangesOverlap(1_950_000, 2_000_000, 0, 50_000));
+    }
+
+    /** Verify an empty range, as before the first highlight, overlaps only where it sits. */
+    @Test
+    void emptyRangeOverlapsOnlyAtItsPosition() {
+        assertTrue(HighlightPlanner.rangesOverlap(0, 0, 0, 10));
+        assertTrue(HighlightPlanner.rangesOverlap(5, 5, 0, 10));
+        assertTrue(HighlightPlanner.rangesOverlap(0, 0, 0, 0));
+        assertFalse(HighlightPlanner.rangesOverlap(0, 0, 5, 10));
+        assertFalse(HighlightPlanner.rangesOverlap(11, 11, 0, 10));
+    }
+
+    /** Verify edits before the range shift it without changing its length. */
+    @Test
+    void editBeforeRangeShiftsIt() {
+        Range range = new Range(100, 200);
+        assertEquals(new Range(105, 205), edit(range, 10, 10, 5));
+        assertEquals(new Range(95, 195), edit(range, 10, 15, 0));
+        assertEquals(new Range(100, 200), edit(range, 10, 15, 5));
+    }
+
+    /** Verify edits after the range leave it alone. */
+    @Test
+    void editAfterRangeLeavesIt() {
+        Range range = new Range(100, 200);
+        assertEquals(range, edit(range, 250, 250, 5));
+        assertEquals(range, edit(range, 250, 260, 0));
+        assertEquals(range, edit(range, 250, 260, 30));
+    }
+
+    /** Verify edits inside the range grow or shrink it, since highlights remain on both sides. */
+    @Test
+    void editInsideRangeResizesIt() {
+        Range range = new Range(100, 200);
+        assertEquals(new Range(100, 205), edit(range, 150, 150, 5));
+        assertEquals(new Range(100, 190), edit(range, 150, 160, 0));
+        assertEquals(new Range(100, 220), edit(range, 150, 160, 30));
+    }
+
+    /** Verify text inserted at either edge is left out, since it is never highlighted. */
+    @Test
+    void insertAtRangeEdgeIsLeftOut() {
+        Range range = new Range(100, 200);
+        assertEquals(new Range(105, 205), edit(range, 100, 100, 5));
+        assertEquals(range, edit(range, 200, 200, 5));
+    }
+
+    /** Verify replacing across or from the range's start leaves the new text out. */
+    @Test
+    void replaceAtRangeStartLeavesOutNewText() {
+        Range range = new Range(100, 200);
+        assertEquals(new Range(1_050, 1_100), edit(range, 50, 150, 1_000));
+        assertEquals(new Range(1_100, 1_150), edit(range, 100, 150, 1_000));
+        assertEquals(new Range(50, 100), edit(range, 50, 150, 0));
+    }
+
+    /** Verify replacing across or up to the range's end leaves the new text out. */
+    @Test
+    void replaceAtRangeEndLeavesOutNewText() {
+        Range range = new Range(100, 200);
+        assertEquals(new Range(100, 150), edit(range, 150, 250, 1_000));
+        assertEquals(new Range(100, 150), edit(range, 150, 200, 1_000));
+        assertEquals(new Range(100, 150), edit(range, 150, 250, 0));
+    }
+
+    /** Verify replacing the whole range empties it, as when loading over highlighted text. */
+    @Test
+    void replaceWholeRangeEmptiesIt() {
+        assertEquals(new Range(2_000_000, 2_000_000), edit(new Range(0, 500), 0, 500, 2_000_000));
+        assertEquals(new Range(80, 80), edit(new Range(100, 200), 50, 250, 30));
+        assertEquals(new Range(50, 50), edit(new Range(100, 200), 50, 250, 0));
+    }
+
+    /** Verify an empty range stays empty, as when pasting into an empty editor. */
+    @Test
+    void emptyRangeStaysEmpty() {
+        assertEquals(new Range(2_000_000, 2_000_000), edit(new Range(0, 0), 0, 0, 2_000_000));
+        assertEquals(new Range(10, 10), edit(new Range(10, 10), 20, 25, 3));
+    }
+
+    /**
+     * Verify every possible edit of a short text against a model that
+     * moves each styled character on its own: none may be lost, and the
+     * range may be no wider than the characters left.
+     */
+    @Test
+    void rangeAfterEditIsSmallestSafeRange() {
+        int length = 8;
+        for (int from = 0; from <= length; from++) {
+            for (int to = from; to <= length; to++) {
+                for (int position = 0; position <= length; position++) {
+                    for (int removalEnd = position; removalEnd <= length; removalEnd++) {
+                        for (int inserted = 0; inserted <= 3; inserted++) {
+                            List<Integer> styled = new ArrayList<>();
+                            for (int i = from; i < to; i++) {
+                                if (i < position) {
+                                    styled.add(i);
+                                } else if (i >= removalEnd) {
+                                    styled.add(i - removalEnd + position + inserted);
+                                }
+                            }
+                            Range actual = edit(new Range(from, to), position, removalEnd, inserted);
+                            String context = String.format(
+                                    "[%d, %d) after replacing [%d, %d) with %d characters gave %s",
+                                    from, to, position, removalEnd, inserted, actual);
+
+                            int newLength = length - (removalEnd - position) + inserted;
+                            assertTrue(actual.start() >= 0 && actual.end() <= newLength, context);
+                            if (styled.isEmpty()) {
+                                assertEquals(actual.start(), actual.end(), context);
+                            } else {
+                                Range expected = new Range(styled.get(0), styled.get(styled.size() - 1) + 1);
+                                assertEquals(expected, actual, context);
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     /** Verify invalid arguments are rejected. */
