@@ -197,11 +197,13 @@ public class TutorialController {
     }
 
     /**
-     * Stops the exercises' grading before a reset, so a late result cannot
+     * Stops a lesson's grading before it is reset, so a late result cannot
      * save an old pattern over it, even while the Reset-failed dialog is open.
+     *
+     * @param lesson the lesson about to be reset
      */
-    private void stopExerciseGrading() {
-        exercises.stopGrading();
+    private void stopExerciseGrading(Lesson lesson) {
+        exercises.stopGrading(lesson);
     }
 
     /** Shows the Reset-failed message over this screen. */

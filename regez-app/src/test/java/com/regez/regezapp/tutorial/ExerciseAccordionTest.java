@@ -2,7 +2,8 @@
  *  Purpose: Tests which exercise a lesson opens on
  *           in the accordion (TUT-4), and that coming
  *           back to a lesson during a Submit reuses the
- *           exercise's state.
+ *           exercise's state, and which exercises a
+ *           lesson's Reset stops.
  ************************************************* */
 
 package com.regez.regezapp.tutorial;
@@ -12,11 +13,14 @@ import static com.regez.regezapp.tutorial.ExerciseFixtures.LOWERCASE_ONLY_PATTER
 import static com.regez.regezapp.tutorial.ExerciseFixtures.PASSING_PATTERN;
 import static com.regez.regezapp.tutorial.ExerciseFixtures.grade;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.regez.core.content.Exercise;
+import com.regez.core.content.Lesson;
 import com.regez.core.grading.ExerciseStatus;
 import com.regez.core.matching.MatchMode;
 import com.regez.core.storage.ExerciseProgress;
@@ -93,8 +97,33 @@ class ExerciseAccordionTest {
     }
 
     @Test
+    void exerciseOfTheResetLessonIsInIt() {
+        assertTrue(ExerciseAccordion.isInLesson(HEX_DIGIT, lessonOf(otherExercise(), HEX_DIGIT)));
+    }
+
+    @Test
+    void exerciseOfAnotherLessonIsNotInTheResetLesson() {
+        assertFalse(ExerciseAccordion.isInLesson(HEX_DIGIT, lessonOf(otherExercise())));
+    }
+
+    @Test
+    void checkingLessonMembershipWithoutALessonIsRejected() {
+        assertThrows(NullPointerException.class, () -> ExerciseAccordion.isInLesson(HEX_DIGIT, null));
+    }
+
+    @Test
     void lookingUpStateWithoutAnExerciseIsRejected() {
         assertThrows(NullPointerException.class, () -> ExerciseAccordion.stateFor(null, List.of(), store));
+    }
+
+    /**
+     * Builds a lesson holding the given exercises.
+     *
+     * @param exercises the lesson's exercises, in order
+     * @return the lesson
+     */
+    private static Lesson lessonOf(Exercise... exercises) {
+        return new Lesson("lesson-02", "Character classes", "Explanation.", List.of(exercises));
     }
 
     /** @return an exercise with a different id from {@link ExerciseFixtures#HEX_DIGIT} */

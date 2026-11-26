@@ -37,7 +37,7 @@ class LessonResetFlowTest {
     private final LessonProgress progress = new LessonProgress(store);
     private final List<String> askedTitles = new ArrayList<>();
     private int failureReports;
-    private int stopsBeforeReset;
+    private final List<Lesson> stoppedLessons = new ArrayList<>();
     private boolean wasClearedBeforeStop;
 
     @BeforeEach
@@ -67,10 +67,10 @@ class LessonResetFlowTest {
     }
 
     @Test
-    void workIsStoppedAfterConfirmingAndBeforeClearing() {
+    void workIsStoppedForTheResetLessonAfterConfirmingAndBeforeClearing() {
         flowAnswering(true).reset(QUANTIFIERS);
 
-        assertEquals(1, stopsBeforeReset);
+        assertEquals(List.of(QUANTIFIERS), stoppedLessons);
         assertFalse(wasClearedBeforeStop);
     }
 
@@ -78,7 +78,7 @@ class LessonResetFlowTest {
     void cancellingStopsNothing() {
         flowAnswering(false).reset(QUANTIFIERS);
 
-        assertEquals(0, stopsBeforeReset);
+        assertEquals(List.of(), stoppedLessons);
     }
 
     @Test
@@ -107,7 +107,7 @@ class LessonResetFlowTest {
         boolean isConfirmed = flow.reset(QUANTIFIERS);
 
         assertTrue(isConfirmed);
-        assertEquals(1, stopsBeforeReset);
+        assertEquals(List.of(QUANTIFIERS), stoppedLessons);
         assertEquals(1, failureReports);
         assertEquals(LessonStatus.IN_PROGRESS, progress.statusOf(QUANTIFIERS));
     }
@@ -157,9 +157,14 @@ class LessonResetFlowTest {
         return true;
     }
 
-    /** Counts a request to stop work before the reset, noting whether progress was already cleared. */
-    private void countStop() {
-        stopsBeforeReset++;
+    /**
+     * Records a request to stop a lesson's work before the reset, noting
+     * whether progress was already cleared.
+     *
+     * @param lesson the lesson whose work is stopped
+     */
+    private void countStop(Lesson lesson) {
+        stoppedLessons.add(lesson);
         wasClearedBeforeStop = progress.statusOf(QUANTIFIERS) == LessonStatus.NOT_STARTED;
     }
 

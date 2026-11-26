@@ -13,6 +13,7 @@ import com.regez.core.storage.ProgressStore;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Predicate;
 import javafx.scene.layout.VBox;
 
 /**
@@ -74,14 +75,35 @@ final class ExerciseAccordion {
     }
 
     /**
-     * Stops every pending and running grade, including Submits still
-     * running for lessons the learner left, so no late result can save a
-     * pattern. Call before resetting a lesson.
+     * Stops every pending and running grade for a lesson's exercises,
+     * including a Submit still running from an earlier visit to it, so no
+     * late result can save a pattern over its reset. Submits running for
+     * other lessons are left to finish. Call before resetting the lesson.
+     *
+     * @param lesson the lesson about to be reset
+     * @throws NullPointerException if lesson is null
      */
-    void stopGrading() {
-        panes.forEach(ExercisePane::dispose);
-        departing.forEach(ExercisePane::dispose);
-        departing.clear();
+    void stopGrading(Lesson lesson) {
+        Objects.requireNonNull(lesson, "lesson");
+        Predicate<ExercisePane> isInResetLesson =
+                pane -> isInLesson(pane.state().exercise(), lesson);
+        panes.stream().filter(isInResetLesson).forEach(ExercisePane::dispose);
+        departing.stream().filter(isInResetLesson).forEach(ExercisePane::dispose);
+        departing.removeIf(isInResetLesson);
+    }
+
+    /**
+     * Checks whether an exercise belongs to a lesson, by id.
+     *
+     * @param exercise the exercise
+     * @param lesson the lesson
+     * @return true if one of the lesson's exercises has the exercise's id
+     * @throws NullPointerException if either argument is null
+     */
+    static boolean isInLesson(Exercise exercise, Lesson lesson) {
+        String exerciseId = Objects.requireNonNull(exercise, "exercise").id();
+        return Objects.requireNonNull(lesson, "lesson").exercises().stream()
+                .anyMatch(each -> each.id().equals(exerciseId));
     }
 
     /**
