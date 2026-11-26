@@ -3,8 +3,8 @@
  *           read-only path field, Browse and Rescan,
  *           scan progress, the folder tree with match
  *           badges and greyed skipped items, and the
- *           footer summary. Finds every match in the
- *           file being viewed, for its highlights.
+ *           footer summary. Requests every match in
+ *           the file being viewed, for its highlights.
  ************************************************* */
 
 package com.regez.regezapp.workspace.folder;
@@ -145,10 +145,13 @@ public class FolderModePane extends VBox implements FolderScanCoordinator.Listen
     }
 
     /**
+     * Set the receiver of the viewed file's matches, for its highlights.
+     *
      * @param handler called with every match in the file last passed to
      *                the file-selected callback, in its text as read; empty
      *                when the pattern is empty or invalid or the match
-     *                failed. Called again whenever the pattern changes.
+     *                failed. Called again after each folder match finishes
+     *                or fails; not called for a file that could not be read.
      */
     public void setOnFileMatchesChanged(Consumer<MatchPositions> handler) {
         this.onFileMatchesChanged = Objects.requireNonNull(handler, "handler");
@@ -193,6 +196,7 @@ public class FolderModePane extends VBox implements FolderScanCoordinator.Listen
         Path file = node.getRelativePath();
         currentFile = file;
         currentText = null;
+        coordinator.cancelFileMatch();
         coordinator.readContentAsync(file, content -> {
             // The read can finish after the user picked another file or a new scan began.
             if (file.equals(currentFile)) {

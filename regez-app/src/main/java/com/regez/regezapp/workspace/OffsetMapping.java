@@ -2,8 +2,8 @@
  *  Purpose: Converts between offsets in the text a
  *           match ran on and offsets in the content
  *           view showing it, for views whose text
- *           differs from the source (Folder mode
- *           stores each \r\n as one \n).
+ *           differs from the source (the Folder mode
+ *           file view shows each \r\n as one \n).
  ************************************************* */
 
 package com.regez.regezapp.workspace;

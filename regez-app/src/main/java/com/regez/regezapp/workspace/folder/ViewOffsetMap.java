@@ -92,6 +92,8 @@ final class ViewOffsetMap implements OffsetMapping {
     }
 
     /**
+     * Count the entries below a value by binary search.
+     *
      * @param sorted strictly increasing values
      * @param value  the value to compare against
      * @return how many entries of sorted are less than value

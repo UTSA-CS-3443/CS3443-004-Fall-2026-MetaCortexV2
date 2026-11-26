@@ -10,11 +10,13 @@
 
 package com.regez.regezapp.workspace.folder;
 
+import com.regez.core.matching.MatchInfo;
 import com.regez.core.matching.MatchPositions;
 import com.regez.regezapp.workspace.EmptyMatchOverlay;
 import com.regez.regezapp.workspace.HighlightPlanner;
 import com.regez.regezapp.workspace.MatchHighlighter;
 import java.nio.file.Path;
+import java.util.List;
 import javafx.scene.control.Label;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
@@ -36,7 +38,7 @@ public class FileViewPane extends VBox {
 
     private static final String EMPTY_MESSAGE = "Select a file to view it";
 
-    /** Marks a revealed range as empty. */
+    /** revealedStart and revealedEnd when no match is revealed. */
     private static final int NONE = -1;
 
     private final Label header = new Label();
@@ -45,7 +47,11 @@ public class FileViewPane extends VBox {
     private final Label message = new Label(EMPTY_MESSAGE);
     private final EmptyMatchOverlay emptyMatchOverlay = new EmptyMatchOverlay(body);
 
-    /** The view is read-only, so its matches always fit its text. */
+    /**
+     * Never stale: the view is read-only, and setBodyText() clears the
+     * matches before swapping files, so stored matches always belong to
+     * the shown text.
+     */
     private final MatchHighlighter highlighter = new MatchHighlighter(body, emptyMatchOverlay, () -> true);
 
     /**
@@ -57,7 +63,10 @@ public class FileViewPane extends VBox {
 
     private int revealedEnd = NONE;
 
-    /** Converts offsets in the shown file's text to the view, which turns each \r\n into one \n. */
+    /** Every match in the shown file, as last passed to setMatches(); empty until they arrive. */
+    private MatchPositions fileMatches = MatchPositions.empty();
+
+    /** Maps offsets between the shown file's text and the view, which stores each \r\n as one \n. */
     private ViewOffsetMap offsets = ViewOffsetMap.none();
 
     public FileViewPane() {
@@ -117,7 +126,7 @@ public class FileViewPane extends VBox {
     /**
      * Highlight every match in the shown file (WS-21). Only the lines on
      * and near the screen are styled (WS-33). A revealed match among them
-     * gets the selected highlight.
+     * gets the selected highlight. Called again after each folder match.
      *
      * @param matches every match in the shown file, in Matcher.find()
      *                order and in the file's text as read; empty to clear
@@ -127,7 +136,8 @@ public class FileViewPane extends VBox {
         if (matches == null) {
             throw new IllegalArgumentException("Matches must not be null");
         }
-        highlighter.setMatches(matches, offsets, HighlightPlanner.indexOf(matches, revealedStart, revealedEnd));
+        fileMatches = matches;
+        applyMatches();
     }
 
     /**
@@ -135,8 +145,9 @@ public class FileViewPane extends VBox {
      * of the view unless it is already visible (WS-31). Offsets are
      * clamped to the shown text, in case the file changed on disk after
      * the scan. Only one match is selected at a time; revealing another
-     * returns the previous one to its normal highlight. If the file's
-     * matches have not arrived yet, the match is selected when they do.
+     * returns the previous one to its normal highlight. Until the file's
+     * matches arrive, or if they could not be found (the full match timed
+     * out), the revealed match is highlighted on its own.
      *
      * @param start start offset of the match (inclusive) in the file's
      *              text as read, the text the match ran on; converted
@@ -147,7 +158,7 @@ public class FileViewPane extends VBox {
     public void reveal(int start, int end) {
         revealedStart = start;
         revealedEnd = end;
-        highlighter.setSelectedIndex(HighlightPlanner.indexOf(highlighter.getMatches(), start, end));
+        applyMatches();
 
         int from = Math.max(0, Math.min(offsets.toView(Math.max(0, start)), body.getLength()));
         body.moveTo(from);
@@ -168,6 +179,7 @@ public class FileViewPane extends VBox {
     private void setBodyText(String text) {
         revealedStart = NONE;
         revealedEnd = NONE;
+        fileMatches = MatchPositions.empty();
         highlighter.clear();
         body.replaceText(text);
         body.moveTo(0);
@@ -181,7 +193,23 @@ public class FileViewPane extends VBox {
     public void clearReveal() {
         revealedStart = NONE;
         revealedEnd = NONE;
-        highlighter.setSelectedIndex(-1);
+        applyMatches();
+    }
+
+    /**
+     * Pass the file's matches to the highlighter with the revealed match
+     * selected. With no file matches, a non-empty revealed match is shown
+     * alone, so a chosen Matches row is always marked, as it was before
+     * every match was highlighted.
+     */
+    private void applyMatches() {
+        boolean revealOnly = fileMatches.size() == 0 && revealedEnd > revealedStart;
+        if (revealOnly) {
+            MatchInfo revealed = new MatchInfo(revealedStart, revealedEnd, "");
+            highlighter.setMatches(MatchPositions.of(List.of(revealed)), offsets, 0);
+            return;
+        }
+        highlighter.setMatches(fileMatches, offsets, HighlightPlanner.indexOf(fileMatches, revealedStart, revealedEnd));
     }
 
     private void showBody(boolean showText) {

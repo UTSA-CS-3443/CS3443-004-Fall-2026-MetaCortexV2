@@ -468,6 +468,12 @@ class FolderScanCoordinatorTest {
         return recorder;
     }
 
+    /** Assert that positions were delivered and hold no matches. */
+    private static void assertNoPositions(MatchPositions positions) {
+        assertNotNull(positions, "a result must be delivered");
+        assertEquals(0, positions.size());
+    }
+
     @Test
     void fileMatchRecordsEveryPositionPastTheListCap() throws Exception {
         startMatched(new MatchService(), "a");
@@ -489,7 +495,7 @@ class FolderScanCoordinatorTest {
 
         coordinator.matchFileAsync("aaa", results::add);
 
-        assertEquals(0, results.poll(WAIT_SECONDS, TimeUnit.SECONDS).size());
+        assertNoPositions(results.poll(WAIT_SECONDS, TimeUnit.SECONDS));
     }
 
     @Test
@@ -499,7 +505,7 @@ class FolderScanCoordinatorTest {
 
         coordinator.matchFileAsync("(((", results::add);
 
-        assertEquals(0, results.poll(WAIT_SECONDS, TimeUnit.SECONDS).size());
+        assertNoPositions(results.poll(WAIT_SECONDS, TimeUnit.SECONDS));
     }
 
     @Test
@@ -515,7 +521,7 @@ class FolderScanCoordinatorTest {
 
         coordinator.matchFileAsync("aaa", results::add);
 
-        assertEquals(0, results.poll(WAIT_SECONDS, TimeUnit.SECONDS).size());
+        assertNoPositions(results.poll(WAIT_SECONDS, TimeUnit.SECONDS));
     }
 
     @Test
@@ -544,7 +550,9 @@ class FolderScanCoordinatorTest {
         coordinator.matchFileAsync("aa", results::add);
         matchService.release.countDown();
 
-        assertEquals(2, results.poll(WAIT_SECONDS, TimeUnit.SECONDS).size());
+        MatchPositions newer = results.poll(WAIT_SECONDS, TimeUnit.SECONDS);
+        assertNotNull(newer);
+        assertEquals(2, newer.size());
         assertNull(results.poll(300, TimeUnit.MILLISECONDS), "the older request must not be delivered");
     }
 
@@ -554,5 +562,48 @@ class FolderScanCoordinatorTest {
 
         assertThrows(IllegalArgumentException.class, () -> coordinator.matchFileAsync(null, positions -> {}));
         assertThrows(IllegalArgumentException.class, () -> coordinator.matchFileAsync("a", null));
+    }
+
+    @Test
+    void fileMatchThatRunsOutOfPositionRoomHasNoPositions() throws Exception {
+        MatchService outOfRoom = new MatchService() {
+            @Override
+            public MatchServiceResult findMatches(
+                    String regex, String text, int flags, AtomicBoolean cancelFlag, boolean recordAllPositions) {
+                throw new OutOfMemoryError("Too many matches to record their positions");
+            }
+        };
+        startMatched(outOfRoom, "a");
+        BlockingQueue<MatchPositions> results = new LinkedBlockingQueue<>();
+
+        coordinator.matchFileAsync("aaa", results::add);
+
+        assertNoPositions(results.poll(WAIT_SECONDS, TimeUnit.SECONDS));
+    }
+
+    @Test
+    void choosingAnotherFileDropsTheRunningFileMatch() throws Exception {
+        GatedMatchService matchService = new GatedMatchService();
+        startMatched(matchService, "a");
+        BlockingQueue<MatchPositions> results = new LinkedBlockingQueue<>();
+        coordinator.matchFileAsync("aaa", results::add);
+        assertTrue(matchService.entered.await(WAIT_SECONDS, TimeUnit.SECONDS));
+
+        coordinator.cancelFileMatch();
+        matchService.release.countDown();
+
+        assertNull(
+                results.poll(300, TimeUnit.MILLISECONDS), "a match for a file no longer chosen must not be delivered");
+    }
+
+    @Test
+    void fileMatchAfterShutdownStillAnswers() throws Exception {
+        startMatched(new MatchService(), "a");
+        coordinator.shutdown();
+        BlockingQueue<MatchPositions> results = new LinkedBlockingQueue<>();
+
+        coordinator.matchFileAsync("aaa", results::add);
+
+        assertNoPositions(results.poll(WAIT_SECONDS, TimeUnit.SECONDS));
     }
 }

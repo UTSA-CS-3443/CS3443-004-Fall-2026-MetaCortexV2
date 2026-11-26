@@ -191,7 +191,8 @@ public final class HighlightPlanner {
      * @param mapping       converts between source and view offsets
      * @return the spans and zero-length marker positions in the window, in
      *         view offsets
-     * @throws IllegalArgumentException as plan() does, or if mapping is null
+     * @throws IllegalArgumentException as the five-argument plan() does,
+     *         or if mapping is null
      */
     public static Plan plan(
             MatchPositions matches,
@@ -239,8 +240,8 @@ public final class HighlightPlanner {
         if (matches == null) {
             throw new IllegalArgumentException("Matches must not be null");
         }
-        // A non-empty match can end where the wanted one starts, so step
-        // past matches that start before or at the same spot.
+        // firstCandidate can land on an earlier match that ends exactly at
+        // start, so scan forward until matches start past it.
         for (int i = firstCandidate(matches, start); i < matches.size() && matches.getStart(i) <= start; i++) {
             if (matches.getStart(i) == start && matches.getEnd(i) == end) {
                 return i;

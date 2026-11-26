@@ -100,11 +100,12 @@ public final class MatchHighlighter {
     }
 
     /**
-     * Replace the matches and restyle.
+     * Replace the matches and restyle (skipped while the matches are not
+     * current).
      *
      * @param newMatches    every match position in Matcher.find() order,
      *                      in the source text's offsets
-     * @param newMapping    converts source offsets to the area's offsets
+     * @param newMapping    converts between source offsets and the area's offsets
      * @param newSelected   index into newMatches of the selected match, or -1
      * @throws IllegalArgumentException if newMatches or newMapping is null,
      *         or newSelected is out of range
@@ -126,12 +127,20 @@ public final class MatchHighlighter {
         setMatches(MatchPositions.empty(), OffsetMapping.IDENTITY, -1);
     }
 
-    /** @return every stored match position, in source offsets */
+    /**
+     * Get the stored matches.
+     *
+     * @return every stored match position, in source offsets
+     */
     public MatchPositions getMatches() {
         return matches;
     }
 
-    /** @return the selected match's index, or -1 for none */
+    /**
+     * Get the selected match.
+     *
+     * @return the selected match's index, or -1 for none
+     */
     public int getSelectedIndex() {
         return selectedIndex;
     }
@@ -166,14 +175,14 @@ public final class MatchHighlighter {
         }
         int lastParagraph = area.getParagraphs().size() - 1;
         int[] visible = visibleParagraphRange();
+        // Without a layout (hidden, or not shown yet) the top of the text is
+        // styled; the viewport listener corrects it once the view is shown.
         int firstVisible = 0;
         int lastVisible = Math.min(lastParagraph, FALLBACK_VISIBLE_PARAGRAPHS);
         if (visible != null) {
             firstVisible = visible[0];
             lastVisible = visible[1];
         }
-        // Without a layout (hidden, or not shown yet) the top of the text is
-        // styled; the viewport listener corrects it once the view is shown.
         windowFirstParagraph = Math.max(0, firstVisible - BUFFER_PARAGRAPHS);
         windowLastParagraph = Math.min(lastParagraph, lastVisible + BUFFER_PARAGRAPHS);
         int windowStart = area.getAbsolutePosition(windowFirstParagraph, 0);
@@ -285,6 +294,8 @@ public final class MatchHighlighter {
     }
 
     /**
+     * Reject an index that is neither -1 nor a valid match index.
+     *
      * @param positions the matches an index points into
      * @param index     an index, or -1 for none
      * @throws IllegalArgumentException if index is neither -1 nor valid
