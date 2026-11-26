@@ -18,7 +18,6 @@ import com.regez.core.grading.TestCaseOutcome;
 import com.regez.regezapp.tutorial.ExerciseGrader.GradingHandle;
 import com.regez.regezapp.tutorial.ExerciseText.Feedback;
 import com.regez.regezapp.tutorial.ExerciseText.FeedbackKind;
-import java.io.UncheckedIOException;
 import java.lang.System.Logger;
 import java.lang.System.Logger.Level;
 import java.util.ArrayList;
@@ -88,7 +87,7 @@ final class ExercisePane {
 
     private final ExerciseState state;
     private final ExerciseGrader grader;
-    private final Runnable onStatusChanged;
+    private final Runnable onSubmitFinished;
     private final int totalCount;
 
     private final VBox root = new VBox();
@@ -128,17 +127,18 @@ final class ExercisePane {
      * @param state the exercise's state
      * @param grader grades patterns in the background
      * @param onHeaderClicked receives this pane when its row is clicked
-     * @param onStatusChanged runs after Submit changes the saved status
+     * @param onSubmitFinished runs after a Submit's result is applied,
+     *     saved or not, so other views of the same state can redraw
      * @throws NullPointerException if any argument is null
      */
     ExercisePane(
             ExerciseState state,
             ExerciseGrader grader,
             Consumer<ExercisePane> onHeaderClicked,
-            Runnable onStatusChanged) {
+            Runnable onSubmitFinished) {
         this.state = Objects.requireNonNull(state, "state");
         this.grader = Objects.requireNonNull(grader, "grader");
-        this.onStatusChanged = Objects.requireNonNull(onStatusChanged, "onStatusChanged");
+        this.onSubmitFinished = Objects.requireNonNull(onSubmitFinished, "onSubmitFinished");
         Objects.requireNonNull(onHeaderClicked, "onHeaderClicked");
         Exercise exercise = state.exercise();
         totalCount = exercise.shouldMatch().size() + exercise.shouldNotMatch().size();
@@ -386,30 +386,21 @@ final class ExercisePane {
     }
 
     /**
-     * Applies Submit and tells the screen if the status changed. A failed
-     * save keeps the old status and says so in the feedback line.
+     * Applies Submit, then tells the accordion, which redraws every pane
+     * showing this state. That way a pane shown after the learner came back
+     * to the lesson also shows the new status or a failed save, which the
+     * state records.
      *
      * @param pattern the pattern that was graded
      * @param result the grade
      */
     private void applySubmit(String pattern, GradeResult result) {
-        ExerciseStatus before = state.status();
-        try {
-            if (!state.submit(pattern, result)) {
-                LOG.log(Level.DEBUG, "Ignored a Submit grade for an older pattern");
-            }
-            notice = null;
-        } catch (UncheckedIOException e) {
-            LOG.log(
-                    Level.WARNING,
-                    "Could not save Submit for exercise " + state.exercise().id(),
-                    e);
-            notice = new Feedback(FeedbackKind.ERROR, ExerciseText.SUBMIT_SAVE_FAILED_MESSAGE);
+        if (!state.submit(pattern, result)) {
+            LOG.log(Level.DEBUG, "Ignored a Submit grade for an older pattern");
         }
+        notice = null;
         render();
-        if (state.status() != before) {
-            onStatusChanged.run();
-        }
+        onSubmitFinished.run();
     }
 
     /**
@@ -433,7 +424,7 @@ final class ExercisePane {
         setShown(solvedPattern, isSolved);
         showOutcomes(result);
         passingLine.setText(ExerciseText.passingSummary(result == null ? 0 : result.passedTests(), totalCount));
-        showFeedback(notice != null ? notice : ExerciseText.feedback(result, state.status()));
+        showFeedback(currentFeedback(result));
         setShown(saveWarning, state.isSaveFailing());
         boolean isSubmitting = phase == GradingPhase.SUBMITTING;
         submitButton.setText(isSubmitting ? CHECKING_LABEL : SUBMIT_LABEL);
@@ -443,6 +434,23 @@ final class ExercisePane {
                 state.exercise().id() + " " + state.exercise().title(),
                 summaryText,
                 isExpanded ? EXPANDED_LABEL : COLLAPSED_LABEL));
+    }
+
+    /**
+     * Picks the feedback line: this pane's notice first, then a Submit
+     * that could not be saved, then the grade's own feedback.
+     *
+     * @param result the latest grade, or null
+     * @return the feedback to show
+     */
+    private Feedback currentFeedback(GradeResult result) {
+        if (notice != null) {
+            return notice;
+        }
+        if (state.isSubmitSaveFailing()) {
+            return new Feedback(FeedbackKind.ERROR, ExerciseText.SUBMIT_SAVE_FAILED_MESSAGE);
+        }
+        return ExerciseText.feedback(result, state.status());
     }
 
     /**

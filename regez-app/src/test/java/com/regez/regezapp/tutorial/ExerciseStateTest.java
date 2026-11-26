@@ -257,13 +257,61 @@ class ExerciseStateTest {
     }
 
     @Test
-    void failedSubmitSaveKeepsOldStatusAndThrows() {
+    void failedSubmitSaveKeepsOldStatusAndIsReported() {
         ExerciseState state = new ExerciseState(HEX_DIGIT, failingStore());
         state.setPattern(PASSING_PATTERN);
 
-        assertThrows(UncheckedIOException.class, () -> state.submit(PASSING_PATTERN, grade(PASSING_PATTERN)));
+        boolean isAttempted = state.submit(PASSING_PATTERN, grade(PASSING_PATTERN));
 
+        assertTrue(isAttempted);
+        assertTrue(state.isSubmitSaveFailing());
         assertEquals(ExerciseStatus.NOT_STARTED, state.status());
+    }
+
+    @Test
+    void submitThatSavesReportsNoFailure() {
+        ExerciseState state = new ExerciseState(HEX_DIGIT, store);
+        state.setPattern(PASSING_PATTERN);
+
+        state.submit(PASSING_PATTERN, grade(PASSING_PATTERN));
+
+        assertFalse(state.isSubmitSaveFailing());
+    }
+
+    @Test
+    void submitThatSavesClearsAnEarlierSubmitFailure() {
+        SwitchableStore switchable = new SwitchableStore(store);
+        ExerciseState state = new ExerciseState(HEX_DIGIT, switchable);
+        state.setPattern(PASSING_PATTERN);
+        switchable.isFailing = true;
+        state.submit(PASSING_PATTERN, grade(PASSING_PATTERN));
+
+        switchable.isFailing = false;
+        state.submit(PASSING_PATTERN, grade(PASSING_PATTERN));
+
+        assertFalse(state.isSubmitSaveFailing());
+        assertEquals(ExerciseStatus.SOLVED, state.status());
+    }
+
+    @Test
+    void editingThePatternClearsASubmitFailure() {
+        ExerciseState state = new ExerciseState(HEX_DIGIT, failingStore());
+        state.setPattern(PASSING_PATTERN);
+        state.submit(PASSING_PATTERN, grade(PASSING_PATTERN));
+
+        state.setPattern(LOWERCASE_ONLY_PATTERN);
+
+        assertFalse(state.isSubmitSaveFailing());
+    }
+
+    @Test
+    void submitGradeForAnOlderPatternLeavesNoFailure() {
+        ExerciseState state = new ExerciseState(HEX_DIGIT, failingStore());
+        state.setPattern(PASSING_PATTERN);
+
+        state.submit(LOWERCASE_ONLY_PATTERN, grade(LOWERCASE_ONLY_PATTERN));
+
+        assertFalse(state.isSubmitSaveFailing());
     }
 
     @Test

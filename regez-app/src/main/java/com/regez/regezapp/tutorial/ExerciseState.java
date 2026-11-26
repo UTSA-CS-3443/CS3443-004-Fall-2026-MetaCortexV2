@@ -37,6 +37,7 @@ final class ExerciseState {
     private String savedPattern;
     private GradeResult result;
     private boolean isSaveFailing;
+    private boolean isSubmitSaveFailing;
 
     /**
      * Loads an exercise's saved status and last pattern.
@@ -86,14 +87,28 @@ final class ExerciseState {
     }
 
     /**
+     * Returns whether the last Submit could not be saved. Kept here rather
+     * than on a pane, so a pane shown after the learner came back to the
+     * lesson also reports a Submit that failed after they left.
+     *
+     * @return true if the last Submit's save failed and the learner has
+     *     not edited the pattern or submitted again since
+     */
+    boolean isSubmitSaveFailing() {
+        return isSubmitSaveFailing;
+    }
+
+    /**
      * Records a pattern the learner typed. The latest grade is kept until
-     * the new pattern's grade arrives.
+     * the new pattern's grade arrives, and a failed Submit is no longer
+     * reported, since its pattern is gone.
      *
      * @param newPattern the pattern now in the input
      * @throws NullPointerException if newPattern is null
      */
     void setPattern(String newPattern) {
         pattern = Objects.requireNonNull(newPattern, "newPattern");
+        isSubmitSaveFailing = false;
     }
 
     /**
@@ -149,21 +164,29 @@ final class ExerciseState {
      * {@link ExerciseStatus#derive} (TUT-11): "Solved" when every case
      * passes, "In progress" when an attempted pattern fails, and unchanged
      * for an empty pattern or an exercise already solved. A grade for an
-     * older pattern is ignored. The status changes only once it is saved.
+     * older pattern is ignored. The status changes only once it is saved;
+     * a failed save is logged, leaves the status unchanged, and is reported
+     * by {@link #isSubmitSaveFailing} rather than thrown.
      *
      * @param gradedPattern the pattern that was graded
      * @param grade the grade
-     * @return true if the grade was for the current pattern and was applied
+     * @return true if the grade was for the current pattern, so Submit was
+     *     attempted
      * @throws NullPointerException if either argument is null
-     * @throws UncheckedIOException if the new status cannot be saved; the
-     *     status is then unchanged
      */
     boolean submit(String gradedPattern, GradeResult grade) {
         if (!isCurrent(gradedPattern, grade)) {
             return false;
         }
         ExerciseStatus newStatus = ExerciseStatus.derive(status, true, grade);
-        store.save(exercise.id(), newStatus, pattern);
+        try {
+            store.save(exercise.id(), newStatus, pattern);
+        } catch (UncheckedIOException e) {
+            LOG.log(Level.WARNING, "Could not save Submit for exercise " + exercise.id(), e);
+            isSubmitSaveFailing = true;
+            return true;
+        }
+        isSubmitSaveFailing = false;
         result = grade;
         status = newStatus;
         savedPattern = pattern;

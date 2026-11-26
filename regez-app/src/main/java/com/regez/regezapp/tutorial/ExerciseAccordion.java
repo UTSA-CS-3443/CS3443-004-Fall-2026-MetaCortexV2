@@ -37,7 +37,8 @@ final class ExerciseAccordion {
      * @param container the node the exercise panes are added to
      * @param store the store exercise progress is read from and saved to
      * @param grader grades patterns in the background
-     * @param onStatusChanged runs after Submit changes an exercise's status
+     * @param onStatusChanged runs after a Submit finishes, which may have
+     *     changed an exercise's status
      * @throws NullPointerException if any argument is null
      */
     ExerciseAccordion(VBox container, ProgressStore store, ExerciseGrader grader, Runnable onStatusChanged) {
@@ -65,7 +66,7 @@ final class ExerciseAccordion {
         List<ExercisePane> newPanes = new ArrayList<>();
         for (Exercise exercise : lesson.exercises()) {
             ExerciseState state = stateFor(exercise, submittingStates, store);
-            newPanes.add(new ExercisePane(state, grader, this::toggle, this::onStatusChanged));
+            newPanes.add(new ExercisePane(state, grader, this::toggle, this::onSubmitFinished));
         }
         panes = List.copyOf(newPanes);
         container.getChildren().setAll(panes.stream().map(ExercisePane::node).toList());
@@ -121,10 +122,10 @@ final class ExerciseAccordion {
 
     /**
      * Redraws the shown panes, since a Submit that finished on a pane the
-     * learner left may have changed a state they share, then tells the
-     * screen.
+     * learner left may have changed a state they share, or failed to save
+     * it, then tells the screen.
      */
-    private void onStatusChanged() {
+    private void onSubmitFinished() {
         panes.forEach(ExercisePane::refresh);
         onStatusChanged.run();
     }
