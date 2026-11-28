@@ -12,6 +12,7 @@ import java.io.UncheckedIOException;
 import java.lang.System.Logger;
 import java.lang.System.Logger.Level;
 import java.util.Objects;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 /**
@@ -23,6 +24,7 @@ final class LessonResetFlow {
 
     private final LessonProgress progress;
     private final Predicate<String> confirmReset;
+    private final Consumer<Lesson> beforeReset;
     private final Runnable showResetFailed;
 
     /**
@@ -31,12 +33,20 @@ final class LessonResetFlow {
      * @param progress the progress to reset
      * @param confirmReset shows the confirmation for a lesson title and
      *     returns true if the learner confirmed
+     * @param beforeReset receives the lesson after the learner confirms
+     *     and before any progress is cleared, for example to stop that
+     *     lesson's grading so it cannot save an old pattern over the reset
      * @param showResetFailed tells the learner the reset could not be saved
      * @throws NullPointerException if any argument is null
      */
-    LessonResetFlow(LessonProgress progress, Predicate<String> confirmReset, Runnable showResetFailed) {
+    LessonResetFlow(
+            LessonProgress progress,
+            Predicate<String> confirmReset,
+            Consumer<Lesson> beforeReset,
+            Runnable showResetFailed) {
         this.progress = Objects.requireNonNull(progress, "progress");
         this.confirmReset = Objects.requireNonNull(confirmReset, "confirmReset");
+        this.beforeReset = Objects.requireNonNull(beforeReset, "beforeReset");
         this.showResetFailed = Objects.requireNonNull(showResetFailed, "showResetFailed");
     }
 
@@ -55,6 +65,7 @@ final class LessonResetFlow {
         if (!confirmReset.test(lesson.title())) {
             return false;
         }
+        beforeReset.accept(lesson);
         try {
             progress.reset(lesson);
         } catch (UncheckedIOException e) {

@@ -33,6 +33,8 @@
                 accessibleText="Reset this lesson's progress"/>
       </HBox>
       <TextFlow fx:id="lessonExplanation" styleClass="lesson-explanation"/>
+      <!-- Exercise accordion (TUT-4), filled by ExerciseAccordion -->
+      <VBox fx:id="exerciseList" styleClass="exercise-list"/>
       <HBox styleClass="lesson-navigation">
         <Button fx:id="previousButton" text="Previous" styleClass="lesson-button"
                 onAction="#showPrevious" minWidth="-Infinity" disable="true"/>

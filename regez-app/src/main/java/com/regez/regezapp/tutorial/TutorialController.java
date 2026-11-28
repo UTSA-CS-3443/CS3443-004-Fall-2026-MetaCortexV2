@@ -1,8 +1,8 @@
 /* *************************************************
  *  Purpose: Controller for the Tutorial screen's
- *           lesson sidebar, lesson header, Previous
- *           and Next navigation, and Reset (TUT-1,
- *           TUT-2, TUT-3, TUT-13, TUT-15).
+ *           lesson sidebar, lesson header, exercises,
+ *           Previous and Next navigation, and Reset
+ *           (TUT-1 to TUT-8, TUT-11 to TUT-13, TUT-15).
  ************************************************* */
 
 package com.regez.regezapp.tutorial;
@@ -24,8 +24,9 @@ import javafx.stage.Window;
 
 /**
  * Shows one lesson at a time. Navigation rules live in
- * {@link LessonNavigator} and the reset steps in {@link LessonResetFlow};
- * this class only copies their state onto the screen.
+ * {@link LessonNavigator}, the reset steps in {@link LessonResetFlow},
+ * and the exercises in {@link ExerciseAccordion}; this class only
+ * connects them to the screen.
  */
 public class TutorialController {
     private static final String EXPLANATION_CLASS = "lesson-explanation-text";
@@ -47,6 +48,9 @@ public class TutorialController {
     private TextFlow lessonExplanation;
 
     @FXML
+    private VBox exerciseList;
+
+    @FXML
     private Button previousButton;
 
     @FXML
@@ -59,6 +63,8 @@ public class TutorialController {
     private LessonProgress progress;
     private LessonNavigator navigator;
     private LessonResetFlow resetFlow;
+    private ExerciseAccordion exercises;
+    private final ExerciseGrader grader = new ExerciseGrader();
 
     /**
      * Supplies the lessons and the store their progress is saved in, builds
@@ -84,7 +90,9 @@ public class TutorialController {
 
         progress = newProgress;
         navigator = newNavigator;
-        resetFlow = new LessonResetFlow(newProgress, this::confirmReset, this::showResetFailed);
+        resetFlow =
+                new LessonResetFlow(newProgress, this::confirmReset, this::stopExerciseGrading, this::showResetFailed);
+        exercises = new ExerciseAccordion(exerciseList, store, grader, this::refresh);
         rows = List.copyOf(newRows);
         lessonList
                 .getChildren()
@@ -124,6 +132,7 @@ public class TutorialController {
         lessonPosition.setText(LessonText.position(index, navigator.lessonCount()));
         lessonTitle.setText(lesson.title());
         showExplanation(lesson.explanation());
+        exercises.show(lesson);
         previousButton.setDisable(!navigator.canGoPrevious());
         nextButton.setDisable(!navigator.canGoNext());
         refresh();
@@ -164,13 +173,15 @@ public class TutorialController {
     }
 
     /**
-     * Resets the shown lesson after the learner confirms, then redraws so
-     * the sidebar shows what was cleared, even if a failed write left the
-     * lesson only partly reset.
+     * Resets the shown lesson after the learner confirms, then reloads its
+     * exercises and redraws so the screen shows what was cleared, even if
+     * a failed write left the lesson only partly reset.
      */
     @FXML
     private void confirmAndReset() {
-        if (resetFlow.reset(selectedLesson())) {
+        Lesson lesson = selectedLesson();
+        if (resetFlow.reset(lesson)) {
+            exercises.show(lesson);
             refresh();
         }
     }
@@ -183,6 +194,16 @@ public class TutorialController {
      */
     private boolean confirmReset(String lessonTitle) {
         return TutorialDialogs.confirmReset(window(), lessonTitle);
+    }
+
+    /**
+     * Stops a lesson's grading before it is reset, so a late result cannot
+     * save an old pattern over it, even while the Reset-failed dialog is open.
+     *
+     * @param lesson the lesson about to be reset
+     */
+    private void stopExerciseGrading(Lesson lesson) {
+        exercises.stopGrading(lesson);
     }
 
     /** Shows the Reset-failed message over this screen. */
