@@ -1,7 +1,8 @@
 /* *************************************************
  *  Purpose: Tests the Folder mode highlights on a
  *           live JavaFX toolkit: clearing them when
- *           the pattern changes.
+ *           the pattern changes, and moving the
+ *           selected match in the file view.
  ************************************************* */
 
 package com.regez.regezapp.workspace.folder;
@@ -107,6 +108,25 @@ class FolderHighlightsFxTest {
         } finally {
             scanner.release.countDown();
         }
+    }
+
+    /** Verify revealing another match moves the selected style and clearing the reveal removes it. */
+    @Test
+    void revealMovesTheSelectedHighlight() throws Exception {
+        FxTestSupport.run(() -> {
+            FileViewPane view = showTextWithMatches();
+
+            view.reveal(0, 3);
+            view.reveal(4, 7);
+
+            assertStyle(view, 0, "match-0");
+            assertStyle(view, 4, "match-selected");
+
+            view.clearReveal();
+
+            assertStyle(view, 4, "match-1");
+            return null;
+        });
     }
 
     /** Verify clearing the highlights also drops the revealed match, so it is not marked on its own. */

@@ -209,9 +209,11 @@ public class FileViewPane extends VBox {
 
     /**
      * Pass the file's matches to the highlighter with the revealed match
-     * selected. With no file matches, a non-empty revealed match is shown
-     * alone, so a chosen Matches row is always marked, as it was before
-     * every match was highlighted.
+     * selected. Matches the highlighter already holds only need the
+     * selection moved, which skips renumbering every match's color. With
+     * no file matches, a non-empty revealed match is shown alone, so a
+     * chosen Matches row is always marked, as it was before every match
+     * was highlighted.
      */
     private void applyMatches() {
         boolean revealOnly = fileMatches.size() == 0 && revealedEnd > revealedStart;
@@ -220,7 +222,14 @@ public class FileViewPane extends VBox {
             highlighter.setMatches(MatchPositions.of(List.of(revealed)), offsets, 0);
             return;
         }
-        highlighter.setMatches(fileMatches, offsets, HighlightPlanner.indexOf(fileMatches, revealedStart, revealedEnd));
+        int selected = HighlightPlanner.indexOf(fileMatches, revealedStart, revealedEnd);
+        // The empty positions are one shared instance, so identity only shows that
+        // the highlighter holds this file's matches when there are some.
+        if (fileMatches.size() > 0 && highlighter.getMatches() == fileMatches) {
+            highlighter.setSelectedIndex(selected);
+            return;
+        }
+        highlighter.setMatches(fileMatches, offsets, selected);
     }
 
     private void showBody(boolean showText) {
