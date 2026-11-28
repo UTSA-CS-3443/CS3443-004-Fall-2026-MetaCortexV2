@@ -33,6 +33,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.AfterEach;
@@ -438,11 +439,13 @@ class FolderScanCoordinatorTest {
     private static final class GatedMatchService extends MatchService {
         final CountDownLatch entered = new CountDownLatch(1);
         final CountDownLatch release = new CountDownLatch(1);
+        final AtomicInteger calls = new AtomicInteger();
         private final AtomicBoolean gated = new AtomicBoolean();
 
         @Override
         public MatchServiceResult findMatches(
                 String regex, String text, int flags, AtomicBoolean cancelFlag, boolean recordAllPositions) {
+            calls.incrementAndGet();
             if (gated.compareAndSet(false, true)) {
                 entered.countDown();
                 try {
@@ -605,5 +608,54 @@ class FolderScanCoordinatorTest {
         coordinator.matchFileAsync("aaa", results::add);
 
         assertNoPositions(results.poll(WAIT_SECONDS, TimeUnit.SECONDS));
+    }
+
+    @Test
+    void uncachedReadDoesNotWaitForTheFileMatch() throws Exception {
+        write("big.txt", "a");
+        FileReader reader = new FileReader();
+        FolderScanner uncachedScanner = new FolderScanner(reader, new MatchService()) {
+            @Override
+            public ScanResult scan(Path folder, ScanProgressListener listener) {
+                // Report the file as uncached, so showing it needs a disk read.
+                super.scan(folder, listener);
+                return new ScanResult(List.of(ScannedFile.file(Path.of("big.txt"), null)), false);
+            }
+        };
+        GatedMatchService matchService = new GatedMatchService();
+        Recorder recorder = new Recorder();
+        coordinator = new FolderScanCoordinator(uncachedScanner, reader, matchService, Runnable::run, recorder);
+        coordinator.setPattern("a", 0);
+        coordinator.scan(tempDir);
+        recorder.await("matchFinished");
+        coordinator.matchFileAsync("aaa", positions -> {});
+        assertTrue(matchService.entered.await(WAIT_SECONDS, TimeUnit.SECONDS));
+        BlockingQueue<FolderScanCoordinator.FileContent> reads = new LinkedBlockingQueue<>();
+
+        coordinator.readContentAsync(Path.of("big.txt"), reads::add);
+
+        // Shorter than the gate's own timeout, so a read queued behind the match fails here.
+        FolderScanCoordinator.FileContent content = reads.poll(WAIT_SECONDS / 2, TimeUnit.SECONDS);
+        matchService.release.countDown();
+        assertNotNull(content, "the read must not wait for the file match");
+        assertEquals("a", content.text());
+    }
+
+    @Test
+    void fileMatchCancelledWhileQueuedNeverRuns() throws Exception {
+        GatedMatchService matchService = new GatedMatchService();
+        startMatched(matchService, "a");
+        BlockingQueue<MatchPositions> results = new LinkedBlockingQueue<>();
+        coordinator.matchFileAsync("a", results::add);
+        assertTrue(matchService.entered.await(WAIT_SECONDS, TimeUnit.SECONDS));
+
+        coordinator.matchFileAsync("aa", results::add);
+        coordinator.matchFileAsync("aaa", results::add);
+        matchService.release.countDown();
+
+        MatchPositions newest = results.poll(WAIT_SECONDS, TimeUnit.SECONDS);
+        assertNotNull(newest);
+        assertEquals(3, newest.size());
+        assertEquals(2, matchService.calls.get(), "the superseded queued match must be skipped");
     }
 }

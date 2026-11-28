@@ -90,6 +90,7 @@ public class FolderScanCoordinator {
     private final MatchService matchService;
     private final ExecutorService worker;
     private final ExecutorService fileReadWorker;
+    private final ExecutorService fileMatchWorker;
     private final Executor uiExecutor;
     private final Listener listener;
     private final Object lock = new Object();
@@ -147,16 +148,24 @@ public class FolderScanCoordinator {
         this.matchService = matchService;
         this.uiExecutor = uiExecutor;
         this.listener = listener;
-        this.worker = Executors.newSingleThreadExecutor(r -> {
-            Thread t = new Thread(r, "regez-folder-scan");
-            t.setDaemon(true);
-            return t;
-        });
-        // Separate from the scan worker so clicking a file never queues behind a scan or
-        // folder match. The viewed file's match also runs here, and choosing another
-        // file cancels it, so the next read waits only for the cancel to land.
-        this.fileReadWorker = Executors.newSingleThreadExecutor(r -> {
-            Thread t = new Thread(r, "regez-folder-file-read");
+        this.worker = newDaemonWorker("regez-folder-scan");
+        // Separate from the scan worker so clicking a file never queues behind a scan
+        // or folder match.
+        this.fileReadWorker = newDaemonWorker("regez-folder-file-read");
+        // Separate from the read worker because a cancel lands only when the match
+        // next reads a character, which some zero-length patterns never do.
+        this.fileMatchWorker = newDaemonWorker("regez-folder-file-match");
+    }
+
+    /**
+     * Create a single-thread executor that does not keep the app running.
+     *
+     * @param threadName name of its thread
+     * @return the executor
+     */
+    private static ExecutorService newDaemonWorker(String threadName) {
+        return Executors.newSingleThreadExecutor(r -> {
+            Thread t = new Thread(r, threadName);
             t.setDaemon(true);
             return t;
         });
@@ -312,7 +321,7 @@ public class FolderScanCoordinator {
      * Find every match of the current pattern in one file's text, for
      * highlighting the file view (WS-21). The folder match stores only the
      * first 10,000 positions per file; this records all of them, but for
-     * the viewed file only. Runs on the file-read worker and cancels the
+     * the viewed file only. Runs on the file-match worker and cancels the
      * previous request. The result is delivered through the UI executor,
      * and dropped if a newer request, pattern, scan, or failed folder match
      * replaced it. An empty pattern, a failed folder match, a pattern that
@@ -343,8 +352,14 @@ public class FolderScanCoordinator {
             return;
         }
         try {
-            fileReadWorker.execute(() -> deliverFileMatch(
-                    findAllPositions(matchRegex, matchFlags, text, cancel), cancel, generation, onResult));
+            fileMatchWorker.execute(() -> {
+                // A request replaced while queued is skipped: its result would be
+                // dropped, and its cancel flag might never be checked once running.
+                if (!cancel.get()) {
+                    MatchPositions positions = findAllPositions(matchRegex, matchFlags, text, cancel);
+                    deliverFileMatch(positions, cancel, generation, onResult);
+                }
+            });
         } catch (RejectedExecutionException e) {
             // shutdown() can race a pattern change; answer so the view never keeps the old pattern's highlights.
             ui(() -> onResult.accept(MatchPositions.empty()));
@@ -353,8 +368,8 @@ public class FolderScanCoordinator {
 
     /**
      * Stop the viewed file's match, for when another file is chosen: its
-     * result would be dropped anyway, and it shares a thread with the next
-     * file's disk read.
+     * result would be dropped anyway, and the next file's match waits for
+     * the same worker.
      */
     public void cancelFileMatch() {
         synchronized (lock) {
@@ -411,7 +426,7 @@ public class FolderScanCoordinator {
         return MatchPositions.empty();
     }
 
-    /** Stop the worker. Pending results are dropped. */
+    /** Stop the workers. Pending results are dropped. */
     public void shutdown() {
         synchronized (lock) {
             scanGeneration++;
@@ -421,6 +436,7 @@ public class FolderScanCoordinator {
         }
         worker.shutdownNow();
         fileReadWorker.shutdownNow();
+        fileMatchWorker.shutdownNow();
     }
 
     private void runScan(Path scanFolder, long generation) {
