@@ -332,7 +332,7 @@ final class ExercisePane {
     private void useSolution(String solution) {
         if (patternInput.getText().equals(solution)) {
             notice = null;
-            gradeNow(false);
+            gradeLive();
             render();
         } else {
             // replaceText keeps the undo history; setText would clear it.
