@@ -21,6 +21,21 @@ public final class FxTestSupport {
     private FxTestSupport() {}
 
     /**
+     * CI supplies DISPLAY on Linux. macOS runs are opt-in. Windows is excluded
+     * because redirecting user.home does not isolate its APPDATA storage.
+     *
+     * @return true when these tests have a supported display environment
+     */
+    public static boolean hasDisplay() {
+        String os = System.getProperty("os.name");
+        String display = System.getenv("DISPLAY");
+        boolean linux = os.startsWith("Linux");
+        boolean mac = os.startsWith("Mac");
+        return (linux && display != null && !display.isBlank())
+                || ((linux || mac) && Boolean.getBoolean("regez.fx.tests"));
+    }
+
+    /**
      * Runs an assertion or setup on the FX thread and propagates its failure.
      *
      * @param action the setup or assertion to run
