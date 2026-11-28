@@ -14,6 +14,8 @@ module com.regez.regezapp {
             javafx.fxml;
     opens com.regez.regezapp.workspace to
             javafx.fxml;
+    opens com.regez.regezapp.tutorial to
+            javafx.fxml;
     opens com.regez.regezapp.welcome to
             javafx.fxml;
     opens com.regez.regezapp.reference to

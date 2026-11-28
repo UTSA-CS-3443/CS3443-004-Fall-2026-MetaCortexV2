@@ -2,7 +2,7 @@
   "schema-version": 1,
   "id": "lesson-07",
   "title": "Groups and Backreferences",
-  "explanation": "Parentheses group part of a pattern so a quantifier or alternation applies to all of it: (ab)+ repeats ab, not just b. Each group is numbered from the left, and a backreference like \\1 matches the same text the first group already matched, so (\\w)\\1 finds a doubled letter such as ll or ss. A repeated group keeps only its last repetition, so (\\d+\\.)+  on 10.44.7.120 leaves 7. in group 1, not 10.; put the quantifier inside the group, or capture outside the repeat, when you want the first. Use (?:...) when you need grouping without a number. Named groups, (?<name>...) with \\k<name> in the pattern and group(\"name\") in code, are the form most Java code uses.",
+  "explanation": "Parentheses group part of a pattern so a quantifier or alternation applies to all of it: `(ab)+` repeats ab, not just b. Each group is numbered from the left, and a backreference like `\\1` matches the same text the first group already matched, so `(\\w)\\1` finds a doubled letter such as ll or ss. A repeated group keeps only its last repetition, so `(\\d+\\.)+` on 10.44.7.120 leaves 7. in group 1, not 10.; put the quantifier inside the group, or capture outside the repeat, when you want the first. Use `(?:...)` when you need grouping without a number. Named groups, `(?<name>...)` with `\\k<name>` in the pattern and `group(\"name\")` in code, are the form most Java code uses.",
   "exercises": [
     {
       "id": "7.1",

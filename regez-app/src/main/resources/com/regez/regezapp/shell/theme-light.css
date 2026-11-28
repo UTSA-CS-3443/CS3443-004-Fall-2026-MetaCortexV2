@@ -44,8 +44,8 @@
     -fx-spacing: 4;
 }
 
-/* Shown only when settings fell back to memory (issue #71) */
-.settings-notice {
+/* Shown only when settings or tutorial progress fell back to memory */
+.storage-notice {
     -fx-background-color: -rz-error-bg;
     -fx-text-fill: -rz-error;
     -fx-border-color: transparent transparent -rz-divider transparent;
@@ -713,7 +713,10 @@
     -fx-background-radius: 13, 11, 10;
 }
 
-.saved-pattern-button {
+/* Outline button shared by Welcome rows, the Tutorial, and themed dialogs */
+.saved-pattern-button,
+.lesson-button,
+.rz-dialog .button {
     -fx-background-color: -rz-border, -rz-surface;
     -fx-background-insets: 0, 1;
     -fx-background-radius: 6, 5;
@@ -722,11 +725,15 @@
     -fx-cursor: hand;
 }
 
-.saved-pattern-button:hover {
+.saved-pattern-button:hover,
+.lesson-button:hover,
+.rz-dialog .button:hover {
     -fx-background-color: -rz-border, -rz-hover;
 }
 
-.saved-pattern-button:focus-visible {
+.saved-pattern-button:focus-visible,
+.lesson-button:focus-visible,
+.rz-dialog .button:focus-visible {
     -fx-background-color: -rz-accent, -rz-surface;
     -fx-background-insets: 0, 2;
     -fx-background-radius: 6, 4;
@@ -735,6 +742,210 @@
 .saved-patterns-empty {
     -fx-text-fill: -rz-text-muted;
     -fx-padding: 16 24;
+}
+
+/* ── Tutorial screen (TUT-1 to TUT-3, TUT-13, TUT-15) ── */
+
+.tutorial-root {
+    -fx-background-color: -rz-bg;
+}
+
+.tutorial-sidebar-scroll,
+.tutorial-sidebar-scroll > .viewport {
+    -fx-background-color: -rz-surface;
+}
+
+.tutorial-sidebar-scroll {
+    -fx-background-insets: 0;
+    -fx-border-color: transparent -rz-divider transparent transparent;
+    -fx-padding: 0;
+}
+
+/* The sidebar pane does not reserve room for its scroll bar, so when the
+   lesson list scrolls the bar covers the right edge of the content. The
+   right padding must stay wider than the bar (8px) so it covers padding,
+   not the status labels. */
+.tutorial-sidebar {
+    -fx-padding: 24 16;
+    -fx-spacing: 12;
+}
+
+.lesson-list {
+    -fx-spacing: 2;
+}
+
+.lesson-row {
+    -fx-background-color: transparent;
+    -fx-background-radius: 6;
+    -fx-padding: 8 12;
+    -fx-alignment: center-left;
+    -fx-cursor: hand;
+}
+
+.lesson-row:hover {
+    -fx-background-color: -rz-hover;
+}
+
+.lesson-row-content {
+    -fx-spacing: 12;
+    -fx-alignment: center-left;
+}
+
+.lesson-row-number {
+    -fx-font-family: "JetBrains Mono";
+    -fx-text-fill: -rz-text-muted;
+}
+
+.lesson-row-title {
+    -fx-text-fill: -rz-text;
+}
+
+.lesson-row-status {
+    -fx-font-size: 12px;
+    -fx-text-fill: -rz-text-muted;
+    -fx-padding: 0 0 0 12;
+}
+
+/* The selected lesson is filled (TUT-1) */
+.lesson-row:selected {
+    -fx-background-color: -rz-accent;
+}
+
+.lesson-row:selected .lesson-row-number,
+.lesson-row:selected .lesson-row-title,
+.lesson-row:selected .lesson-row-status {
+    -fx-text-fill: -rz-on-accent;
+}
+
+.lesson-row:focus-visible {
+    -fx-background-color: -rz-accent, -rz-surface;
+    -fx-background-insets: 0, 2;
+    -fx-background-radius: 6, 4;
+}
+
+.lesson-row:selected:focus-visible {
+    -fx-background-color: -rz-accent, -rz-on-accent, -rz-accent;
+    -fx-background-insets: 0, 2, 3;
+    -fx-background-radius: 6, 4, 3;
+}
+
+.tutorial-lesson-scroll,
+.tutorial-lesson-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
+.tutorial-lesson-scroll {
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
+.tutorial-lesson {
+    -fx-padding: 40 56;
+    -fx-spacing: 20;
+    -fx-max-width: 880;
+}
+
+.lesson-header {
+    -fx-spacing: 24;
+    -fx-alignment: top-left;
+}
+
+.lesson-header-text {
+    -fx-spacing: 6;
+}
+
+.lesson-position {
+    -fx-font-family: "JetBrains Mono";
+    -fx-font-size: 13px;
+    -fx-text-fill: -rz-text-muted;
+}
+
+.lesson-title {
+    -fx-font-size: 28px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -rz-text;
+}
+
+.lesson-solved {
+    -fx-text-fill: -rz-text-muted;
+}
+
+.lesson-explanation {
+    -fx-line-spacing: 4;
+}
+
+.lesson-explanation-text {
+    -fx-font-size: 15px;
+    -fx-fill: -rz-text;
+}
+
+.lesson-explanation-token {
+    -fx-font-family: "JetBrains Mono";
+    -fx-font-size: 14px;
+    -fx-fill: -rz-text;
+}
+
+.lesson-navigation {
+    -fx-padding: 12 0 0 0;
+}
+
+.lesson-button:disabled {
+    -fx-opacity: 0.4;
+}
+
+/* ── Themed dialogs (TutorialDialogs) ──────────── */
+
+.rz-dialog {
+    -fx-background-color: -rz-surface;
+    -fx-padding: 0;
+    -fx-pref-width: 420;
+}
+
+.rz-dialog > .header-panel {
+    -fx-background-color: -rz-surface;
+    -fx-border-color: transparent;
+    -fx-padding: 20 24 6 24;
+}
+
+.rz-dialog > .header-panel > .label {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -rz-text;
+    -fx-wrap-text: true;
+}
+
+.rz-dialog > .content {
+    -fx-text-fill: -rz-text-muted;
+    -fx-line-spacing: 2;
+    -fx-padding: 0 24 4 24;
+}
+
+.rz-dialog > .button-bar > .container {
+    -fx-padding: 16 24 20 24;
+}
+
+/* Dialog buttons use the shared outline button above; Modena makes the
+   default button bold, which this undoes */
+.rz-dialog .button {
+    -fx-font-weight: normal;
+}
+
+/* The confirming action is filled, like the selected nav tab */
+.rz-dialog .button.rz-dialog-primary {
+    -fx-background-color: -rz-accent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 6;
+    -fx-text-fill: -rz-on-accent;
+}
+
+.rz-dialog .button.rz-dialog-primary:hover {
+    -fx-opacity: 0.85;
+}
+
+.rz-dialog .button.rz-dialog-primary:focus-visible {
+    -fx-background-color: -rz-accent, -rz-on-accent, -rz-accent;
+    -fx-background-insets: 0, 2, 3;
+    -fx-background-radius: 6, 4, 3;
 }
 
 /* ── Scroll bars ──────────────────────────────── */
