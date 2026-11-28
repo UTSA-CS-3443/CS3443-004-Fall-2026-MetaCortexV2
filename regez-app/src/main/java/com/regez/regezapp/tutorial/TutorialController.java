@@ -1,8 +1,9 @@
 /* *************************************************
  *  Purpose: Controller for the Tutorial screen's
  *           lesson sidebar, lesson header, exercises,
- *           Previous and Next navigation, and Reset
- *           (TUT-1 to TUT-13, TUT-15).
+ *           hints and solutions, Open in Workspace,
+ *           Previous and Next, and Reset (TUT-1 to
+ *           TUT-15).
  ************************************************* */
 
 package com.regez.regezapp.tutorial;
@@ -11,6 +12,8 @@ import com.regez.core.content.Lesson;
 import com.regez.core.storage.ProgressStore;
 import com.regez.core.tutorial.LessonProgress;
 import com.regez.regezapp.tutorial.ExplanationSegments.Segment;
+import com.regez.regezapp.workspace.OverwriteDialog;
+import com.regez.regezapp.workspace.WorkspaceContract;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -25,8 +28,9 @@ import javafx.stage.Window;
 /**
  * Shows one lesson at a time. Navigation rules live in
  * {@link LessonNavigator}, the reset steps in {@link LessonResetFlow},
- * and the exercises in {@link ExerciseAccordion}; this class only
- * connects them to the screen.
+ * the exercises in {@link ExerciseAccordion}, and "Open in Workspace"
+ * in {@link OpenExerciseFlow}; this class only connects them to the
+ * screen.
  */
 public class TutorialController {
     private static final String EXPLANATION_CLASS = "lesson-explanation-text";
@@ -65,18 +69,25 @@ public class TutorialController {
     private LessonResetFlow resetFlow;
     private ExerciseAccordion exercises;
     private final ExerciseGrader grader = new ExerciseGrader();
+    private OpenExerciseFlow openExerciseFlow;
 
     /**
      * Supplies the lessons and the store their progress is saved in, builds
      * the sidebar, and shows the first lesson. The navigation and Reset
-     * buttons stay disabled until this is called.
+     * buttons stay disabled until this is called. Call
+     * {@link #setWorkspace} first, so every exercise's "Open in Workspace"
+     * works.
      *
      * @param lessonsInOrder the lessons in display order
      * @param store the store the Tutorial reads and resets progress in
      * @throws NullPointerException if either argument is null
      * @throws IllegalArgumentException if lessonsInOrder is empty
+     * @throws IllegalStateException if the Workspace was not set first
      */
     public void setLessons(List<Lesson> lessonsInOrder, ProgressStore store) {
+        if (openExerciseFlow == null) {
+            throw new IllegalStateException("Call setWorkspace before setLessons");
+        }
         // Build everything before assigning, so bad arguments leave the
         // screen as it was.
         List<Lesson> lessons = List.copyOf(lessonsInOrder);
@@ -92,13 +103,27 @@ public class TutorialController {
         navigator = newNavigator;
         resetFlow =
                 new LessonResetFlow(newProgress, this::confirmReset, this::stopExerciseGrading, this::showResetFailed);
-        exercises = new ExerciseAccordion(exerciseList, store, grader, this::refresh);
+        exercises = new ExerciseAccordion(
+                exerciseList, store, grader, new ExerciseActions(this::refresh, openExerciseFlow::open));
         rows = List.copyOf(newRows);
         lessonList
                 .getChildren()
                 .setAll(rows.stream().map(LessonSidebarRow::node).toList());
         resetButton.setDisable(false);
         select(0);
+    }
+
+    /**
+     * Provides the Workspace that "Open in Workspace" loads exercises into
+     * (TUT-14), and the way to switch to it.
+     *
+     * @param workspace the Workspace contract
+     * @param openWorkspace switches to the Workspace screen
+     * @throws NullPointerException if either argument is null
+     */
+    public void setWorkspace(WorkspaceContract workspace, Runnable openWorkspace) {
+        openExerciseFlow =
+                new OpenExerciseFlow(workspace, () -> OverwriteDialog.confirmOverwrite(window()), openWorkspace);
     }
 
     /**

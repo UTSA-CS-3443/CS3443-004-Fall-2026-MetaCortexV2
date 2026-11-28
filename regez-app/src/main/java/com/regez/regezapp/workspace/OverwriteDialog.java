@@ -29,7 +29,7 @@ public final class OverwriteDialog {
                 owner,
                 "Overwrite Workspace?",
                 "This will overwrite and reset the Workspace.",
-                "The current pattern and text in the Workspace will be replaced. This cannot be undone.");
+                "The current pattern and text in the Workspace will be replaced.");
     }
 
     /**

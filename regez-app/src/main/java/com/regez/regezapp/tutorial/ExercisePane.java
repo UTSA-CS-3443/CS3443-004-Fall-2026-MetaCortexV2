@@ -3,8 +3,9 @@
  *           a clickable collapsed row, and when
  *           expanded the prompt, pattern input, test
  *           string chips, status line, feedback line,
- *           hint and solution panels, and Submit
- *           (TUT-4 to TUT-6, TUT-8 to TUT-12).
+ *           hint and solution panels, Submit, and Open
+ *           in Workspace (TUT-4 to TUT-6, TUT-8 to
+ *           TUT-12, TUT-14).
  ************************************************* */
 
 package com.regez.regezapp.tutorial;
@@ -89,10 +90,13 @@ final class ExercisePane {
     private static final String DELIMITER = "/";
     private static final String SUBMIT_LABEL = "Submit";
     private static final String CHECKING_LABEL = "Checking…";
+    private static final String OPEN_IN_WORKSPACE_LABEL = "Open in Workspace";
+    private static final String SECONDARY_BUTTON_CLASS = "lesson-button";
 
     private final ExerciseState state;
     private final ExerciseGrader grader;
     private final Runnable onSubmitFinished;
+    private final ExerciseActions actions;
     private final int totalCount;
 
     private final VBox root = new VBox();
@@ -125,16 +129,19 @@ final class ExercisePane {
      * @param onHeaderClicked receives this pane when its row is clicked
      * @param onSubmitFinished runs after a Submit's result is applied,
      *     saved or not, so other views of the same state can redraw
+     * @param actions what the pane asks the screen to do
      * @throws NullPointerException if any argument is null
      */
     ExercisePane(
             ExerciseState state,
             ExerciseGrader grader,
             Consumer<ExercisePane> onHeaderClicked,
-            Runnable onSubmitFinished) {
+            Runnable onSubmitFinished,
+            ExerciseActions actions) {
         this.state = Objects.requireNonNull(state, "state");
         this.grader = Objects.requireNonNull(grader, "grader");
         this.onSubmitFinished = Objects.requireNonNull(onSubmitFinished, "onSubmitFinished");
+        this.actions = Objects.requireNonNull(actions, "actions");
         Objects.requireNonNull(onHeaderClicked, "onHeaderClicked");
         Exercise exercise = state.exercise();
         totalCount = exercise.shouldMatch().size() + exercise.shouldNotMatch().size();
@@ -260,9 +267,13 @@ final class ExercisePane {
         submitButton.getStyleClass().add(PRIMARY_BUTTON_CLASS);
         submitButton.setOnAction(event -> submit());
         HelpPanels help = new HelpPanels(exercise, this::useSolution);
-        HBox actions = new HBox(submitButton);
-        actions.getChildren().addAll(help.buttons());
-        actions.getStyleClass().add(ACTIONS_CLASS);
+        Button openButton = new Button(OPEN_IN_WORKSPACE_LABEL);
+        openButton.getStyleClass().add(SECONDARY_BUTTON_CLASS);
+        openButton.setOnAction(event -> actions.onOpenInWorkspace().accept(state.exercise(), state.pattern()));
+        HBox actionRow = new HBox(submitButton);
+        actionRow.getChildren().addAll(help.buttons());
+        actionRow.getChildren().add(openButton);
+        actionRow.getStyleClass().add(ACTIONS_CLASS);
         body.getChildren()
                 .addAll(
                         prompt,
@@ -274,7 +285,7 @@ final class ExercisePane {
         // The save warning sits by the feedback line, above any open help.
         body.getChildren().add(saveWarning);
         body.getChildren().addAll(help.panels());
-        body.getChildren().add(actions);
+        body.getChildren().add(actionRow);
         body.getStyleClass().add(BODY_CLASS);
     }
 
