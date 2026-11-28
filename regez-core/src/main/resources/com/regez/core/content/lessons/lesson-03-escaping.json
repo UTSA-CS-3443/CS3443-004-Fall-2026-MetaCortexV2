@@ -18,7 +18,9 @@
         { "string": "3-14", "failure-message": "A dash is not a period." },
         { "string": "314", "failure-message": "There is no character between 3 and 1 at all." }
       ],
-      "solution": "3\\.14"
+      "hint": "A bare . matches any character, so 3.14 also finds 3514. Put a backslash in front of the period.",
+      "solution": "3\\.14",
+      "solution-note": "3\\.14 matches 3, a literal period, then 14."
     },
     {
       "id": "3.2",
@@ -34,7 +36,9 @@
         { "string": "line break", "failure-message": "This contains an actual space, not a backslash-n." },
         { "string": "/n", "failure-message": "A forward slash is not a backslash." }
       ],
-      "solution": "\\\\n"
+      "hint": "To match one backslash, escape it with another backslash, then add the n.",
+      "solution": "\\\\n",
+      "solution-note": "\\\\n matches one literal backslash followed by the letter n, not a line break."
     },
     {
       "id": "3.3",
@@ -50,7 +54,9 @@
         { "string": "(11)*2", "failure-message": "The plus sign is missing." },
         { "string": "(1+1)2", "failure-message": "The asterisk is missing." }
       ],
-      "solution": "\\Q(1+1)*2\\E"
+      "hint": "Escaping (, +, ), and * one at a time works, but \\Q...\\E treats everything between them as plain text.",
+      "solution": "\\Q(1+1)*2\\E",
+      "solution-note": "\\Q(1+1)*2\\E matches the text (1+1)*2 exactly, with every operator taken literally."
     }
   ]
 }

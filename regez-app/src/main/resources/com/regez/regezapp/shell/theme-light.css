@@ -894,7 +894,7 @@
     -fx-opacity: 0.4;
 }
 
-/* ── Tutorial exercises (TUT-4 to TUT-6, TUT-8, TUT-11, TUT-12) ── */
+/* ── Tutorial exercises (TUT-4 to TUT-6, TUT-8 to TUT-12) ── */
 
 .exercise-list {
     -fx-spacing: 8;
@@ -1044,6 +1044,29 @@
     -fx-text-fill: -rz-success;
 }
 
+/* Hint and solution panels (TUT-9, TUT-10) */
+.exercise-help-panel {
+    -fx-background-color: -rz-bg;
+    -fx-background-radius: 6;
+    -fx-padding: 10 12;
+    -fx-spacing: 6;
+}
+
+.exercise-hint-text,
+.exercise-solution-note {
+    -fx-text-fill: -rz-text;
+}
+
+.exercise-solution-row {
+    -fx-spacing: 12;
+    -fx-alignment: center-left;
+}
+
+.exercise-solution-pattern {
+    -fx-text-fill: -rz-text;
+    -fx-font-size: 15px;
+}
+
 /* Shown while the pattern cannot be saved */
 .exercise-save-warning {
     -fx-text-fill: -rz-warning;
@@ -1052,6 +1075,7 @@
 
 .exercise-actions {
     -fx-alignment: center-left;
+    -fx-spacing: 8;
 }
 
 /* Filled main action, like the selected nav tab: Submit and the dialogs'
