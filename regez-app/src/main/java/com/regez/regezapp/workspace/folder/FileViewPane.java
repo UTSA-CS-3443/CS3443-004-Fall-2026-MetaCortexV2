@@ -187,6 +187,17 @@ public class FileViewPane extends VBox {
     }
 
     /**
+     * Remove every highlight, including a revealed match, for when the
+     * pattern or flags change and the highlights no longer belong to them.
+     */
+    public void clearHighlights() {
+        revealedStart = NONE;
+        revealedEnd = NONE;
+        fileMatches = MatchPositions.empty();
+        applyMatches();
+    }
+
+    /**
      * Return the last revealed match to its normal highlight, for when
      * the matches it came from are replaced. The view does not scroll.
      */

@@ -524,6 +524,11 @@ public class WorkspaceController implements WorkspaceContract {
             }
         });
         folderPane.setOnFileMatchesChanged(fileView::setMatches);
+        folderPane.setOnFileHighlightsStale(() -> {
+            // A row still waiting for its file belongs to the previous match.
+            pendingReveal = null;
+            fileView.clearHighlights();
+        });
         folderPane.setOnTotalsChanged(this::showFolderTotals);
         folderPane.setOnMatchesChanged(result -> {
             folderMatchList = result == null ? MatchList.empty() : MatchListBuilder.forFolder(result);
