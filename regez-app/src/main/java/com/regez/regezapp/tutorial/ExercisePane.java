@@ -44,7 +44,9 @@ import javafx.util.Duration;
  * pause, and the previous grade stays on screen until the new one arrives.
  * Submit, or Enter in the input, grades the current pattern at once and
  * applies the result; typing before that grade arrives cancels the Submit,
- * since the pattern it was for is gone.
+ * since the pattern it was for is gone. The running Submit lives on the
+ * state, so a pane shown after the learner came back to the lesson shows
+ * it and can cancel it too.
  */
 final class ExercisePane {
     private static final Logger LOG = System.getLogger(ExercisePane.class.getName());
@@ -103,22 +105,13 @@ final class ExercisePane {
     private final Label saveWarning = new Label(ExerciseText.PATTERN_SAVE_FAILED_MESSAGE);
     private final Button submitButton = new Button(SUBMIT_LABEL);
     private final PauseTransition gradeDelay = new PauseTransition(GRADE_DELAY);
-    private GradingHandle grading = GradingHandle.NONE;
+    /** The pending live grade, from typing or loading; Submit's is on the state. */
+    private GradingHandle liveGrading = GradingHandle.NONE;
+
     private boolean isExpanded;
-    private GradingPhase phase = GradingPhase.IDLE;
     private boolean isDisposed;
     /** Overrides the grade's feedback line, or null to show the grade's own. */
     private Feedback notice;
-
-    /** What the pane's current grade, if any, is for. */
-    private enum GradingPhase {
-        /** No grade is pending or running. */
-        IDLE,
-        /** A live grade, from typing or loading, is pending or running. */
-        LIVE,
-        /** A Submit grade is running. */
-        SUBMITTING
-    }
 
     /**
      * Builds the pane, collapsed, and grades the saved pattern so the
@@ -148,7 +141,7 @@ final class ExercisePane {
         root.getChildren().addAll(header, body);
         root.getStyleClass().add(CARD_CLASS);
         setExpanded(false);
-        gradeNow(false);
+        gradeLive();
     }
 
     /** @return the pane's node, for adding to the accordion */
@@ -196,8 +189,8 @@ final class ExercisePane {
     void dispose() {
         isDisposed = true;
         gradeDelay.stop();
-        grading.cancel();
-        phase = GradingPhase.IDLE;
+        liveGrading.cancel();
+        state.cancelSubmit();
     }
 
     /**
@@ -216,17 +209,13 @@ final class ExercisePane {
         }
         gradeDelay.stop();
         state.savePattern();
-        if (phase == GradingPhase.SUBMITTING) {
-            return true;
-        }
-        grading.cancel();
-        phase = GradingPhase.IDLE;
-        return false;
+        liveGrading.cancel();
+        return state.isSubmitting();
     }
 
-    /** @return true if a Submit grade is still running */
+    /** @return true if a Submit grade is still running for this pane's exercise */
     boolean isSubmitting() {
-        return phase == GradingPhase.SUBMITTING;
+        return !isDisposed && state.isSubmitting();
     }
 
     /**
@@ -299,7 +288,7 @@ final class ExercisePane {
         patternInput.setOnAction(event -> submit());
         patternFrame.getChildren().addAll(delimiter(), patternInput, delimiter());
         patternFrame.getStyleClass().add(PATTERN_FRAME_CLASS);
-        gradeDelay.setOnFinished(event -> gradeNow(false));
+        gradeDelay.setOnFinished(event -> gradeLive());
     }
 
     /**
@@ -332,8 +321,7 @@ final class ExercisePane {
      */
     private void onPatternTyped(String newPattern) {
         state.setPattern(newPattern);
-        grading.cancel();
-        phase = GradingPhase.IDLE;
+        liveGrading.cancel();
         notice = null;
         render();
         gradeDelay.playFromStart();
@@ -342,43 +330,35 @@ final class ExercisePane {
     /**
      * Grades the current pattern now and applies Submit when the grade
      * arrives. Does nothing for an empty pattern or while a Submit is
-     * already running.
+     * already running, even one started from another pane.
      */
     private void submit() {
-        if (state.pattern().isEmpty() || phase == GradingPhase.SUBMITTING) {
+        if (state.pattern().isEmpty() || state.isSubmitting()) {
             return;
         }
         gradeDelay.stop();
-        gradeNow(true);
+        liveGrading.cancel();
+        String pattern = state.pattern();
+        state.startSubmit(grader.grade(
+                state.exercise(), pattern, result -> applySubmit(pattern, result), this::onSubmitGradingFailed));
         render();
     }
 
-    /**
-     * Grades the current pattern, replacing any grade still running.
-     *
-     * @param isSubmit true to apply Submit with the result
-     */
-    private void gradeNow(boolean isSubmit) {
-        grading.cancel();
-        phase = isSubmit ? GradingPhase.SUBMITTING : GradingPhase.LIVE;
+    /** Grades the current pattern for the live display, replacing any live grade still running. */
+    private void gradeLive() {
+        liveGrading.cancel();
         String pattern = state.pattern();
-        grading = grader.grade(
-                state.exercise(), pattern, result -> onGraded(pattern, result, isSubmit), this::onGradingFailed);
+        liveGrading = grader.grade(
+                state.exercise(), pattern, result -> onLiveGraded(pattern, result), this::onLiveGradingFailed);
     }
 
     /**
-     * Applies a grade: records it, or applies Submit with it.
+     * Records a live grade.
      *
      * @param pattern the pattern that was graded
      * @param result the grade
-     * @param isSubmit true if Submit asked for this grade
      */
-    private void onGraded(String pattern, GradeResult result, boolean isSubmit) {
-        phase = GradingPhase.IDLE;
-        if (isSubmit) {
-            applySubmit(pattern, result);
-            return;
-        }
+    private void onLiveGraded(String pattern, GradeResult result) {
         if (state.recordResult(pattern, result)) {
             notice = null;
         }
@@ -404,14 +384,23 @@ final class ExercisePane {
     }
 
     /**
-     * Says grading failed, and marks the chips and counts not checked so
-     * they do not show an older pattern's grade.
+     * Says a live grade failed, and marks the chips and counts not checked
+     * so they do not show an older pattern's grade.
      */
-    private void onGradingFailed() {
-        phase = GradingPhase.IDLE;
+    private void onLiveGradingFailed() {
         state.clearResult();
         notice = new Feedback(FeedbackKind.ERROR, ExerciseText.GRADING_FAILED_MESSAGE);
         render();
+    }
+
+    /**
+     * Records that a Submit's grade failed, on the state so whichever pane
+     * is shown reports it, then tells the accordion to redraw.
+     */
+    private void onSubmitGradingFailed() {
+        state.failSubmit();
+        render();
+        onSubmitFinished.run();
     }
 
     /** Redraws the row, chips, status line, feedback, and Submit from the state. */
@@ -426,7 +415,7 @@ final class ExercisePane {
         passingLine.setText(ExerciseText.passingSummary(result == null ? 0 : result.passedTests(), totalCount));
         showFeedback(currentFeedback(result));
         setShown(saveWarning, state.isSaveFailing());
-        boolean isSubmitting = phase == GradingPhase.SUBMITTING;
+        boolean isSubmitting = state.isSubmitting();
         submitButton.setText(isSubmitting ? CHECKING_LABEL : SUBMIT_LABEL);
         submitButton.setDisable(state.pattern().isEmpty() || isSubmitting);
         header.setAccessibleText(String.join(
@@ -438,7 +427,7 @@ final class ExercisePane {
 
     /**
      * Picks the feedback line: this pane's notice first, then a Submit
-     * that could not be saved, then the grade's own feedback.
+     * that could not be graded or saved, then the grade's own feedback.
      *
      * @param result the latest grade, or null
      * @return the feedback to show
@@ -446,6 +435,9 @@ final class ExercisePane {
     private Feedback currentFeedback(GradeResult result) {
         if (notice != null) {
             return notice;
+        }
+        if (state.isSubmitGradingFailing()) {
+            return new Feedback(FeedbackKind.ERROR, ExerciseText.GRADING_FAILED_MESSAGE);
         }
         if (state.isSubmitSaveFailing()) {
             return new Feedback(FeedbackKind.ERROR, ExerciseText.SUBMIT_SAVE_FAILED_MESSAGE);

@@ -12,6 +12,7 @@ import com.regez.core.grading.ExerciseStatus;
 import com.regez.core.grading.GradeResult;
 import com.regez.core.storage.ExerciseProgress;
 import com.regez.core.storage.ProgressStore;
+import com.regez.regezapp.tutorial.ExerciseGrader.GradingHandle;
 import java.io.UncheckedIOException;
 import java.lang.System.Logger;
 import java.lang.System.Logger.Level;
@@ -26,6 +27,9 @@ import java.util.Objects;
  * for it arrives, and also by {@link #savePattern} when the learner leaves
  * the lesson before that grade arrives; either way only if it differs from
  * the saved one. "Solved" stays when the pattern is edited afterwards.
+ *
+ * <p>The running Submit is held here rather than on a pane, so every pane
+ * showing this exercise sees it, and an edit from any of them cancels it.
  */
 final class ExerciseState {
     private static final Logger LOG = System.getLogger(ExerciseState.class.getName());
@@ -38,6 +42,8 @@ final class ExerciseState {
     private GradeResult result;
     private boolean isSaveFailing;
     private boolean isSubmitSaveFailing;
+    private boolean isSubmitGradingFailing;
+    private GradingHandle runningSubmit = GradingHandle.NONE;
 
     /**
      * Loads an exercise's saved status and last pattern.
@@ -99,16 +105,70 @@ final class ExerciseState {
     }
 
     /**
+     * Returns whether the last Submit could not be graded. Kept here for
+     * the same reason as {@link #isSubmitSaveFailing}.
+     *
+     * @return true if grading the last Submit failed and the learner has
+     *     not edited the pattern or submitted again since
+     */
+    boolean isSubmitGradingFailing() {
+        return isSubmitGradingFailing;
+    }
+
+    /** @return true if a Submit grade is running */
+    boolean isSubmitting() {
+        return runningSubmit != GradingHandle.NONE;
+    }
+
+    /**
      * Records a pattern the learner typed. The latest grade is kept until
-     * the new pattern's grade arrives, and a failed Submit is no longer
-     * reported, since its pattern is gone.
+     * the new pattern's grade arrives. A running Submit is cancelled and a
+     * failed one is no longer reported, since its pattern is gone; this
+     * holds even if the learner later types that pattern again.
      *
      * @param newPattern the pattern now in the input
      * @throws NullPointerException if newPattern is null
      */
     void setPattern(String newPattern) {
         pattern = Objects.requireNonNull(newPattern, "newPattern");
+        cancelSubmit();
         isSubmitSaveFailing = false;
+        isSubmitGradingFailing = false;
+    }
+
+    /**
+     * Records the grade a Submit is waiting for, cancelling any Submit
+     * still running. Its result must arrive later, through
+     * {@link #submit} or {@link #failSubmit}, not before this is called.
+     *
+     * @param handle cancels the Submit's grade
+     * @throws NullPointerException if handle is null
+     */
+    void startSubmit(GradingHandle handle) {
+        Objects.requireNonNull(handle, "handle");
+        runningSubmit.cancel();
+        runningSubmit = handle;
+        isSubmitGradingFailing = false;
+    }
+
+    /**
+     * Cancels the running Submit, if any, so its result is dropped, for
+     * example before the lesson is reset.
+     */
+    void cancelSubmit() {
+        runningSubmit.cancel();
+        runningSubmit = GradingHandle.NONE;
+    }
+
+    /**
+     * Ends the running Submit because its grading failed, and forgets the
+     * latest grade, which would describe a different pattern. The failure
+     * is reported by {@link #isSubmitGradingFailing}.
+     */
+    void failSubmit() {
+        runningSubmit = GradingHandle.NONE;
+        result = null;
+        isSubmitGradingFailing = true;
     }
 
     /**
@@ -160,7 +220,8 @@ final class ExerciseState {
     }
 
     /**
-     * Applies Submit with a grade of the current pattern, through
+     * Ends the running Submit and applies it with a grade of the current
+     * pattern, through
      * {@link ExerciseStatus#derive} (TUT-11): "Solved" when every case
      * passes, "In progress" when an attempted pattern fails, and unchanged
      * for an empty pattern or an exercise already solved. A grade for an
@@ -175,7 +236,9 @@ final class ExerciseState {
      * @throws NullPointerException if either argument is null
      */
     boolean submit(String gradedPattern, GradeResult grade) {
-        if (!isCurrent(gradedPattern, grade)) {
+        boolean isForCurrentPattern = isCurrent(gradedPattern, grade);
+        runningSubmit = GradingHandle.NONE;
+        if (!isForCurrentPattern) {
             return false;
         }
         ExerciseStatus newStatus = ExerciseStatus.derive(status, true, grade);

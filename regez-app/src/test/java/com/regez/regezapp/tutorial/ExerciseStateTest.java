@@ -1,7 +1,8 @@
 /* *************************************************
  *  Purpose: Tests ExerciseState: loading saved
  *           progress, saving the pattern when graded,
- *           and the Submit rules (TUT-11, TUT-15).
+ *           the Submit rules, and the running Submit
+ *           shared by every pane (TUT-11, TUT-15).
  ************************************************* */
 
 package com.regez.regezapp.tutorial;
@@ -18,13 +19,18 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.regez.core.grading.ExerciseStatus;
+import com.regez.core.grading.Grader;
+import com.regez.core.matching.MatchService;
 import com.regez.core.storage.ExerciseProgress;
 import com.regez.core.storage.InMemoryProgressStore;
 import com.regez.core.storage.JsonProgressStore;
 import com.regez.core.storage.ProgressStore;
+import com.regez.regezapp.tutorial.ExerciseGrader.GradingHandle;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -331,6 +337,143 @@ class ExerciseStateTest {
         assertThrows(NullPointerException.class, () -> state.setPattern(null));
         assertThrows(NullPointerException.class, () -> state.recordResult(null, grade("")));
         assertThrows(NullPointerException.class, () -> state.submit("", null));
+        assertThrows(NullPointerException.class, () -> state.startSubmit(null));
+    }
+
+    @Test
+    void submitCancelledByAnEditIsDroppedEvenAfterThePatternIsTypedBack() {
+        List<Runnable> queuedResults = new ArrayList<>();
+        ExerciseGrader grader = new ExerciseGrader(new Grader(new MatchService()), Runnable::run, queuedResults::add);
+        ExerciseState state = new ExerciseState(HEX_DIGIT, store);
+        state.setPattern(PASSING_PATTERN);
+        state.startSubmit(grader.grade(
+                HEX_DIGIT, PASSING_PATTERN, result -> state.submit(PASSING_PATTERN, result), state::failSubmit));
+
+        state.setPattern(LOWERCASE_ONLY_PATTERN);
+        state.setPattern(PASSING_PATTERN);
+        queuedResults.forEach(Runnable::run);
+
+        assertEquals(ExerciseStatus.NOT_STARTED, state.status());
+        assertFalse(state.isSubmitting());
+    }
+
+    @Test
+    void startedSubmitRunsUntilItsResultIsApplied() {
+        ExerciseState state = new ExerciseState(HEX_DIGIT, store);
+        state.setPattern(PASSING_PATTERN);
+
+        state.startSubmit(new RecordingHandle());
+        assertTrue(state.isSubmitting());
+
+        state.submit(PASSING_PATTERN, grade(PASSING_PATTERN));
+        assertFalse(state.isSubmitting());
+    }
+
+    @Test
+    void editingThePatternCancelsTheRunningSubmit() {
+        ExerciseState state = new ExerciseState(HEX_DIGIT, store);
+        state.setPattern(PASSING_PATTERN);
+        RecordingHandle handle = new RecordingHandle();
+        state.startSubmit(handle);
+
+        state.setPattern(LOWERCASE_ONLY_PATTERN);
+
+        assertTrue(handle.isCancelled);
+        assertFalse(state.isSubmitting());
+    }
+
+    @Test
+    void startingASubmitCancelsOneStillRunning() {
+        ExerciseState state = new ExerciseState(HEX_DIGIT, store);
+        state.setPattern(PASSING_PATTERN);
+        RecordingHandle first = new RecordingHandle();
+        state.startSubmit(first);
+
+        state.startSubmit(new RecordingHandle());
+
+        assertTrue(first.isCancelled);
+        assertTrue(state.isSubmitting());
+    }
+
+    @Test
+    void cancelSubmitStopsTheRunningSubmit() {
+        ExerciseState state = new ExerciseState(HEX_DIGIT, store);
+        RecordingHandle handle = new RecordingHandle();
+        state.startSubmit(handle);
+
+        state.cancelSubmit();
+
+        assertTrue(handle.isCancelled);
+        assertFalse(state.isSubmitting());
+    }
+
+    @Test
+    void cancelSubmitWithNothingRunningChangesNothing() {
+        ExerciseState state = new ExerciseState(HEX_DIGIT, store);
+
+        state.cancelSubmit();
+
+        assertFalse(state.isSubmitting());
+        assertEquals(ExerciseStatus.NOT_STARTED, state.status());
+    }
+
+    @Test
+    void submitGradeForAnOlderPatternStillEndsTheSubmit() {
+        ExerciseState state = new ExerciseState(HEX_DIGIT, store);
+        state.setPattern(PASSING_PATTERN);
+        state.startSubmit(new RecordingHandle());
+
+        state.submit(LOWERCASE_ONLY_PATTERN, grade(LOWERCASE_ONLY_PATTERN));
+
+        assertFalse(state.isSubmitting());
+    }
+
+    @Test
+    void failedSubmitGradingIsReportedAndForgetsTheGrade() {
+        ExerciseState state = new ExerciseState(HEX_DIGIT, store);
+        state.setPattern(PASSING_PATTERN);
+        state.recordResult(PASSING_PATTERN, grade(PASSING_PATTERN));
+        state.startSubmit(new RecordingHandle());
+
+        state.failSubmit();
+
+        assertTrue(state.isSubmitGradingFailing());
+        assertFalse(state.isSubmitting());
+        assertNull(state.result());
+        assertEquals(ExerciseStatus.NOT_STARTED, state.status());
+    }
+
+    @Test
+    void editingThePatternClearsASubmitGradingFailure() {
+        ExerciseState state = new ExerciseState(HEX_DIGIT, store);
+        state.startSubmit(new RecordingHandle());
+        state.failSubmit();
+
+        state.setPattern(LOWERCASE_ONLY_PATTERN);
+
+        assertFalse(state.isSubmitGradingFailing());
+    }
+
+    @Test
+    void startingASubmitClearsASubmitGradingFailure() {
+        ExerciseState state = new ExerciseState(HEX_DIGIT, store);
+        state.startSubmit(new RecordingHandle());
+        state.failSubmit();
+
+        state.startSubmit(new RecordingHandle());
+
+        assertFalse(state.isSubmitGradingFailing());
+    }
+
+    /** A grading handle that records whether it was cancelled. */
+    private static final class RecordingHandle implements GradingHandle {
+        private boolean isCancelled;
+
+        /** Records the cancel. */
+        @Override
+        public void cancel() {
+            isCancelled = true;
+        }
     }
 
     /** A store whose writes can be made to fail and then work again. */
