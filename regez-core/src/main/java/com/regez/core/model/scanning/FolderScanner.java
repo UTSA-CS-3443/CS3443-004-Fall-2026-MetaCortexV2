@@ -73,6 +73,19 @@ public class FolderScanner {
         this(fileReader, matchService, fileCap, cacheCapBytes, DEFAULT_ATTRIBUTE_READER);
     }
 
+    /**
+     * Constructs a FolderScanner with configurable caps and attribute
+     * reader, so tests can simulate links and unreadable entries.
+     *
+     * @param fileReader the file reader for reading file contents
+     * @param matchService the match service for pattern matching
+     * @param fileCap maximum number of files to read
+     * @param cacheCapBytes maximum cache size in bytes
+     * @param attributeReader reads each entry's attributes without
+     *        following links
+     * @throws IllegalArgumentException if fileReader or
+     *         matchService is null, or caps are not positive
+     */
     FolderScanner(
             FileReader fileReader,
             MatchService matchService,
@@ -98,6 +111,18 @@ public class FolderScanner {
         this.attributeReader = attributeReader;
     }
 
+    /**
+     * Walks a folder tree, reading every text file up to the file cap
+     * and caching contents up to the cache cap, and keeps the result
+     * for later {@link #match} calls. Entries that are skipped keep
+     * their reason. A cancelled scan returns no entries.
+     *
+     * @param folder the folder to scan
+     * @param listener receives the number of files read so far, with
+     *        the file cap as the total; may be null
+     * @return every entry found, or none if the scan was cancelled
+     * @throws IllegalArgumentException if folder is null
+     */
     public ScanResult scan(Path folder, ScanProgressListener listener) {
         if (folder == null) {
             throw new IllegalArgumentException("Folder must not be null");
@@ -111,6 +136,8 @@ public class FolderScanner {
 
         walkFolder(folder, folder, pending, pendingCacheSize, fileCount, listener);
 
+        // Only a finished walk replaces the cached file list; a cancelled
+        // walk may have stopped partway through the tree.
         if (!cancelled.get()) {
             scannedFiles = pending;
             cacheSizeBytes = pendingCacheSize[0];
@@ -119,6 +146,19 @@ public class FolderScanner {
         return new ScanResult(cancelled.get() ? List.of() : scannedFiles, fileCount[0] >= fileCap);
     }
 
+    /**
+     * Matches a pattern against every readable file of the last scan,
+     * using cached contents and rereading files past the cache cap from
+     * disk. Stops early, with the results so far, if cancelled.
+     *
+     * @param regex the pattern; null or empty gives no results
+     * @param flags Pattern flag bitmask
+     * @param listener receives the number of files matched so far and
+     *        the number to match; may be null
+     * @return one result per file matched, or a single error result if
+     *         the pattern does not compile
+     * @throws IllegalStateException if no scan has been run
+     */
     public FolderMatchResult match(String regex, int flags, ScanProgressListener listener) {
         if (scannedFiles == null) {
             throw new IllegalStateException("No scan has been run");
@@ -129,6 +169,8 @@ public class FolderScanner {
             return new FolderMatchResult(List.of());
         }
 
+        // An invalid pattern is reported as one error result with an empty
+        // path, since it applies to the whole folder rather than one file.
         Pattern pattern;
         try {
             pattern = matchService.compilePattern(regex, flags);
@@ -178,6 +220,10 @@ public class FolderScanner {
         return new FolderMatchResult(results);
     }
 
+    /**
+     * Asks a running scan or match to stop as soon as it can. Safe to
+     * call from another thread; the next scan or match clears it.
+     */
     public void cancel() {
         cancelled.set(true);
     }
@@ -255,6 +301,8 @@ public class FolderScanner {
                 continue;
             }
 
+            // Once the cap is hit no more files are read or listed, and
+            // ScanResult.isFileCapReached reports it.
             if (fileCount[0] >= fileCap) {
                 return;
             }
@@ -271,6 +319,7 @@ public class FolderScanner {
             long contentBytes = (long) content.length() * BYTES_PER_CHAR;
             String cached;
 
+            // Past the cache cap, only the entry is kept; match() rereads it.
             if (pendingCacheSize[0] + contentBytes <= cacheCapBytes) {
                 cached = content;
                 pendingCacheSize[0] += contentBytes;
@@ -281,7 +330,8 @@ public class FolderScanner {
             pending.add(ScannedFile.file(relativePath, cached));
             fileCount[0]++;
 
-            // TODO WS-6: total is unknown during scan; switch to indeterminate progress
+            // The total is unknown until the walk ends, so the file cap
+            // stands in for it; the app shows this stage as indeterminate.
             if (listener != null) {
                 listener.onProgress(fileCount[0], fileCap);
             }

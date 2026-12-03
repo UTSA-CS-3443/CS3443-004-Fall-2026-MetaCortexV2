@@ -77,11 +77,11 @@ public class ScanResult {
     }
 
     /**
-     * Returns whether the file cap was reached.
+     * Returns whether the scan hit the file cap, so the app can warn
+     * that some files were not read (WS-6).
      *
-     * @return true if the walk was stopped by the cap
+     * @return true if the walk stopped reading files at the cap
      */
-    // TODO WS-6: wire this into the UI to show "10,000 file limit reached"
     public boolean isFileCapReached() {
         return fileCapReached;
     }

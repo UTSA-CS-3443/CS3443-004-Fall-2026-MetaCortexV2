@@ -40,6 +40,7 @@ class FolderScanCoordinator implements FolderScanRequests {
 
     private static final long PROGRESS_INTERVAL_NANOS = 50_000_000L;
 
+    /** Which stage the worker is running, so a new request knows what to cancel. */
     private enum Stage {
         IDLE,
         SCANNING,
@@ -54,7 +55,9 @@ class FolderScanCoordinator implements FolderScanRequests {
     private final FolderScanListener listener;
     private final Object lock = new Object();
 
-    // Everything below is guarded by lock.
+    // Everything below is guarded by lock. Each scan or match takes the next
+    // generation number; a result is delivered only if its generation is
+    // still the latest, so a superseded run never reaches the view.
     private Stage stage = Stage.IDLE;
     private long scanGeneration;
     private long matchGeneration;
@@ -66,6 +69,9 @@ class FolderScanCoordinator implements FolderScanRequests {
     private Map<Path, ScannedFile> filesByPath = Map.of();
 
     /**
+     * Creates a coordinator with its own scan and file-read threads. Both
+     * are daemon threads, so they never keep the app open.
+     *
      * @param scanner    scanner that owns the content cache
      * @param fileReader reader used when a file's content was not cached
      * @param uiExecutor runs listener callbacks (e.g. Platform::runLater)
@@ -216,7 +222,13 @@ class FolderScanCoordinator implements FolderScanRequests {
         }
     }
 
-    /** The answer for entries that need no disk read, or null if the file must be read. */
+    /**
+     * Answers for entries that need no disk read: unknown paths, folders,
+     * skipped files, and cached files.
+     *
+     * @param entry the scanned entry, or null if the path is not in the scan
+     * @return the text or an error message, or null if the file must be read
+     */
     private static FileContent contentWithoutDisk(ScannedFile entry) {
         if (entry == null || entry.isDirectory()) {
             return new FileContent(null, "Not a scanned file");
@@ -230,6 +242,14 @@ class FolderScanCoordinator implements FolderScanRequests {
         return null;
     }
 
+    /**
+     * Reads a file that was not cached. Never throws, so a failure on the
+     * read worker still reaches the view as an error message.
+     *
+     * @param root the chosen folder
+     * @param relativePath path relative to root
+     * @return the text, or an error message
+     */
     private FileContent readFromDisk(Path root, Path relativePath) {
         try {
             FileReadResult result = fileReader.readFile(root.resolve(relativePath));
@@ -243,7 +263,7 @@ class FolderScanCoordinator implements FolderScanRequests {
         }
     }
 
-    /** Stop the worker. Pending results are dropped. */
+    /** Stops both workers. Pending results are dropped. */
     void shutdown() {
         synchronized (lock) {
             scanGeneration++;
@@ -254,6 +274,14 @@ class FolderScanCoordinator implements FolderScanRequests {
         fileReadWorker.shutdownNow();
     }
 
+    /**
+     * Runs the scan stage on the worker, then queues a match with the
+     * current pattern. Progress and results are dropped if a newer scan
+     * started meanwhile.
+     *
+     * @param scanFolder the folder to scan
+     * @param generation the scan generation this run belongs to
+     */
     private void runScan(Path scanFolder, long generation) {
         if (!isCurrentScan(generation)) {
             return;
@@ -305,6 +333,15 @@ class FolderScanCoordinator implements FolderScanRequests {
         submit(() -> runMatch(matchRegex, matchFlags, generation));
     }
 
+    /**
+     * Runs the match stage on the worker against the cached scan.
+     * Progress and the result are dropped if a newer match started
+     * meanwhile.
+     *
+     * @param matchRegex the pattern to match
+     * @param matchFlags Pattern flag bitmask
+     * @param generation the match generation this run belongs to
+     */
     private void runMatch(String matchRegex, int matchFlags, long generation) {
         if (!isCurrentMatch(generation)) {
             return;
@@ -336,6 +373,15 @@ class FolderScanCoordinator implements FolderScanRequests {
         }
     }
 
+    /**
+     * Reports a stage that threw, unless a newer run already replaced it.
+     * A failed match is remembered so asking for the same pattern again
+     * retries it.
+     *
+     * @param generation the generation of the run that failed
+     * @param scanStage true for the scan stage, false for the match stage
+     * @param message the message to show
+     */
     private void fail(long generation, boolean scanStage, String message) {
         synchronized (lock) {
             boolean current = scanStage ? scanGeneration == generation : matchGeneration == generation;
@@ -348,19 +394,33 @@ class FolderScanCoordinator implements FolderScanRequests {
         ui(() -> listener.onFailure(message));
     }
 
+    /**
+     * @param generation a scan generation
+     * @return true if no newer scan has started
+     */
     private boolean isCurrentScan(long generation) {
         synchronized (lock) {
             return scanGeneration == generation;
         }
     }
 
+    /**
+     * @param generation a match generation
+     * @return true if no newer match or scan has started
+     */
     private boolean isCurrentMatch(long generation) {
         synchronized (lock) {
             return matchGeneration == generation;
         }
     }
 
-    /** True at most once per interval; keeps the UI queue from flooding. */
+    /**
+     * Limits progress updates so they do not flood the UI queue.
+     *
+     * @param lastPost holds the time of the last update, in nanoseconds;
+     *     a one-element array so the progress lambda can update it
+     * @return true at most once per interval, recording the time
+     */
     private static boolean throttled(long[] lastPost) {
         long now = System.nanoTime();
         if (now - lastPost[0] >= PROGRESS_INTERVAL_NANOS) {
@@ -370,6 +430,12 @@ class FolderScanCoordinator implements FolderScanRequests {
         return false;
     }
 
+    /**
+     * Queues work on the scan worker, dropping it if the coordinator was
+     * shut down.
+     *
+     * @param task the work to run
+     */
     private void submit(Runnable task) {
         try {
             worker.submit(task);
@@ -378,6 +444,11 @@ class FolderScanCoordinator implements FolderScanRequests {
         }
     }
 
+    /**
+     * Runs a listener callback through the UI executor.
+     *
+     * @param task the callback to run
+     */
     private void ui(Runnable task) {
         uiExecutor.execute(task);
     }
