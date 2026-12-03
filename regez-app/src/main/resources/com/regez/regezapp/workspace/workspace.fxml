@@ -11,7 +11,7 @@
 <?import javafx.scene.layout.VBox?>
 
 <HBox xmlns:fx="http://javafx.com/fxml"
-      fx:controller="com.regez.regezapp.workspace.WorkspaceController"
+      fx:controller="com.regez.regezapp.controller.WorkspaceController"
       spacing="0" styleClass="workspace-root">
 
   <fx:define>
