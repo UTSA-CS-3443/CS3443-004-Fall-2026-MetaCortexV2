@@ -10,9 +10,7 @@ import com.regez.core.model.content.Exercise;
 import com.regez.core.model.content.Lesson;
 import com.regez.core.model.grading.ExerciseStatus;
 import com.regez.core.model.storage.ProgressStore;
-import com.regez.regezapp.controller.ExerciseActions;
-import com.regez.regezapp.controller.ExerciseGrader;
-import com.regez.regezapp.controller.ExerciseState;
+import com.regez.core.model.tutorial.ExerciseState;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -28,7 +26,7 @@ public final class ExerciseAccordion {
 
     private final VBox container;
     private final ProgressStore store;
-    private final ExerciseGrader grader;
+    private final ExerciseGrading grader;
     private final ExerciseActions actions;
     private List<ExercisePane> panes = List.of();
     /** Panes from lessons the learner left while their Submit was still running. */
@@ -43,7 +41,7 @@ public final class ExerciseAccordion {
      * @param actions what the exercises ask the screen to do
      * @throws NullPointerException if any argument is null
      */
-    public ExerciseAccordion(VBox container, ProgressStore store, ExerciseGrader grader, ExerciseActions actions) {
+    public ExerciseAccordion(VBox container, ProgressStore store, ExerciseGrading grader, ExerciseActions actions) {
         this.container = Objects.requireNonNull(container, "container");
         this.store = Objects.requireNonNull(store, "store");
         this.grader = Objects.requireNonNull(grader, "grader");

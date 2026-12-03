@@ -5,7 +5,7 @@
  *           window (TUT-9, TUT-10).
  ************************************************* */
 
-package com.regez.regezapp.controller;
+package com.regez.regezapp.view;
 
 import java.util.EnumSet;
 import java.util.List;
@@ -16,10 +16,10 @@ import java.util.Set;
  * The open or closed state of an exercise's hint and solution panels.
  * Each panel opens and closes on its own, so both can be open at once.
  */
-public final class HelpToggles {
+final class HelpToggles {
 
     /** The help panels, in the order they are shown. */
-    public enum Panel {
+    enum Panel {
         /** The hint, shown first. */
         HINT,
         /** The solution, shown below the hint. */
@@ -35,12 +35,12 @@ public final class HelpToggles {
      *
      * @param hasHint true if the exercise has a hint
      */
-    public HelpToggles(boolean hasHint) {
+    HelpToggles(boolean hasHint) {
         available = hasHint ? List.of(Panel.HINT, Panel.SOLUTION) : List.of(Panel.SOLUTION);
     }
 
     /** @return the panels this exercise has, hint first */
-    public List<Panel> panels() {
+    List<Panel> panels() {
         return available;
     }
 
@@ -51,7 +51,7 @@ public final class HelpToggles {
      * @throws IllegalArgumentException if this exercise has no such panel
      * @throws NullPointerException if panel is null
      */
-    public void toggle(Panel panel) {
+    void toggle(Panel panel) {
         requireAvailable(panel);
         if (!open.remove(panel)) {
             open.add(panel);
@@ -65,7 +65,7 @@ public final class HelpToggles {
      * @return true if it is open
      * @throws NullPointerException if panel is null
      */
-    public boolean isOpen(Panel panel) {
+    boolean isOpen(Panel panel) {
         return open.contains(Objects.requireNonNull(panel, "panel"));
     }
 
@@ -76,7 +76,7 @@ public final class HelpToggles {
      * @return "Hint" or "Hide hint", "Show solution" or "Hide solution"
      * @throws NullPointerException if panel is null
      */
-    public String label(Panel panel) {
+    String label(Panel panel) {
         boolean isOpen = isOpen(panel);
         return switch (panel) {
             case HINT -> HelpText.hintButtonLabel(isOpen);

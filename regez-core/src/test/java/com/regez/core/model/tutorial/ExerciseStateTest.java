@@ -5,13 +5,13 @@
  *           shared by every pane (TUT-11, TUT-15).
  ************************************************* */
 
-package com.regez.regezapp.controller;
+package com.regez.core.model.tutorial;
 
-import static com.regez.regezapp.controller.ExerciseFixtures.HEX_DIGIT;
-import static com.regez.regezapp.controller.ExerciseFixtures.INVALID_PATTERN;
-import static com.regez.regezapp.controller.ExerciseFixtures.LOWERCASE_ONLY_PATTERN;
-import static com.regez.regezapp.controller.ExerciseFixtures.PASSING_PATTERN;
-import static com.regez.regezapp.controller.ExerciseFixtures.grade;
+import static com.regez.core.model.tutorial.ExerciseFixtures.HEX_DIGIT;
+import static com.regez.core.model.tutorial.ExerciseFixtures.INVALID_PATTERN;
+import static com.regez.core.model.tutorial.ExerciseFixtures.LOWERCASE_ONLY_PATTERN;
+import static com.regez.core.model.tutorial.ExerciseFixtures.PASSING_PATTERN;
+import static com.regez.core.model.tutorial.ExerciseFixtures.grade;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -19,18 +19,14 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.regez.core.model.grading.ExerciseStatus;
-import com.regez.core.model.grading.Grader;
-import com.regez.core.model.matching.MatchService;
+import com.regez.core.model.grading.GradingHandle;
 import com.regez.core.model.storage.ExerciseProgress;
 import com.regez.core.model.storage.InMemoryProgressStore;
 import com.regez.core.model.storage.JsonProgressStore;
 import com.regez.core.model.storage.ProgressStore;
-import com.regez.regezapp.controller.ExerciseGrader.GradingHandle;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -350,23 +346,6 @@ class ExerciseStateTest {
         assertThrows(NullPointerException.class, () -> state.recordResult(null, grade("")));
         assertThrows(NullPointerException.class, () -> state.submit("", null));
         assertThrows(NullPointerException.class, () -> state.startSubmit(null));
-    }
-
-    @Test
-    void submitCancelledByAnEditIsDroppedEvenAfterThePatternIsTypedBack() {
-        List<Runnable> queuedResults = new ArrayList<>();
-        ExerciseGrader grader = new ExerciseGrader(new Grader(new MatchService()), Runnable::run, queuedResults::add);
-        ExerciseState state = new ExerciseState(HEX_DIGIT, store);
-        state.setPattern(PASSING_PATTERN);
-        state.startSubmit(grader.grade(
-                HEX_DIGIT, PASSING_PATTERN, result -> state.submit(PASSING_PATTERN, result), state::failSubmit));
-
-        state.setPattern(LOWERCASE_ONLY_PATTERN);
-        state.setPattern(PASSING_PATTERN);
-        queuedResults.forEach(Runnable::run);
-
-        assertEquals(ExerciseStatus.NOT_STARTED, state.status());
-        assertFalse(state.isSubmitting());
     }
 
     @Test

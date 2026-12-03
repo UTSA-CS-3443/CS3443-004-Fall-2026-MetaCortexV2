@@ -1,9 +1,9 @@
 /* *************************************************
- *  Purpose: Shared test exercise and grading helper
- *           for the Tutorial exercise tests.
+ *  Purpose: Test exercise and grading helper for the
+ *           ExerciseState tests.
  ************************************************* */
 
-package com.regez.regezapp.controller;
+package com.regez.core.model.tutorial;
 
 import com.regez.core.model.content.Exercise;
 import com.regez.core.model.content.TestString;
@@ -19,19 +19,13 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /** Holds a small hex-digit exercise and grades patterns against it. */
-public final class ExerciseFixtures {
-
-    /** The custom failure message of the "F" should-match case (TUT-8). */
-    static final String UPPERCASE_FAILURE = "Uppercase F failed. Your class only allows lowercase a to f.";
+final class ExerciseFixtures {
 
     /** A pattern that passes every case of {@link #HEX_DIGIT}. */
-    public static final String PASSING_PATTERN = "^[0-9a-fA-F]$";
-
-    /** The exercise's solution: passes every case, and differs from {@link #PASSING_PATTERN}. */
-    static final String SOLUTION = "^[\\da-fA-F]$";
+    static final String PASSING_PATTERN = "^[0-9a-fA-F]$";
 
     /** A pattern that fails only the "F" case. */
-    public static final String LOWERCASE_ONLY_PATTERN = "^[0-9a-f]$";
+    static final String LOWERCASE_ONLY_PATTERN = "^[0-9a-f]$";
 
     /** A pattern that does not compile. */
     static final String INVALID_PATTERN = "[a-";
@@ -40,7 +34,7 @@ public final class ExerciseFixtures {
      * Three should-match strings and one should-not-match string, graded in
      * find mode; the test patterns are anchored with ^ and $.
      */
-    public static final Exercise HEX_DIGIT = new Exercise(
+    static final Exercise HEX_DIGIT = new Exercise(
             "2.1",
             "A hex digit",
             "Match one hex digit.",
@@ -48,17 +42,15 @@ public final class ExerciseFixtures {
             List.of(
                     new TestString("a", "The letter a is a hex digit."),
                     new TestString("7", "The digit 7 is a hex digit."),
-                    new TestString("F", UPPERCASE_FAILURE)),
+                    new TestString("F", "Uppercase F failed. Your class only allows lowercase a to f.")),
             List.of(new TestString("g", "The letter g is not a hex digit.")),
             "Allow both lowercase and uppercase letters a to f.",
-            SOLUTION,
+            "^[\\da-fA-F]$",
             "[\\da-fA-F] matches one digit or one letter a to f in either case.");
 
     private static final Grader GRADER = new Grader(new MatchService());
     private static final int NO_FLAGS = 0;
-
-    /** The warning the grader attaches to cases it did not run. */
-    static final String STOPPED_WARNING = "This pattern took too long and was stopped.";
+    private static final String STOPPED_WARNING = "This pattern took too long and was stopped.";
 
     private ExerciseFixtures() {}
 
@@ -84,7 +76,7 @@ public final class ExerciseFixtures {
      * @param pattern the pattern
      * @return the grade
      */
-    public static GradeResult grade(String pattern) {
+    static GradeResult grade(String pattern) {
         return GRADER.grade(
                 pattern, NO_FLAGS, HEX_DIGIT.toGradeTestCases(), HEX_DIGIT.matchMode(), new AtomicBoolean());
     }

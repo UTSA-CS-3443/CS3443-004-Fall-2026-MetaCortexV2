@@ -8,7 +8,6 @@
 package com.regez.regezapp.view;
 
 import com.regez.core.model.grading.TestCaseOutcome;
-import com.regez.regezapp.controller.ExerciseText;
 import java.util.Map;
 import java.util.Objects;
 import javafx.css.PseudoClass;

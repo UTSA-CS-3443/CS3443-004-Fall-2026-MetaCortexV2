@@ -21,12 +21,15 @@ import com.regez.core.model.matching.MatchRow;
 import com.regez.core.model.matching.MatchService;
 import com.regez.core.model.matching.MatchServiceResult;
 import com.regez.core.model.matching.RegexFlags;
+import com.regez.core.model.scanning.FolderScanner;
 import com.regez.core.model.storage.PatternStore;
 import com.regez.core.model.storage.SavedPattern;
 import com.regez.core.model.storage.Settings;
 import com.regez.regezapp.view.EmptyMatchOverlay;
 import com.regez.regezapp.view.FileViewPane;
 import com.regez.regezapp.view.FolderModePane;
+import com.regez.regezapp.view.FolderScanListener;
+import com.regez.regezapp.view.FolderScanRequests;
 import com.regez.regezapp.view.MatchesPanel;
 import com.regez.regezapp.view.UnstyledInsertCodeArea;
 import java.io.File;
@@ -265,7 +268,7 @@ public class WorkspaceController implements WorkspaceContract {
     private long textVersion;
 
     /** Folder mode: the scan tree in the left column, and the file view in the center. */
-    private final FolderModePane folderPane = new FolderModePane();
+    private final FolderModePane folderPane = new FolderModePane(WorkspaceController::newFolderScan);
 
     private final FileViewPane fileView = new FileViewPane();
     private boolean folderMode;
@@ -559,6 +562,20 @@ public class WorkspaceController implements WorkspaceContract {
         // Stacked directly above the text and below the Folder mode file view.
         emptyMatchOverlay = new EmptyMatchOverlay(codeArea);
         contentHolder.getChildren().add(1, emptyMatchOverlay);
+    }
+
+    /**
+     * Builds the folder scan behind the Folder mode pane: a scanner and
+     * file reader run on background threads, with results delivered on
+     * the FX thread.
+     *
+     * @param listener the pane that shows the scan's results
+     * @return the scan the pane sends its requests to
+     */
+    private static FolderScanRequests newFolderScan(FolderScanListener listener) {
+        FileReader fileReader = new FileReader();
+        FolderScanner scanner = new FolderScanner(fileReader, new MatchService());
+        return new FolderScanCoordinator(scanner, fileReader, Platform::runLater, listener);
     }
 
     /**

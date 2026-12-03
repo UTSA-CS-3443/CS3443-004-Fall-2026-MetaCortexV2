@@ -3,7 +3,7 @@
  *           view offsets around \r\n line breaks.
  ************************************************* */
 
-package com.regez.regezapp.controller;
+package com.regez.regezapp.view;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;

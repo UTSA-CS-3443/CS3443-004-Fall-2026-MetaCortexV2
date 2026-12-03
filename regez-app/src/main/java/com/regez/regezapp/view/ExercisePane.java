@@ -18,14 +18,11 @@ import com.regez.core.model.content.TestString;
 import com.regez.core.model.grading.ExerciseStatus;
 import com.regez.core.model.grading.GradeResult;
 import com.regez.core.model.grading.GradeStatus;
+import com.regez.core.model.grading.GradingHandle;
 import com.regez.core.model.grading.TestCaseOutcome;
-import com.regez.regezapp.controller.ExerciseActions;
-import com.regez.regezapp.controller.ExerciseGrader;
-import com.regez.regezapp.controller.ExerciseGrader.GradingHandle;
-import com.regez.regezapp.controller.ExerciseState;
-import com.regez.regezapp.controller.ExerciseText;
-import com.regez.regezapp.controller.ExerciseText.Feedback;
-import com.regez.regezapp.controller.ExerciseText.FeedbackKind;
+import com.regez.core.model.tutorial.ExerciseState;
+import com.regez.regezapp.view.ExerciseText.Feedback;
+import com.regez.regezapp.view.ExerciseText.FeedbackKind;
 import java.lang.System.Logger;
 import java.lang.System.Logger.Level;
 import java.util.ArrayList;
@@ -98,7 +95,7 @@ final class ExercisePane {
     private static final String SECONDARY_BUTTON_CLASS = "lesson-button";
 
     private final ExerciseState state;
-    private final ExerciseGrader grader;
+    private final ExerciseGrading grader;
     private final Runnable onSubmitFinished;
     private final ExerciseActions actions;
     private final int totalCount;
@@ -138,7 +135,7 @@ final class ExercisePane {
      */
     ExercisePane(
             ExerciseState state,
-            ExerciseGrader grader,
+            ExerciseGrading grader,
             Consumer<ExercisePane> onHeaderClicked,
             Runnable onSubmitFinished,
             ExerciseActions actions) {

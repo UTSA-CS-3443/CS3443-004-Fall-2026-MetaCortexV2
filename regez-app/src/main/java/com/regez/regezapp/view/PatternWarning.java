@@ -4,7 +4,7 @@
  *           icon (WEL-3).
  ************************************************* */
 
-package com.regez.regezapp.controller;
+package com.regez.regezapp.view;
 
 import com.regez.core.model.storage.PatternError;
 import com.regez.core.model.storage.SavedPattern;
@@ -15,7 +15,7 @@ import java.util.Optional;
  * Turns a saved pattern's compile error into words suitable for a
  * tooltip. Core finds the error; this class only formats it.
  */
-public final class PatternWarning {
+final class PatternWarning {
 
     private PatternWarning() {}
 
@@ -26,7 +26,7 @@ public final class PatternWarning {
      * @return the tooltip text, or empty if the pattern compiles
      * @throws NullPointerException if saved is null
      */
-    public static Optional<String> describe(SavedPattern saved) {
+    static Optional<String> describe(SavedPattern saved) {
         Objects.requireNonNull(saved, "saved");
         return saved.getError().map(error -> format(error, saved.getPattern().length()));
     }

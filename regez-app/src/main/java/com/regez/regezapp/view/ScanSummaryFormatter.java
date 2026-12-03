@@ -4,7 +4,7 @@
  *           2 MB, 9 binary)", and the file-cap warning.
  ************************************************* */
 
-package com.regez.regezapp.controller;
+package com.regez.regezapp.view;
 
 import com.regez.core.model.scanning.FolderTreeNode;
 import com.regez.core.model.scanning.SkipReason;
@@ -17,7 +17,7 @@ import java.util.StringJoiner;
  * ScanResult, so skipped folders (hidden, node_modules, ...) are
  * included and a folder that failed to list is counted once.
  */
-public final class ScanSummaryFormatter {
+final class ScanSummaryFormatter {
 
     private ScanSummaryFormatter() {}
 
@@ -26,7 +26,7 @@ public final class ScanSummaryFormatter {
      * @return e.g. "840 files scanned, 12 skipped (3 over 2 MB, 9 binary)"
      * @throws IllegalArgumentException if root is null
      */
-    public static String format(FolderTreeNode root) {
+    static String format(FolderTreeNode root) {
         if (root == null) {
             throw new IllegalArgumentException("Root must not be null");
         }
@@ -48,7 +48,7 @@ public final class ScanSummaryFormatter {
      * @param filesScanned files read when the walk stopped
      * @return the warning shown when the file cap ended the scan
      */
-    public static String capWarning(int filesScanned) {
+    static String capWarning(int filesScanned) {
         return String.format("File limit reached: only the first %,d files were scanned.", filesScanned);
     }
 
@@ -57,7 +57,7 @@ public final class ScanSummaryFormatter {
      * @param filesMatched files with at least one match
      * @return e.g. "12 matches in 3 files"
      */
-    public static String matchTotals(long totalMatches, int filesMatched) {
+    static String matchTotals(long totalMatches, int filesMatched) {
         return totalMatches
                 + (totalMatches == 1 ? " match in " : " matches in ")
                 + filesMatched

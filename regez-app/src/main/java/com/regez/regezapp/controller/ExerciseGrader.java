@@ -10,6 +10,7 @@ package com.regez.regezapp.controller;
 import com.regez.core.model.content.Exercise;
 import com.regez.core.model.grading.GradeResult;
 import com.regez.core.model.grading.Grader;
+import com.regez.core.model.grading.GradingHandle;
 import com.regez.core.model.matching.MatchService;
 import java.lang.System.Logger;
 import java.lang.System.Logger.Level;
@@ -27,20 +28,10 @@ import javafx.application.Platform;
  * patterns are graded with no flags set (TUT-5). The app's grader runs
  * grades one at a time on one daemon thread.
  */
-public final class ExerciseGrader {
+final class ExerciseGrader {
     private static final Logger LOG = System.getLogger(ExerciseGrader.class.getName());
     private static final int NO_FLAGS = 0;
     private static final String THREAD_NAME = "regez-grade";
-
-    /** Stops a grade that is queued or running and drops its result. */
-    @FunctionalInterface
-    public interface GradingHandle {
-        /** A handle for no grade, which does nothing when cancelled. */
-        GradingHandle NONE = () -> {};
-
-        /** Cancels the grade. Calling it again, or after the result arrived, does nothing. */
-        void cancel();
-    }
 
     private final Grader grader;
     private final Executor background;
@@ -81,7 +72,7 @@ public final class ExerciseGrader {
      * @return a handle that cancels the grading and drops its result
      * @throws NullPointerException if any argument is null
      */
-    public GradingHandle grade(Exercise exercise, String pattern, Consumer<GradeResult> onResult, Runnable onFailed) {
+    GradingHandle grade(Exercise exercise, String pattern, Consumer<GradeResult> onResult, Runnable onFailed) {
         Objects.requireNonNull(exercise, "exercise");
         Objects.requireNonNull(pattern, "pattern");
         Objects.requireNonNull(onResult, "onResult");

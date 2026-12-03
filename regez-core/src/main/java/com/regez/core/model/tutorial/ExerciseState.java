@@ -5,14 +5,14 @@
  *           TUT-15).
  ************************************************* */
 
-package com.regez.regezapp.controller;
+package com.regez.core.model.tutorial;
 
 import com.regez.core.model.content.Exercise;
 import com.regez.core.model.grading.ExerciseStatus;
 import com.regez.core.model.grading.GradeResult;
+import com.regez.core.model.grading.GradingHandle;
 import com.regez.core.model.storage.ExerciseProgress;
 import com.regez.core.model.storage.ProgressStore;
-import com.regez.regezapp.controller.ExerciseGrader.GradingHandle;
 import java.io.UncheckedIOException;
 import java.lang.System.Logger;
 import java.lang.System.Logger.Level;

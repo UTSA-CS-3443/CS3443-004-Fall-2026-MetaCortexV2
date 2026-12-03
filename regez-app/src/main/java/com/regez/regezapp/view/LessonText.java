@@ -4,7 +4,7 @@
  *           solved count, and status (TUT-2, TUT-3).
  ************************************************* */
 
-package com.regez.regezapp.controller;
+package com.regez.regezapp.view;
 
 import com.regez.core.model.grading.LessonStatus;
 import java.util.Arrays;
@@ -32,7 +32,7 @@ public final class LessonText {
      * status column. Derived from every status, so a longer label added
      * later is reserved for automatically.
      */
-    public static final String LONGEST_STATUS_LABEL = Arrays.stream(LessonStatus.values())
+    static final String LONGEST_STATUS_LABEL = Arrays.stream(LessonStatus.values())
             .map(LessonText::statusLabel)
             .max(Comparator.comparingInt(String::length))
             .orElseThrow();
@@ -47,7 +47,7 @@ public final class LessonText {
      * @return text such as "Lesson 2 of 9"
      * @throws IllegalArgumentException if index is outside 0 to lessonCount - 1
      */
-    static String position(int index, int lessonCount) {
+    public static String position(int index, int lessonCount) {
         if (index < 0 || index >= lessonCount) {
             throw new IllegalArgumentException("Lesson index " + index + " is outside 0 to " + (lessonCount - 1));
         }
@@ -62,7 +62,7 @@ public final class LessonText {
      * @return text such as "Lesson 2, Character Classes"
      * @throws NullPointerException if title is null
      */
-    public static String name(int index, String title) {
+    static String name(int index, String title) {
         return LESSON_PREFIX + number(index) + NAME_SEPARATOR + Objects.requireNonNull(title, "title");
     }
 
@@ -75,7 +75,7 @@ public final class LessonText {
      *     "Lesson 2, Character Classes, In progress"
      * @throws NullPointerException if name or status is null
      */
-    public static String nameWithStatus(String name, LessonStatus status) {
+    static String nameWithStatus(String name, LessonStatus status) {
         String label = statusLabel(status);
         Objects.requireNonNull(name, "name");
         return label.isEmpty() ? name : name + NAME_SEPARATOR + label;
@@ -90,7 +90,7 @@ public final class LessonText {
      *     solved" for a single-exercise lesson
      * @throws IllegalArgumentException if solvedCount is negative or above exerciseCount
      */
-    static String solvedSummary(int solvedCount, int exerciseCount) {
+    public static String solvedSummary(int solvedCount, int exerciseCount) {
         if (solvedCount < 0 || solvedCount > exerciseCount) {
             throw new IllegalArgumentException("Solved count " + solvedCount + " is outside 0 to " + exerciseCount);
         }
@@ -105,7 +105,7 @@ public final class LessonText {
      * @return "Done", "In progress", or empty text for a lesson not started
      * @throws NullPointerException if status is null
      */
-    public static String statusLabel(LessonStatus status) {
+    static String statusLabel(LessonStatus status) {
         return switch (Objects.requireNonNull(status, "status")) {
             case DONE -> DONE_LABEL;
             case IN_PROGRESS -> IN_PROGRESS_LABEL;
@@ -119,7 +119,7 @@ public final class LessonText {
      * @param index the 0-based index
      * @return the 1-based lesson number
      */
-    public static int number(int index) {
+    static int number(int index) {
         return index + 1;
     }
 }

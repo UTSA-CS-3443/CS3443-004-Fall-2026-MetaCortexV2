@@ -10,10 +10,13 @@ package com.regez.regezapp.controller;
 
 import com.regez.core.model.io.FileReadResult;
 import com.regez.core.model.io.FileReader;
+import com.regez.core.model.scanning.FileContent;
 import com.regez.core.model.scanning.FolderMatchResult;
 import com.regez.core.model.scanning.FolderScanner;
 import com.regez.core.model.scanning.ScanResult;
 import com.regez.core.model.scanning.ScannedFile;
+import com.regez.regezapp.view.FolderScanListener;
+import com.regez.regezapp.view.FolderScanRequests;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
@@ -33,40 +36,9 @@ import java.util.function.Consumer;
  * <p>All listener callbacks are delivered through the {@code uiExecutor}
  * (the FX thread in the app, a direct executor in tests).
  */
-public class FolderScanCoordinator {
+class FolderScanCoordinator implements FolderScanRequests {
 
     private static final long PROGRESS_INTERVAL_NANOS = 50_000_000L;
-
-    /** Receives results on the UI executor. */
-    public interface Listener {
-
-        /** A scan began; progress is indeterminate until it ends. */
-        void onScanStarted(Path folder);
-
-        /** @param filesRead files read so far */
-        void onScanProgress(int filesRead);
-
-        void onScanFinished(Path folder, ScanResult result);
-
-        void onMatchStarted();
-
-        void onMatchProgress(int processed, int total);
-
-        void onMatchFinished(FolderMatchResult result);
-
-        /** A stage threw unexpectedly; the message is safe to show. */
-        void onFailure(String message);
-    }
-
-    /** Content of one file for the read-only view; exactly one field is non-null. */
-    public record FileContent(String text, String error) {
-
-        public FileContent {
-            if ((text == null) == (error == null)) {
-                throw new IllegalArgumentException("Exactly one of text and error must be non-null");
-            }
-        }
-    }
 
     private enum Stage {
         IDLE,
@@ -79,7 +51,7 @@ public class FolderScanCoordinator {
     private final ExecutorService worker;
     private final ExecutorService fileReadWorker;
     private final Executor uiExecutor;
-    private final Listener listener;
+    private final FolderScanListener listener;
     private final Object lock = new Object();
 
     // Everything below is guarded by lock.
@@ -100,7 +72,8 @@ public class FolderScanCoordinator {
      * @param listener   result callbacks
      * @throws IllegalArgumentException if any argument is null
      */
-    public FolderScanCoordinator(FolderScanner scanner, FileReader fileReader, Executor uiExecutor, Listener listener) {
+    FolderScanCoordinator(
+            FolderScanner scanner, FileReader fileReader, Executor uiExecutor, FolderScanListener listener) {
         if (scanner == null || fileReader == null || uiExecutor == null || listener == null) {
             throw new IllegalArgumentException("Arguments must not be null");
         }
@@ -128,6 +101,7 @@ public class FolderScanCoordinator {
      * @param newFolder the folder to read
      * @throws IllegalArgumentException if newFolder is null
      */
+    @Override
     public void scan(Path newFolder) {
         if (newFolder == null) {
             throw new IllegalArgumentException("Folder must not be null");
@@ -151,6 +125,7 @@ public class FolderScanCoordinator {
     }
 
     /** Reread the current folder from disk. Does nothing if no folder is chosen. */
+    @Override
     public void rescan() {
         Path current;
         synchronized (lock) {
@@ -170,6 +145,7 @@ public class FolderScanCoordinator {
      *                 pattern already in effect does nothing
      * @param newFlags Pattern flag bitmask
      */
+    @Override
     public void setPattern(String newRegex, int newFlags) {
         synchronized (lock) {
             String normalized = newRegex == null ? "" : newRegex;
@@ -197,7 +173,7 @@ public class FolderScanCoordinator {
      * @param relativePath path relative to the chosen folder
      * @return the text, or an error message
      */
-    public FileContent readContent(Path relativePath) {
+    FileContent readContent(Path relativePath) {
         ScannedFile entry;
         Path root;
         synchronized (lock) {
@@ -216,6 +192,7 @@ public class FolderScanCoordinator {
      * @param relativePath path relative to the chosen folder
      * @param onResult     receives the text or an error message
      */
+    @Override
     public void readContentAsync(Path relativePath, Consumer<FileContent> onResult) {
         ScannedFile entry;
         Path root;
@@ -267,7 +244,7 @@ public class FolderScanCoordinator {
     }
 
     /** Stop the worker. Pending results are dropped. */
-    public void shutdown() {
+    void shutdown() {
         synchronized (lock) {
             scanGeneration++;
             matchGeneration++;

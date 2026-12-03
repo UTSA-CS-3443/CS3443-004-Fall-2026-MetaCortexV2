@@ -9,7 +9,6 @@ package com.regez.regezapp.view;
 
 import com.regez.core.model.matching.MatchList;
 import com.regez.core.model.matching.MatchRow;
-import com.regez.regezapp.controller.MatchRangeFormatter;
 import java.util.function.Consumer;
 import javafx.application.Platform;
 import javafx.beans.InvalidationListener;

@@ -4,14 +4,14 @@
  *           panels (TUT-9, TUT-10).
  ************************************************* */
 
-package com.regez.regezapp.controller;
+package com.regez.regezapp.view;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.regez.regezapp.controller.HelpToggles.Panel;
+import com.regez.regezapp.view.HelpToggles.Panel;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 

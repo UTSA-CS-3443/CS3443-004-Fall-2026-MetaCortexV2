@@ -8,22 +8,18 @@
 
 package com.regez.regezapp.view;
 
-import com.regez.core.model.io.FileReader;
-import com.regez.core.model.matching.MatchService;
+import com.regez.core.model.scanning.FileContent;
 import com.regez.core.model.scanning.FolderMatchResult;
-import com.regez.core.model.scanning.FolderScanner;
 import com.regez.core.model.scanning.FolderTreeBuilder;
 import com.regez.core.model.scanning.FolderTreeNode;
 import com.regez.core.model.scanning.ScanResult;
-import com.regez.regezapp.controller.FolderScanCoordinator;
-import com.regez.regezapp.controller.ScanSummaryFormatter;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Objects;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
-import javafx.application.Platform;
+import java.util.function.Function;
 import javafx.css.PseudoClass;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -40,17 +36,18 @@ import javafx.scene.layout.VBox;
 import javafx.stage.DirectoryChooser;
 
 /**
- * Left-column content for Folder mode. Owns a FolderScanCoordinator and
- * reports file selection and match totals to the Workspace through
- * callbacks, so it knows nothing about the pattern input itself.
+ * Left-column content for Folder mode. Sends folder, pattern, and file
+ * requests to the scan the Workspace controller supplies, shows the
+ * results that scan sends back, and reports file selection and match
+ * totals to the Workspace through callbacks, so it knows nothing about
+ * the pattern input itself.
  */
-public class FolderModePane extends VBox implements FolderScanCoordinator.Listener {
+public class FolderModePane extends VBox implements FolderScanListener {
 
     private static final PseudoClass SKIPPED = PseudoClass.getPseudoClass("skipped");
     private static final PseudoClass HAS_MATCHES = PseudoClass.getPseudoClass("has-matches");
 
-    private final MatchService matchService = new MatchService();
-    private final FolderScanCoordinator coordinator;
+    private final FolderScanRequests scan;
 
     private final TextField pathField = new TextField();
     private final Button browseButton = new Button("Browse");
@@ -63,7 +60,7 @@ public class FolderModePane extends VBox implements FolderScanCoordinator.Listen
     private final Label failure = new Label();
     private final Label footer = new Label();
 
-    private BiConsumer<Path, FolderScanCoordinator.FileContent> onFileSelected = (path, content) -> {};
+    private BiConsumer<Path, FileContent> onFileSelected = (path, content) -> {};
     private Consumer<String> onTotalsChanged = totals -> {};
     private Consumer<FolderMatchResult> onMatchesChanged = result -> {};
 
@@ -73,10 +70,16 @@ public class FolderModePane extends VBox implements FolderScanCoordinator.Listen
     private boolean showCounts;
     private String patternText = "";
 
-    public FolderModePane() {
-        FileReader fileReader = new FileReader();
-        coordinator = new FolderScanCoordinator(
-                new FolderScanner(fileReader, matchService), fileReader, Platform::runLater, this);
+    /**
+     * Builds the pane and connects it to its scan.
+     *
+     * @param connectScan given the listener that receives scan results,
+     *     returns the scan this pane sends its requests to. The pane passes
+     *     itself, so the scan and the pane can each hold the other.
+     * @throws NullPointerException if connectScan is null or returns null
+     */
+    public FolderModePane(Function<FolderScanListener, FolderScanRequests> connectScan) {
+        scan = Objects.requireNonNull(connectScan.apply(this), "connectScan result");
 
         getStyleClass().add("folder-pane");
 
@@ -89,7 +92,7 @@ public class FolderModePane extends VBox implements FolderScanCoordinator.Listen
         browseButton.setOnAction(e -> browse());
         rescanButton.getStyleClass().add("folder-button");
         rescanButton.setDisable(true);
-        rescanButton.setOnAction(e -> coordinator.rescan());
+        rescanButton.setOnAction(e -> scan.rescan());
         HBox buttons = new HBox(8, browseButton, rescanButton);
 
         progressBar.setMaxWidth(80);
@@ -123,7 +126,7 @@ public class FolderModePane extends VBox implements FolderScanCoordinator.Listen
     }
 
     /** @param handler called with the chosen file and its content, or the reason it cannot be shown */
-    public void setOnFileSelected(BiConsumer<Path, FolderScanCoordinator.FileContent> handler) {
+    public void setOnFileSelected(BiConsumer<Path, FileContent> handler) {
         this.onFileSelected = Objects.requireNonNull(handler, "handler");
     }
 
@@ -154,7 +157,7 @@ public class FolderModePane extends VBox implements FolderScanCoordinator.Listen
      */
     public void setPattern(String regex, int flags) {
         patternText = regex == null ? "" : regex;
-        coordinator.setPattern(patternText, flags);
+        scan.setPattern(patternText, flags);
     }
 
     private void browse() {
@@ -170,7 +173,7 @@ public class FolderModePane extends VBox implements FolderScanCoordinator.Listen
         chosenFolder = chosen.toPath();
         pathField.setText(chosenFolder.toString());
         rescanButton.setDisable(false);
-        coordinator.scan(chosenFolder);
+        scan.scan(chosenFolder);
     }
 
     private void loadFile(FolderTreeNode node) {
@@ -179,7 +182,7 @@ public class FolderModePane extends VBox implements FolderScanCoordinator.Listen
         }
         Path file = node.getRelativePath();
         currentFile = file;
-        coordinator.readContentAsync(file, content -> {
+        scan.readContentAsync(file, content -> {
             // The read can finish after the user picked another file or a new scan began.
             if (file.equals(currentFile)) {
                 onFileSelected.accept(file, content);

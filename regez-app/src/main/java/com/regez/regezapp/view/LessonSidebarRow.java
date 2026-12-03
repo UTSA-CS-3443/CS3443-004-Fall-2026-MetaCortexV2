@@ -8,7 +8,6 @@ package com.regez.regezapp.view;
 
 import com.regez.core.model.content.Lesson;
 import com.regez.core.model.grading.LessonStatus;
-import com.regez.regezapp.controller.LessonText;
 import java.util.Objects;
 import javafx.css.PseudoClass;
 import javafx.geometry.Pos;

@@ -5,7 +5,7 @@
  *           Workspace (TUT-11, TUT-14).
  ************************************************* */
 
-package com.regez.regezapp.controller;
+package com.regez.regezapp.view;
 
 import com.regez.core.model.content.Exercise;
 import java.util.Objects;

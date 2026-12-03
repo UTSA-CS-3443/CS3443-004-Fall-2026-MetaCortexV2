@@ -9,8 +9,7 @@
 
 package com.regez.regezapp.view;
 
-import com.regez.regezapp.controller.FolderScanCoordinator;
-import com.regez.regezapp.controller.ViewOffsetMap;
+import com.regez.core.model.scanning.FileContent;
 import java.nio.file.Path;
 import java.util.Collections;
 import javafx.scene.control.Label;
@@ -78,7 +77,7 @@ public class FileViewPane extends VBox {
      * @param content      the file's text, or the reason it cannot be shown
      * @throws IllegalArgumentException if either argument is null
      */
-    public void show(Path relativePath, FolderScanCoordinator.FileContent content) {
+    public void show(Path relativePath, FileContent content) {
         if (relativePath == null || content == null) {
             throw new IllegalArgumentException("Path and content must not be null");
         }

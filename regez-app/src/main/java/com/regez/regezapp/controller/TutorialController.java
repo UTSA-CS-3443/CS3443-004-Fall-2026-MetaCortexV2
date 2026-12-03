@@ -15,7 +15,9 @@ import com.regez.core.model.storage.ProgressStore;
 import com.regez.core.model.tutorial.LessonNavigator;
 import com.regez.core.model.tutorial.LessonProgress;
 import com.regez.regezapp.view.ExerciseAccordion;
+import com.regez.regezapp.view.ExerciseActions;
 import com.regez.regezapp.view.LessonSidebarRow;
+import com.regez.regezapp.view.LessonText;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -106,7 +108,7 @@ public class TutorialController {
         resetFlow =
                 new LessonResetFlow(newProgress, this::confirmReset, this::stopExerciseGrading, this::showResetFailed);
         exercises = new ExerciseAccordion(
-                exerciseList, store, grader, new ExerciseActions(this::refresh, openExerciseFlow::open));
+                exerciseList, store, grader::grade, new ExerciseActions(this::refresh, openExerciseFlow::open));
         rows = List.copyOf(newRows);
         lessonList
                 .getChildren()

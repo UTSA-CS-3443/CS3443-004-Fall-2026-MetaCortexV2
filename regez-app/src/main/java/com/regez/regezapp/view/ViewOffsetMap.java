@@ -4,7 +4,7 @@
  *           each \r\n line break as a single \n.
  ************************************************* */
 
-package com.regez.regezapp.controller;
+package com.regez.regezapp.view;
 
 import java.util.Arrays;
 
@@ -14,7 +14,7 @@ import java.util.Arrays;
  * keeps its length; each \r\n loses one character, so every \r\n before
  * a match shifts it one character later in the view unless converted.
  */
-public final class ViewOffsetMap {
+final class ViewOffsetMap {
 
     private static final String CRLF = "\r\n";
 
@@ -32,7 +32,7 @@ public final class ViewOffsetMap {
      * @return the map for that text
      * @throws IllegalArgumentException if text is null
      */
-    public static ViewOffsetMap of(String text) {
+    static ViewOffsetMap of(String text) {
         if (text == null) {
             throw new IllegalArgumentException("Text must not be null");
         }
@@ -51,7 +51,7 @@ public final class ViewOffsetMap {
     }
 
     /** @return a map for text with no \r\n, which leaves offsets as they are */
-    public static ViewOffsetMap none() {
+    static ViewOffsetMap none() {
         return NONE;
     }
 
@@ -62,7 +62,7 @@ public final class ViewOffsetMap {
      * @param offset an offset in the original text, 0 or more
      * @return the matching offset in the view
      */
-    public int toView(int offset) {
+    int toView(int offset) {
         // Each \r\n starting before the offset is one character shorter in the view.
         int found = Arrays.binarySearch(crlfStarts, offset);
         int before = found >= 0 ? found : -found - 1;

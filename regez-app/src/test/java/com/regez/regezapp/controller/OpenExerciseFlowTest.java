@@ -6,7 +6,7 @@
 
 package com.regez.regezapp.controller;
 
-import static com.regez.regezapp.controller.ExerciseFixtures.HEX_DIGIT;
+import static com.regez.regezapp.view.ExerciseFixtures.HEX_DIGIT;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;

@@ -5,7 +5,7 @@
  *           line (TUT-4, TUT-6, TUT-8, TUT-12).
  ************************************************* */
 
-package com.regez.regezapp.controller;
+package com.regez.regezapp.view;
 
 import com.regez.core.model.grading.ExerciseStatus;
 import com.regez.core.model.grading.GradeResult;
@@ -20,7 +20,7 @@ import java.util.Objects;
  * Text for the exercise accordion. Core grades the pattern; this class
  * only words the result and maps it onto the chips.
  */
-public final class ExerciseText {
+final class ExerciseText {
 
     private static final String SOLVED_LABEL = "Solved";
     private static final String NOT_STARTED_LABEL = "Not started";
@@ -37,18 +37,18 @@ public final class ExerciseText {
     private static final String FAILURE_FALLBACK = "A test string does not give the expected result.";
 
     /** Shown when grading itself failed unexpectedly. */
-    public static final String GRADING_FAILED_MESSAGE = "This pattern could not be checked. Edit it or try again.";
+    static final String GRADING_FAILED_MESSAGE = "This pattern could not be checked. Edit it or try again.";
 
     /** Shown when a Submit could not be saved. */
-    public static final String SUBMIT_SAVE_FAILED_MESSAGE = "Your answer could not be saved. "
+    static final String SUBMIT_SAVE_FAILED_MESSAGE = "Your answer could not be saved. "
             + "Check that the RegEz storage folder can be read and written, then press Submit again.";
 
     /** Shown while the pattern could not be saved. */
-    public static final String PATTERN_SAVE_FAILED_MESSAGE =
+    static final String PATTERN_SAVE_FAILED_MESSAGE =
             "Your pattern is not being saved. " + "Check that the RegEz storage folder can be read and written.";
 
     /** How the feedback line is styled. */
-    public enum FeedbackKind {
+    enum FeedbackKind {
         /** Nothing to say yet, such as before a pattern is typed. */
         NONE,
         /** The pattern does not compile (TUT-12), or it could not be checked or saved. */
@@ -67,7 +67,7 @@ public final class ExerciseText {
      * @param kind how the line is styled
      * @param text what it says: empty exactly when kind is NONE
      */
-    public record Feedback(FeedbackKind kind, String text) {
+    record Feedback(FeedbackKind kind, String text) {
 
         /** Feedback that shows nothing. */
         static final Feedback NONE = new Feedback(FeedbackKind.NONE, "");
@@ -79,7 +79,7 @@ public final class ExerciseText {
          * @throws IllegalArgumentException if text is empty for a kind other
          *     than NONE, or not empty for NONE
          */
-        public Feedback {
+        Feedback {
             Objects.requireNonNull(kind, "kind");
             Objects.requireNonNull(text, "text");
             if ((kind == FeedbackKind.NONE) != text.isEmpty()) {
@@ -98,7 +98,7 @@ public final class ExerciseText {
      * @return text such as "4 of 5 passing"
      * @throws IllegalArgumentException if passedCount is negative or above totalCount
      */
-    public static String passingSummary(int passedCount, int totalCount) {
+    static String passingSummary(int passedCount, int totalCount) {
         if (passedCount < 0 || passedCount > totalCount) {
             throw new IllegalArgumentException("Passed count " + passedCount + " is outside 0 to " + totalCount);
         }
@@ -116,7 +116,7 @@ public final class ExerciseText {
      *     submitted; otherwise "Not started"
      * @throws NullPointerException if status is null
      */
-    public static String collapsedSummary(ExerciseStatus status, GradeResult result, int totalCount) {
+    static String collapsedSummary(ExerciseStatus status, GradeResult result, int totalCount) {
         Objects.requireNonNull(status, "status");
         if (status == ExerciseStatus.SOLVED) {
             return SOLVED_LABEL;
@@ -140,7 +140,7 @@ public final class ExerciseText {
      * @param chipCount the number of chips
      * @return one outcome per chip; "not checked" for every chip without a result
      */
-    public static List<TestCaseOutcome> chipOutcomes(GradeResult result, int chipCount) {
+    static List<TestCaseOutcome> chipOutcomes(GradeResult result, int chipCount) {
         List<GradeTestCaseResult> results = result == null ? List.of() : result.results();
         List<TestCaseOutcome> outcomes = new ArrayList<>(chipCount);
         for (int i = 0; i < chipCount; i++) {
@@ -157,7 +157,7 @@ public final class ExerciseText {
      * @return "Pass", "Fail", or "Not checked"
      * @throws NullPointerException if outcome is null
      */
-    public static String outcomeLabel(TestCaseOutcome outcome) {
+    static String outcomeLabel(TestCaseOutcome outcome) {
         return switch (Objects.requireNonNull(outcome, "outcome")) {
             case PASS -> PASS_LABEL;
             case FAIL -> FAIL_LABEL;
@@ -172,7 +172,7 @@ public final class ExerciseText {
      * @return the string, or "(empty string)" if it is empty
      * @throws NullPointerException if testString is null
      */
-    public static String displayString(String testString) {
+    static String displayString(String testString) {
         return Objects.requireNonNull(testString, "testString").isEmpty() ? EMPTY_STRING_LABEL : testString;
     }
 
@@ -186,7 +186,7 @@ public final class ExerciseText {
      *     failing test string's message; a success line; or nothing
      * @throws NullPointerException if status is null
      */
-    public static Feedback feedback(GradeResult result, ExerciseStatus status) {
+    static Feedback feedback(GradeResult result, ExerciseStatus status) {
         Objects.requireNonNull(status, "status");
         if (result == null) {
             return Feedback.NONE;

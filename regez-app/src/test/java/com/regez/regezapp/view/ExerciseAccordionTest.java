@@ -8,10 +8,10 @@
 
 package com.regez.regezapp.view;
 
-import static com.regez.regezapp.controller.ExerciseFixtures.HEX_DIGIT;
-import static com.regez.regezapp.controller.ExerciseFixtures.LOWERCASE_ONLY_PATTERN;
-import static com.regez.regezapp.controller.ExerciseFixtures.PASSING_PATTERN;
-import static com.regez.regezapp.controller.ExerciseFixtures.grade;
+import static com.regez.regezapp.view.ExerciseFixtures.HEX_DIGIT;
+import static com.regez.regezapp.view.ExerciseFixtures.LOWERCASE_ONLY_PATTERN;
+import static com.regez.regezapp.view.ExerciseFixtures.PASSING_PATTERN;
+import static com.regez.regezapp.view.ExerciseFixtures.grade;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
@@ -26,8 +26,7 @@ import com.regez.core.model.matching.MatchMode;
 import com.regez.core.model.storage.ExerciseProgress;
 import com.regez.core.model.storage.InMemoryProgressStore;
 import com.regez.core.model.storage.ProgressStore;
-import com.regez.regezapp.controller.ExerciseFixtures;
-import com.regez.regezapp.controller.ExerciseState;
+import com.regez.core.model.tutorial.ExerciseState;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 

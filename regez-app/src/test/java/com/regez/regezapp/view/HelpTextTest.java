@@ -4,7 +4,7 @@
  *           (TUT-9, TUT-10).
  ************************************************* */
 
-package com.regez.regezapp.controller;
+package com.regez.regezapp.view;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 

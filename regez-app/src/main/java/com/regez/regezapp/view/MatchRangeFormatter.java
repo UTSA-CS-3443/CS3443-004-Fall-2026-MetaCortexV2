@@ -4,7 +4,7 @@
  *           and the notice shown past the 10,000 cap.
  ************************************************* */
 
-package com.regez.regezapp.controller;
+package com.regez.regezapp.view;
 
 import com.regez.core.model.matching.MatchList;
 
@@ -13,7 +13,7 @@ import com.regez.core.model.matching.MatchList;
  * listed rows, so it ends at 10,000 once the cap is hit; the header total
  * and the cap notice give the true count.
  */
-public final class MatchRangeFormatter {
+final class MatchRangeFormatter {
 
     private MatchRangeFormatter() {}
 
@@ -21,7 +21,7 @@ public final class MatchRangeFormatter {
      * @param totalCount every match found
      * @return e.g. "7 total" or "52,310 total"
      */
-    public static String total(long totalCount) {
+    static String total(long totalCount) {
         return String.format("%,d total", totalCount);
     }
 
@@ -32,7 +32,7 @@ public final class MatchRangeFormatter {
      * @return e.g. "1-3 of 7", "4 of 7" for a single row, or "" when there
      *         are no rows
      */
-    public static String range(int firstVisible, int lastVisible, int rowCount) {
+    static String range(int firstVisible, int lastVisible, int rowCount) {
         if (rowCount <= 0) {
             return "";
         }
@@ -50,7 +50,7 @@ public final class MatchRangeFormatter {
      *         of 52,310 matches. The rest are counted but not listed.", or
      *         "" if every match is listed
      */
-    public static String capNotice(MatchList list) {
+    static String capNotice(MatchList list) {
         if (!list.isCapped()) {
             return "";
         }

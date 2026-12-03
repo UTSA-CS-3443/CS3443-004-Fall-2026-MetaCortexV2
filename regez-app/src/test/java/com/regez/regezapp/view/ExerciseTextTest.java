@@ -4,14 +4,14 @@
  *           (TUT-4, TUT-6, TUT-8, TUT-12).
  ************************************************* */
 
-package com.regez.regezapp.controller;
+package com.regez.regezapp.view;
 
-import static com.regez.regezapp.controller.ExerciseFixtures.HEX_DIGIT;
-import static com.regez.regezapp.controller.ExerciseFixtures.INVALID_PATTERN;
-import static com.regez.regezapp.controller.ExerciseFixtures.LOWERCASE_ONLY_PATTERN;
-import static com.regez.regezapp.controller.ExerciseFixtures.PASSING_PATTERN;
-import static com.regez.regezapp.controller.ExerciseFixtures.UPPERCASE_FAILURE;
-import static com.regez.regezapp.controller.ExerciseFixtures.grade;
+import static com.regez.regezapp.view.ExerciseFixtures.HEX_DIGIT;
+import static com.regez.regezapp.view.ExerciseFixtures.INVALID_PATTERN;
+import static com.regez.regezapp.view.ExerciseFixtures.LOWERCASE_ONLY_PATTERN;
+import static com.regez.regezapp.view.ExerciseFixtures.PASSING_PATTERN;
+import static com.regez.regezapp.view.ExerciseFixtures.UPPERCASE_FAILURE;
+import static com.regez.regezapp.view.ExerciseFixtures.grade;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -21,8 +21,8 @@ import com.regez.core.model.grading.GradeResult;
 import com.regez.core.model.grading.GradeStatus;
 import com.regez.core.model.grading.GradeTestCaseResult;
 import com.regez.core.model.grading.TestCaseOutcome;
-import com.regez.regezapp.controller.ExerciseText.Feedback;
-import com.regez.regezapp.controller.ExerciseText.FeedbackKind;
+import com.regez.regezapp.view.ExerciseText.Feedback;
+import com.regez.regezapp.view.ExerciseText.FeedbackKind;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 

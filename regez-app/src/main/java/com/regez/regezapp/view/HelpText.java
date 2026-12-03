@@ -5,16 +5,16 @@
  *           TUT-10).
  ************************************************* */
 
-package com.regez.regezapp.controller;
+package com.regez.regezapp.view;
 
 /** Words for the hint and solution buttons and panels. */
-public final class HelpText {
+final class HelpText {
 
     /** Heading over the solution panel. */
-    public static final String SOLUTION_HEADING = "SOLUTION";
+    static final String SOLUTION_HEADING = "SOLUTION";
 
     /** Label of the button that copies the solution into the pattern input. */
-    public static final String USE_SOLUTION_LABEL = "Use solution";
+    static final String USE_SOLUTION_LABEL = "Use solution";
 
     private static final String SHOW_HINT_LABEL = "Hint";
     private static final String HIDE_HINT_LABEL = "Hide hint";

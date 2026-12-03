@@ -16,11 +16,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.regez.core.model.io.FileReadResult;
 import com.regez.core.model.io.FileReader;
 import com.regez.core.model.matching.MatchService;
+import com.regez.core.model.scanning.FileContent;
 import com.regez.core.model.scanning.FolderMatchResult;
 import com.regez.core.model.scanning.FolderScanner;
 import com.regez.core.model.scanning.ScanProgressListener;
 import com.regez.core.model.scanning.ScanResult;
 import com.regez.core.model.scanning.ScannedFile;
+import com.regez.regezapp.view.FolderScanListener;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -53,7 +55,7 @@ class FolderScanCoordinatorTest {
     }
 
     /** Records callbacks as short event names, in the order they arrive. */
-    private static final class Recorder implements FolderScanCoordinator.Listener {
+    private static final class Recorder implements FolderScanListener {
         final BlockingQueue<String> events = new LinkedBlockingQueue<>();
         volatile ScanResult lastScan;
         volatile FolderMatchResult lastMatch;
@@ -326,7 +328,7 @@ class FolderScanCoordinatorTest {
         coordinator.scan(tempDir);
         recorder.await("matchFinished");
 
-        FolderScanCoordinator.FileContent content = coordinator.readContent(Path.of("sub/a.txt"));
+        FileContent content = coordinator.readContent(Path.of("sub/a.txt"));
 
         assertEquals("hello", content.text());
         assertNull(content.error());
@@ -373,8 +375,8 @@ class FolderScanCoordinatorTest {
         Recorder recorder = start(new FileReader());
         coordinator.scan(tempDir);
         recorder.await("matchFinished");
-        AtomicReference<FolderScanCoordinator.FileContent> cached = new AtomicReference<>();
-        AtomicReference<FolderScanCoordinator.FileContent> skipped = new AtomicReference<>();
+        AtomicReference<FileContent> cached = new AtomicReference<>();
+        AtomicReference<FileContent> skipped = new AtomicReference<>();
 
         coordinator.readContentAsync(Path.of("a.txt"), cached::set);
         coordinator.readContentAsync(Path.of("blob.bin"), skipped::set);
@@ -397,7 +399,7 @@ class FolderScanCoordinatorTest {
         coordinator.scan(tempDir);
         recorder.await("scanFinished");
         coordinator.shutdown();
-        AtomicReference<FolderScanCoordinator.FileContent> result = new AtomicReference<>();
+        AtomicReference<FileContent> result = new AtomicReference<>();
 
         coordinator.readContentAsync(Path.of("big.txt"), result::set);
 
@@ -406,8 +408,8 @@ class FolderScanCoordinatorTest {
 
     @Test
     void fileContentRequiresExactlyOneField() {
-        assertThrows(IllegalArgumentException.class, () -> new FolderScanCoordinator.FileContent(null, null));
-        assertThrows(IllegalArgumentException.class, () -> new FolderScanCoordinator.FileContent("a", "b"));
+        assertThrows(IllegalArgumentException.class, () -> new FileContent(null, null));
+        assertThrows(IllegalArgumentException.class, () -> new FileContent("a", "b"));
     }
 
     @Test

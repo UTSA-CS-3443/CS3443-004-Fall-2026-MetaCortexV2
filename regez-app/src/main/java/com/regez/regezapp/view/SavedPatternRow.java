@@ -7,7 +7,6 @@
 package com.regez.regezapp.view;
 
 import com.regez.core.model.storage.SavedPattern;
-import com.regez.regezapp.controller.PatternWarning;
 import java.util.Optional;
 import java.util.function.Consumer;
 import javafx.geometry.Bounds;

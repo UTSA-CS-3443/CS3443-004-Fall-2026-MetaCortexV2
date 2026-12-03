@@ -10,9 +10,7 @@ import static com.regez.regezapp.view.TutorialNodes.setShown;
 import static com.regez.regezapp.view.TutorialNodes.styledLabel;
 
 import com.regez.core.model.content.Exercise;
-import com.regez.regezapp.controller.HelpText;
-import com.regez.regezapp.controller.HelpToggles;
-import com.regez.regezapp.controller.HelpToggles.Panel;
+import com.regez.regezapp.view.HelpToggles.Panel;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
