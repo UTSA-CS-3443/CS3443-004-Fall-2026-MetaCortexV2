@@ -26,7 +26,7 @@ public final class ReferenceFilter {
 
     /**
      * Splits a category name into words. A single plain character makes
-     * {@link String#split} skip the regex engine, which app code must not use.
+     * {@link String#split} skip the regex engine.
      */
     private static final String WORD_SEPARATOR = " ";
 
