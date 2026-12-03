@@ -3,14 +3,20 @@
  *           Folder mode: a header with the path
  *           relative to the chosen folder, and the
  *           file's contents with line numbers below
- *           it. Can reveal one match, for the
- *           Matches panel.
+ *           it. Highlights every match in the
+ *           file and can reveal one, for the Matches
+ *           panel.
  ************************************************* */
 
 package com.regez.regezapp.workspace.folder;
 
+import com.regez.core.matching.MatchInfo;
+import com.regez.core.matching.MatchPositions;
+import com.regez.regezapp.workspace.EmptyMatchOverlay;
+import com.regez.regezapp.workspace.HighlightPlanner;
+import com.regez.regezapp.workspace.MatchHighlighter;
 import java.nio.file.Path;
-import java.util.Collections;
+import java.util.List;
 import javafx.scene.control.Label;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
@@ -25,27 +31,42 @@ import org.fxmisc.richtext.util.UndoUtils;
  * Center-column file viewer. Shows a placeholder message until a file is
  * selected, and a message instead of text for files that were skipped or
  * could not be read. The text is a read-only RichTextFX CodeArea (WS-23)
- * with line numbers (WS-20), styled like the Text mode view, so a match
- * can be scrolled to and marked.
+ * with line numbers (WS-20), highlighted the same way as the Text mode
+ * view (WS-21), so a match can be scrolled to and marked.
  */
 public class FileViewPane extends VBox {
 
     private static final String EMPTY_MESSAGE = "Select a file to view it";
 
-    /** Style class of a revealed match; the same one Text mode uses for its selected match. */
-    private static final String REVEALED_STYLE = "match-selected";
+    /** revealedStart and revealedEnd when no match is revealed. */
+    private static final int NONE = -1;
 
     private final Label header = new Label();
     private final CodeArea body = new CodeArea();
     private final VirtualizedScrollPane<CodeArea> bodyScroll = new VirtualizedScrollPane<>(body);
     private final Label message = new Label(EMPTY_MESSAGE);
+    private final EmptyMatchOverlay emptyMatchOverlay = new EmptyMatchOverlay(body);
 
-    /** Range [revealedFrom, revealedTo) carrying the reveal style; empty when nothing is revealed. */
-    private int revealedFrom;
+    /**
+     * Never stale: the view is read-only, and setBodyText() clears the
+     * matches before swapping files, so stored matches always belong to
+     * the shown text.
+     */
+    private final MatchHighlighter highlighter = new MatchHighlighter(body, emptyMatchOverlay, () -> true);
 
-    private int revealedTo;
+    /**
+     * The last revealed match, in the file's text as read, so it can be
+     * selected once the file's matches arrive; NONE when nothing is
+     * revealed.
+     */
+    private int revealedStart = NONE;
 
-    /** Converts offsets in the shown file's text to the view, which turns each \r\n into one \n. */
+    private int revealedEnd = NONE;
+
+    /** Every match in the shown file, as last passed to setMatches(); empty until they arrive. */
+    private MatchPositions fileMatches = MatchPositions.empty();
+
+    /** Maps offsets between the shown file's text and the view, which stores each \r\n as one \n. */
     private ViewOffsetMap offsets = ViewOffsetMap.none();
 
     public FileViewPane() {
@@ -63,7 +84,7 @@ public class FileViewPane extends VBox {
 
         message.getStyleClass().add("screen-note");
 
-        StackPane stack = new StackPane(bodyScroll, message);
+        StackPane stack = new StackPane(bodyScroll, emptyMatchOverlay, message);
         VBox.setVgrow(stack, Priority.ALWAYS);
         getChildren().addAll(header, stack);
         clear();
@@ -103,83 +124,117 @@ public class FileViewPane extends VBox {
     }
 
     /**
-     * Mark one match and scroll it to the middle of the view unless it is
-     * already visible (WS-31). Offsets are clamped to the shown text, in
-     * case the file changed on disk after the scan. Only one match is
-     * marked at a time; revealing another clears the previous mark.
+     * Highlight every match in the shown file (WS-21). Only the lines on
+     * and near the screen are styled (WS-33). A revealed match among them
+     * gets the selected highlight. Called again after each folder match.
+     *
+     * @param matches every match in the shown file, in Matcher.find()
+     *                order and in the file's text as read; empty to clear
+     * @throws IllegalArgumentException if matches is null
+     */
+    public void setMatches(MatchPositions matches) {
+        if (matches == null) {
+            throw new IllegalArgumentException("Matches must not be null");
+        }
+        fileMatches = matches;
+        applyMatches();
+    }
+
+    /**
+     * Give one match the selected highlight and scroll it to the middle
+     * of the view unless it is already visible (WS-31). Offsets are
+     * clamped to the shown text, in case the file changed on disk after
+     * the scan. Only one match is selected at a time; revealing another
+     * returns the previous one to its normal highlight. Until the file's
+     * matches arrive, or if they could not be found (the full match timed
+     * out), the revealed match is highlighted on its own.
      *
      * @param start start offset of the match (inclusive) in the file's
      *              text as read, the text the match ran on; converted
      *              here because the view stores each \r\n as one \n
      * @param end   end offset of the match (exclusive), likewise; equal to
-     *              start for a zero-length match, which only moves the
-     *              caret there
+     *              start for a zero-length match
      */
     public void reveal(int start, int end) {
-        int length = body.getLength();
-        int from = Math.max(0, Math.min(offsets.toView(Math.max(0, start)), length));
-        int to = Math.max(from, Math.min(offsets.toView(Math.max(0, end)), length));
+        revealedStart = start;
+        revealedEnd = end;
+        applyMatches();
 
-        clearReveal();
-        if (to > from) {
-            body.setStyle(from, to, Collections.singletonList(REVEALED_STYLE));
-            revealedFrom = from;
-            revealedTo = to;
-        }
+        int from = Math.max(0, Math.min(offsets.toView(Math.max(0, start)), body.getLength()));
         body.moveTo(from);
-
         int paragraph = body.offsetToPosition(from, Bias.Forward).getMajor();
-        if (!isParagraphVisible(paragraph)) {
+        int[] visible = highlighter.visibleParagraphRange();
+        if (visible == null || paragraph < visible[0] || paragraph > visible[1]) {
             body.showParagraphAtCenter(paragraph);
         }
     }
 
     /**
-     * Replace the shown text and scroll to the top. Replacing the text
-     * also drops any reveal style.
+     * Replace the shown text and scroll to the top. The old file's
+     * matches and reveal are dropped first, so they never land on the
+     * new text.
      *
      * @param text the new text
      */
     private void setBodyText(String text) {
-        revealedFrom = 0;
-        revealedTo = 0;
+        revealedStart = NONE;
+        revealedEnd = NONE;
+        fileMatches = MatchPositions.empty();
+        highlighter.clear();
         body.replaceText(text);
         body.moveTo(0);
         body.showParagraphAtTop(0);
     }
 
     /**
-     * Remove the mark from the last revealed match, for when the matches
-     * it came from are replaced. The view does not scroll.
+     * Remove every highlight, including a revealed match, for when the
+     * pattern or flags change and the highlights no longer belong to them.
      */
-    public void clearReveal() {
-        int to = Math.min(revealedTo, body.getLength());
-        if (revealedFrom < to) {
-            body.setStyle(revealedFrom, to, Collections.emptyList());
-        }
-        revealedFrom = 0;
-        revealedTo = 0;
+    public void clearHighlights() {
+        revealedStart = NONE;
+        revealedEnd = NONE;
+        fileMatches = MatchPositions.empty();
+        applyMatches();
     }
 
     /**
-     * Whether a paragraph is on screen. RichTextFX throws from
-     * lastVisibleParToAllParIndex() when nothing is visible (not laid out
-     * yet, or mid-scroll), so that case counts as not visible.
-     *
-     * @param paragraph index of the paragraph
-     * @return true if it is visible now
+     * Return the last revealed match to its normal highlight, for when
+     * the matches it came from are replaced. The view does not scroll.
      */
-    private boolean isParagraphVisible(int paragraph) {
-        if (body.getVisibleParagraphs().isEmpty()) {
-            return false;
+    public void clearReveal() {
+        revealedStart = NONE;
+        revealedEnd = NONE;
+        applyMatches();
+    }
+
+    /**
+     * Pass the file's matches to the highlighter with the revealed match
+     * selected. Matches the highlighter already holds only need the
+     * selection moved, which skips renumbering every match's color. With
+     * no file matches, a non-empty revealed match is shown alone, so a
+     * chosen Matches row is always marked, as it was before every match
+     * was highlighted.
+     */
+    private void applyMatches() {
+        boolean revealOnly = fileMatches.size() == 0 && revealedEnd > revealedStart;
+        if (revealOnly) {
+            MatchInfo revealed = new MatchInfo(revealedStart, revealedEnd, "");
+            highlighter.setMatches(MatchPositions.of(List.of(revealed)), offsets, 0);
+            return;
         }
-        int first = body.firstVisibleParToAllParIndex();
-        int last = body.lastVisibleParToAllParIndex();
-        return first >= 0 && paragraph >= first && paragraph <= last;
+        int selected = HighlightPlanner.indexOf(fileMatches, revealedStart, revealedEnd);
+        // The empty positions are one shared instance, so identity only shows that
+        // the highlighter holds this file's matches when there are some.
+        if (fileMatches.size() > 0 && highlighter.getMatches() == fileMatches) {
+            highlighter.setSelectedIndex(selected);
+            return;
+        }
+        highlighter.setMatches(fileMatches, offsets, selected);
     }
 
     private void showBody(boolean showText) {
         bodyScroll.setVisible(showText);
+        emptyMatchOverlay.setVisible(showText);
         message.setVisible(!showText);
     }
 }

@@ -6,6 +6,7 @@
 
 package com.regez.regezapp.workspace.folder;
 
+import com.regez.regezapp.workspace.OffsetMapping;
 import java.util.Arrays;
 
 /**
@@ -14,7 +15,7 @@ import java.util.Arrays;
  * keeps its length; each \r\n loses one character, so every \r\n before
  * a match shifts it one character later in the view unless converted.
  */
-final class ViewOffsetMap {
+final class ViewOffsetMap implements OffsetMapping {
 
     private static final String CRLF = "\r\n";
 
@@ -23,8 +24,16 @@ final class ViewOffsetMap {
     /** Sorted offsets of the \r of each \r\n in the original text. */
     private final int[] crlfStarts;
 
+    /** View offset of each \r\n's single \n, in the same order; strictly increasing. */
+    private final int[] viewBreaks;
+
     private ViewOffsetMap(int[] crlfStarts) {
         this.crlfStarts = crlfStarts;
+        viewBreaks = new int[crlfStarts.length];
+        for (int i = 0; i < crlfStarts.length; i++) {
+            // Each earlier \r\n is one character shorter in the view.
+            viewBreaks[i] = crlfStarts[i] - i;
+        }
     }
 
     /**
@@ -62,10 +71,35 @@ final class ViewOffsetMap {
      * @param offset an offset in the original text, 0 or more
      * @return the matching offset in the view
      */
-    int toView(int offset) {
+    @Override
+    public int toView(int offset) {
         // Each \r\n starting before the offset is one character shorter in the view.
-        int found = Arrays.binarySearch(crlfStarts, offset);
-        int before = found >= 0 ? found : -found - 1;
-        return offset - before;
+        return offset - countBefore(crlfStarts, offset);
+    }
+
+    /**
+     * Convert an offset in the view to the original text. An offset on a
+     * line break maps to its \r, so a range ending at a line's end in the
+     * view ends before that line's break in the original.
+     *
+     * @param offset an offset in the view, 0 or more
+     * @return the matching offset in the original text
+     */
+    @Override
+    public int toSource(int offset) {
+        // Each \r\n whose \n is before the offset is one character longer in the original.
+        return offset + countBefore(viewBreaks, offset);
+    }
+
+    /**
+     * Count the entries below a value by binary search.
+     *
+     * @param sorted strictly increasing values
+     * @param value  the value to compare against
+     * @return how many entries of sorted are less than value
+     */
+    private static int countBefore(int[] sorted, int value) {
+        int found = Arrays.binarySearch(sorted, value);
+        return found >= 0 ? found : -found - 1;
     }
 }

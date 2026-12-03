@@ -33,8 +33,6 @@ import java.io.UncheckedIOException;
 import java.lang.System.Logger;
 import java.lang.System.Logger.Level;
 import java.nio.file.Path;
-import java.util.Collection;
-import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -45,7 +43,6 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
-import javafx.beans.InvalidationListener;
 import javafx.css.PseudoClass;
 import javafx.fxml.FXML;
 import javafx.geometry.Bounds;
@@ -72,8 +69,6 @@ import javafx.util.Duration;
 import org.fxmisc.flowless.VirtualizedScrollPane;
 import org.fxmisc.richtext.CodeArea;
 import org.fxmisc.richtext.LineNumberFactory;
-import org.fxmisc.richtext.model.StyleSpans;
-import org.fxmisc.richtext.model.StyleSpansBuilder;
 import org.fxmisc.richtext.model.TwoDimensional.Bias;
 
 /**
@@ -94,19 +89,6 @@ public class WorkspaceController implements WorkspaceContract {
             + "Check that the RegEz storage folder can be read and written.";
 
     private static final String SAVE_FAILED_MESSAGE = "The pattern could not be saved. Please try again.";
-
-    /** Paragraphs styled above and below the visible ones (WS-33). */
-    private static final int HIGHLIGHT_BUFFER_PARAGRAPHS = 50;
-
-    /**
-     * How close the viewport may get to the edge of the highlighted
-     * window before it is restyled. Smaller than the buffer, so a
-     * refresh happens before unstyled lines scroll into view.
-     */
-    private static final int HIGHLIGHT_MARGIN_PARAGRAPHS = 10;
-
-    /** Paragraphs treated as visible before the content view is laid out. */
-    private static final int FALLBACK_VISIBLE_PARAGRAPHS = 60;
 
     @FXML
     private HBox patternFrame;
@@ -211,6 +193,16 @@ public class WorkspaceController implements WorkspaceContract {
     /** Layer above codeScroll that draws zero-length match markers (WS-16). */
     private EmptyMatchOverlay emptyMatchOverlay;
 
+    /**
+     * Highlights codeArea's matches (WS-21, WS-33). Holds the positions of
+     * every match from the last successful run, including those past the
+     * 10,000 the matches list stores; the first 10,000 line up index for
+     * index with the stored list. Empty after an error, a warning, or an
+     * empty pattern. Its selected match is set by moving the caret into a
+     * match or by selectMatch(), and reset by each new match result.
+     */
+    private MatchHighlighter highlighter;
+
     private final MatchService matchService = new MatchService();
     private final PauseTransition debounce = new PauseTransition(DEBOUNCE_DELAY);
     private final ExecutorService executor = Executors.newSingleThreadExecutor(r -> {
@@ -275,7 +267,7 @@ public class WorkspaceController implements WorkspaceContract {
     /**
      * Rows for each mode, kept apart so switching modes shows that mode's
      * last matches until its rematch arrives. textMatchList lines up row
-     * for row with the first entries of currentMatches. FX thread only.
+     * for row with the first entries of the highlighter's matches. FX thread only.
      */
     private MatchList textMatchList = MatchList.empty();
 
@@ -293,48 +285,8 @@ public class WorkspaceController implements WorkspaceContract {
     /** Folder-wide totals, e.g. "12 matches in 3 files", or null when there is nothing to report. */
     private String folderSummary;
 
-    /**
-     * Positions of every match from the last successful run, in text
-     * order (Matcher.find() order), including matches past the 10,000
-     * the matches list stores, so highlights never stop at the cap
-     * (WS-21, WS-33). The first 10,000 line up index for index with the
-     * stored list. Empty after an error, a warning, or an empty pattern.
-     * The highlighter reads this. FX thread only.
-     * Defined up here to initialize the object as empty and not as null.
-     * This prevents errors where reads are run before first match result.
-     */
-    private MatchPositions currentMatches = MatchPositions.empty();
-
-    /**
-     * Color rotation number for each entry of currentMatches, counting
-     * only highlighted (non-empty) matches; see
-     * HighlightPlanner.colorOrdinals. Replaced with currentMatches.
-     * FX thread only.
-     */
-    private int[] currentColorOrdinals = new int[0];
-
-    /** The textVersion that currentMatches were found in. FX thread only. */
+    /** The textVersion that the highlighter's matches were found in. FX thread only. */
     private long matchesTextVersion;
-
-    /**
-     * Index into currentMatches of the selected match, or -1 for none.
-     * Set by moving the caret into a match or by selectMatch(); reset
-     * whenever a new match result arrives. FX thread only.
-     */
-    private int selectedMatchIndex = -1;
-
-    /** Character range [styledFrom, styledTo) that may carry highlight styles. */
-    private int styledFrom;
-
-    private int styledTo;
-
-    /** Paragraph range the current highlights cover, including the buffer. */
-    private int windowFirstParagraph = -1;
-
-    private int windowLastParagraph = -1;
-
-    /** True while a viewport-driven refresh is waiting to run. */
-    private boolean refreshQueued;
 
     private int lastCursorPosition = -1;
 
@@ -532,23 +484,11 @@ public class WorkspaceController implements WorkspaceContract {
      * highlights.
      */
     private void initContentView() {
-        codeArea = new UnstyledInsertCodeArea(this::refreshHighlights);
+        codeArea = new UnstyledInsertCodeArea(() -> highlighter.refresh());
         codeArea.setParagraphGraphicFactory(LineNumberFactory.get(codeArea));
         // Do not observe codeArea.textProperty(): that makes every restyle build
         // and compare the whole document, even though the text is unchanged (#91).
-        codeArea.plainTextChanges().subscribe(change -> {
-            // Edits move existing highlights, and inserted text is never
-            // highlighted, so the styled range moves with the edit.
-            HighlightPlanner.Range styled = HighlightPlanner.rangeAfterEdit(
-                    new HighlightPlanner.Range(styledFrom, styledTo),
-                    change.getPosition(),
-                    change.getRemovalEnd(),
-                    change.getNetLength());
-            styledFrom = styled.start();
-            styledTo = styled.end();
-            setTextContent(codeArea.getText());
-        });
-        codeArea.getVisibleParagraphs().addListener((InvalidationListener) obs -> onViewportChanged());
+        codeArea.plainTextChanges().subscribe(change -> setTextContent(codeArea.getText()));
         codeArea.caretPositionProperty().addListener((obs, old, val) -> onCaretMoved(val));
 
         codeScroll = new VirtualizedScrollPane<>(codeArea);
@@ -558,6 +498,7 @@ public class WorkspaceController implements WorkspaceContract {
         // Stacked directly above the text and below the Folder mode file view.
         emptyMatchOverlay = new EmptyMatchOverlay(codeArea);
         contentHolder.getChildren().add(1, emptyMatchOverlay);
+        highlighter = new MatchHighlighter(codeArea, emptyMatchOverlay, () -> matchesTextVersion == textVersion);
     }
 
     /**
@@ -581,6 +522,12 @@ public class WorkspaceController implements WorkspaceContract {
             if (reveal != null && path.equals(shownFolderFile) && reveal.file().equals(path)) {
                 fileView.reveal(reveal.start(), reveal.end());
             }
+        });
+        folderPane.setOnFileMatchesChanged(fileView::setMatches);
+        folderPane.setOnFileHighlightsStale(() -> {
+            // A row still waiting for its file belongs to the previous match.
+            pendingReveal = null;
+            fileView.clearHighlights();
         });
         folderPane.setOnTotalsChanged(this::showFolderTotals);
         folderPane.setOnMatchesChanged(result -> {
@@ -611,7 +558,8 @@ public class WorkspaceController implements WorkspaceContract {
      */
     private void onMatchRowChosen(MatchRow row) {
         if (!folderMode) {
-            if (row.file() == null && row.matchIndex() < currentMatches.size()) {
+            if (row.file() == null
+                    && row.matchIndex() < highlighter.getMatches().size()) {
                 selectMatch(row.matchIndex());
             }
             return;
@@ -902,12 +850,9 @@ public class WorkspaceController implements WorkspaceContract {
         }
 
         clearState();
-        currentMatches = MatchPositions.empty();
-        currentColorOrdinals = new int[0];
-        // The old index points into the old list, so it means nothing now.
-        selectedMatchIndex = -1;
         // Only called when the result belongs to the current text.
         matchesTextVersion = textVersion;
+        MatchPositions matches = MatchPositions.empty();
 
         if (regex != null && !regex.isEmpty()) {
             if (result.isError()) {
@@ -915,8 +860,7 @@ public class WorkspaceController implements WorkspaceContract {
             } else if (result.hasWarning()) {
                 showWarning(result.getWarning());
             } else if (result.isSuccess()) {
-                currentMatches = result.getAllPositions();
-                currentColorOrdinals = HighlightPlanner.colorOrdinals(currentMatches);
+                matches = result.getAllPositions();
                 if (folderMode) {
                     applyFolderSummary();
                 } else {
@@ -926,7 +870,8 @@ public class WorkspaceController implements WorkspaceContract {
         }
 
         // Errors, warnings, and an empty pattern clear the highlights (WS-13, WS-14).
-        refreshHighlights();
+        // The old selection points into the old matches, so it means nothing now.
+        highlighter.setMatches(matches, OffsetMapping.IDENTITY, -1);
     }
 
     /**
@@ -945,15 +890,16 @@ public class WorkspaceController implements WorkspaceContract {
      *         valid match index
      */
     public void selectMatch(int index) {
-        if (index < -1 || index >= currentMatches.size()) {
+        MatchPositions matches = highlighter.getMatches();
+        if (index < -1 || index >= matches.size()) {
             throw new IllegalArgumentException(
-                    "Match index " + index + " is out of range for " + currentMatches.size() + " matches");
+                    "Match index " + index + " is out of range for " + matches.size() + " matches");
         }
         if (matchesTextVersion != textVersion) {
             return;
         }
         if (index >= 0) {
-            int start = currentMatches.getStart(index);
+            int start = matches.getStart(index);
             // Moving the caret fires onCaretMoved, which picks the match
             // under the caret. Set the index afterwards so a zero-length
             // match stays selected rather than a neighbor ending there.
@@ -974,7 +920,7 @@ public class WorkspaceController implements WorkspaceContract {
         if (matchesTextVersion != textVersion) {
             return;
         }
-        setSelectedMatchIndex(HighlightPlanner.matchIndexAt(currentMatches, position));
+        setSelectedMatchIndex(HighlightPlanner.matchIndexAt(highlighter.getMatches(), position));
     }
 
     /**
@@ -984,11 +930,9 @@ public class WorkspaceController implements WorkspaceContract {
      * @param index the new selected index, or -1 for none
      */
     private void setSelectedMatchIndex(int index) {
-        if (index == selectedMatchIndex) {
+        if (!highlighter.setSelectedIndex(index)) {
             return;
         }
-        selectedMatchIndex = index;
-        refreshHighlights();
         if (!folderMode) {
             // Keep the list in step with the caret; matches past the list
             // cap have no row.
@@ -1003,138 +947,10 @@ public class WorkspaceController implements WorkspaceContract {
      * @param paragraph index of the paragraph to show
      */
     private void scrollIntoView(int paragraph) {
-        int[] visible = visibleParagraphRange();
+        int[] visible = highlighter.visibleParagraphRange();
         if (visible == null || paragraph < visible[0] || paragraph > visible[1]) {
             codeArea.showParagraphAtCenter(paragraph);
         }
-    }
-
-    /**
-     * Restyle the content view so the highlight window covers the
-     * visible paragraphs plus a buffer on each side (WS-21, WS-33).
-     * Styles left over from the previous window are cleared.
-     * Skipped while the stored matches belong to older
-     * text; the rematch scheduled by the edit refreshes them.
-     */
-    private void refreshHighlights() {
-        if (matchesTextVersion != textVersion) {
-            return;
-        }
-
-        int lastParagraph = codeArea.getParagraphs().size() - 1;
-        int[] visible = visibleParagraphRange();
-        int firstVisible;
-        int lastVisible;
-        if (visible == null) {
-            // Not laid out yet, or hidden in Folder mode: style the top of
-            // the text. The viewport listener corrects it once it is shown.
-            firstVisible = 0;
-            lastVisible = Math.min(lastParagraph, FALLBACK_VISIBLE_PARAGRAPHS);
-        } else {
-            firstVisible = visible[0];
-            lastVisible = visible[1];
-        }
-
-        windowFirstParagraph = Math.max(0, firstVisible - HIGHLIGHT_BUFFER_PARAGRAPHS);
-        windowLastParagraph = Math.min(lastParagraph, lastVisible + HIGHLIGHT_BUFFER_PARAGRAPHS);
-        int windowStart = codeArea.getAbsolutePosition(windowFirstParagraph, 0);
-        int windowEnd = codeArea.getAbsolutePosition(
-                windowLastParagraph, codeArea.getParagraph(windowLastParagraph).length());
-
-        HighlightPlanner.Plan plan =
-                HighlightPlanner.plan(currentMatches, currentColorOrdinals, selectedMatchIndex, windowStart, windowEnd);
-
-        int length = codeArea.getLength();
-        int oldStart = Math.min(styledFrom, length);
-        int oldEnd = Math.min(styledTo, length);
-        int applyFrom = windowStart;
-        int applyTo = windowEnd;
-        if (HighlightPlanner.rangesOverlap(oldStart, oldEnd, windowStart, windowEnd)) {
-            // One call clears the old window and styles the new one.
-            applyFrom = Math.min(windowStart, oldStart);
-            applyTo = Math.max(windowEnd, oldEnd);
-        } else if (oldEnd > oldStart) {
-            // Clear separately, so the lines between the windows are not restyled.
-            codeArea.setStyleSpans(oldStart, toStyleSpans(List.of(), oldStart, oldEnd));
-        }
-
-        codeArea.setStyleSpans(applyFrom, toStyleSpans(plan.spans(), applyFrom, applyTo));
-        emptyMatchOverlay.setPositions(plan.emptyMatchPositions());
-
-        styledFrom = windowStart;
-        styledTo = windowEnd;
-    }
-
-    /**
-     * Convert planned spans into RichTextFX style spans covering
-     * [from, to), with no style in the gaps so old highlights clear.
-     *
-     * @param spans planned spans in text order, all inside [from, to)
-     * @param from  first offset to style
-     * @param to    offset just past the last one to style
-     * @return style spans whose total length is to - from
-     */
-    private static StyleSpans<Collection<String>> toStyleSpans(List<HighlightPlanner.Span> spans, int from, int to) {
-        StyleSpansBuilder<Collection<String>> builder = new StyleSpansBuilder<>();
-        int position = from;
-        for (HighlightPlanner.Span span : spans) {
-            if (span.start() > position) {
-                builder.add(Collections.emptyList(), span.start() - position);
-            }
-            builder.add(Collections.singletonList(span.styleClass()), span.end() - span.start());
-            position = span.end();
-        }
-        // Always add the tail, even when empty: the builder needs at least one span.
-        builder.add(Collections.emptyList(), to - position);
-        return builder.create();
-    }
-
-    /**
-     * Called when the visible paragraphs change, from scrolling, resizing,
-     * or edits. Queues a highlight refresh only once the viewport nears
-     * the edge of the highlighted window, so scrolling within the buffer
-     * costs nothing. The refresh runs after the current layout pass,
-     * because restyling inside RichTextFX's layout is not safe.
-     */
-    private void onViewportChanged() {
-        if (refreshQueued) {
-            return;
-        }
-        int[] visible = visibleParagraphRange();
-        if (visible == null) {
-            return;
-        }
-        int lastParagraph = codeArea.getParagraphs().size() - 1;
-        boolean covered = windowFirstParagraph <= Math.max(0, visible[0] - HIGHLIGHT_MARGIN_PARAGRAPHS)
-                && windowLastParagraph >= Math.min(lastParagraph, visible[1] + HIGHLIGHT_MARGIN_PARAGRAPHS);
-        if (covered) {
-            return;
-        }
-        refreshQueued = true;
-        Platform.runLater(() -> {
-            refreshQueued = false;
-            refreshHighlights();
-        });
-    }
-
-    /**
-     * Find the first and last visible paragraphs, as indexes into all
-     * paragraphs. RichTextFX's lastVisibleParToAllParIndex() throws when
-     * no paragraphs are visible, which happens briefly mid-scroll while
-     * cells are recycled, so the empty case is checked first.
-     *
-     * @return {first, last}, or null if none are visible right now
-     */
-    private int[] visibleParagraphRange() {
-        if (codeArea.getVisibleParagraphs().isEmpty()) {
-            return null;
-        }
-        int first = codeArea.firstVisibleParToAllParIndex();
-        int last = codeArea.lastVisibleParToAllParIndex();
-        if (first < 0 || last < 0) {
-            return null;
-        }
-        return new int[] {first, last};
     }
 
     /**

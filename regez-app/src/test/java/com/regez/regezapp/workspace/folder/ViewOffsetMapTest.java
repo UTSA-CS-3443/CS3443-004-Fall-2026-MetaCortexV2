@@ -1,6 +1,7 @@
 /* *************************************************
- *  Purpose: Tests converting file offsets to file
- *           view offsets around \r\n line breaks.
+ *  Purpose: Tests converting between file offsets
+ *           and file view offsets around \r\n line
+ *           breaks.
  ************************************************* */
 
 package com.regez.regezapp.workspace.folder;
@@ -66,5 +67,35 @@ class ViewOffsetMapTest {
     @Test
     void nullTextIsRejected() {
         assertThrows(IllegalArgumentException.class, () -> ViewOffsetMap.of(null));
+    }
+
+    @Test
+    void toSourceWithoutCrlfKeepsOffsets() {
+        assertEquals(2, ViewOffsetMap.of("a\nb").toSource(2));
+        assertEquals(3, ViewOffsetMap.none().toSource(3));
+    }
+
+    @Test
+    void toSourceUndoesToViewOffBreaks() {
+        String text = "x\r\nApache\r\n\r\nend";
+        ViewOffsetMap map = ViewOffsetMap.of(text);
+        for (int i = 0; i <= text.length(); i++) {
+            boolean insideBreak = i > 0 && text.startsWith("\r\n", i - 1);
+            if (!insideBreak) {
+                assertEquals(i, map.toSource(map.toView(i)), "offset " + i);
+            }
+        }
+    }
+
+    @Test
+    void viewLineBreakMapsToItsCarriageReturn() {
+        ViewOffsetMap map = ViewOffsetMap.of("ab\r\ncd");
+        assertEquals(2, map.toSource(2)); // the view's \n stands for the \r\n
+        assertEquals(4, map.toSource(3)); // start of "cd"
+    }
+
+    @Test
+    void toSourceAtEndOfTextAfterFinalCrlf() {
+        assertEquals(4, ViewOffsetMap.of("ab\r\n").toSource(3));
     }
 }

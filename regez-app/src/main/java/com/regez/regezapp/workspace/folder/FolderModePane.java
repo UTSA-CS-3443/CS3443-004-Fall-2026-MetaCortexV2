@@ -3,12 +3,14 @@
  *           read-only path field, Browse and Rescan,
  *           scan progress, the folder tree with match
  *           badges and greyed skipped items, and the
- *           footer summary.
+ *           footer summary. Requests every match in
+ *           the file being viewed, for its highlights.
  ************************************************* */
 
 package com.regez.regezapp.workspace.folder;
 
 import com.regez.core.io.FileReader;
+import com.regez.core.matching.MatchPositions;
 import com.regez.core.matching.MatchService;
 import com.regez.core.scanning.FolderMatchResult;
 import com.regez.core.scanning.FolderScanner;
@@ -45,7 +47,6 @@ public class FolderModePane extends VBox implements FolderScanCoordinator.Listen
     private static final PseudoClass SKIPPED = PseudoClass.getPseudoClass("skipped");
     private static final PseudoClass HAS_MATCHES = PseudoClass.getPseudoClass("has-matches");
 
-    private final MatchService matchService = new MatchService();
     private final FolderScanCoordinator coordinator;
 
     private final TextField pathField = new TextField();
@@ -62,17 +63,36 @@ public class FolderModePane extends VBox implements FolderScanCoordinator.Listen
     private BiConsumer<Path, FolderScanCoordinator.FileContent> onFileSelected = (path, content) -> {};
     private Consumer<String> onTotalsChanged = totals -> {};
     private Consumer<FolderMatchResult> onMatchesChanged = result -> {};
+    private Consumer<MatchPositions> onFileMatchesChanged = matches -> {};
+    private Runnable onFileHighlightsStale = () -> {};
 
     private FolderTreeNode rootNode;
     private Path chosenFolder;
     private Path currentFile;
+
+    /** Text of currentFile as read, or null if it is loading or cannot be shown. */
+    private String currentText;
+
     private boolean showCounts;
     private String patternText = "";
 
     public FolderModePane() {
-        FileReader fileReader = new FileReader();
-        coordinator = new FolderScanCoordinator(
-                new FolderScanner(fileReader, matchService), fileReader, Platform::runLater, this);
+        this(new FileReader());
+    }
+
+    private FolderModePane(FileReader fileReader) {
+        this(fileReader, new FolderScanner(fileReader, new MatchService()));
+    }
+
+    /**
+     * Create the pane around a given scanner, so tests can control when a
+     * folder match finishes.
+     *
+     * @param fileReader reads files whose content was not cached
+     * @param scanner    scans and matches the chosen folder
+     */
+    FolderModePane(FileReader fileReader, FolderScanner scanner) {
+        coordinator = new FolderScanCoordinator(scanner, fileReader, Platform::runLater, this);
 
         getStyleClass().add("folder-pane");
 
@@ -138,6 +158,32 @@ public class FolderModePane extends VBox implements FolderScanCoordinator.Listen
     }
 
     /**
+     * Set the receiver of the viewed file's matches, for its highlights.
+     *
+     * @param handler called with every match in the file last passed to
+     *                the file-selected callback, in its text as read; empty
+     *                when the pattern is empty or invalid or the match
+     *                failed. Called again after each folder match finishes
+     *                or fails; not called for a file that could not be read.
+     */
+    public void setOnFileMatchesChanged(Consumer<MatchPositions> handler) {
+        this.onFileMatchesChanged = Objects.requireNonNull(handler, "handler");
+    }
+
+    /**
+     * Set the receiver of the notice that the viewed file's highlights are
+     * out of date.
+     *
+     * @param handler called when a folder match starts, such as after a
+     *                pattern or flag change; every highlight in the viewed
+     *                file belongs to the previous match, and new ones arrive
+     *                through the file-matches callback once it finishes
+     */
+    public void setOnFileHighlightsStale(Runnable handler) {
+        this.onFileHighlightsStale = Objects.requireNonNull(handler, "handler");
+    }
+
+    /**
      * Rerun the match stage for a new pattern or flags. Does no regex
      * work itself, so it is safe to call on the FX thread. Callers pass
      * an empty pattern when the pattern is invalid: the Workspace checks
@@ -163,10 +209,19 @@ public class FolderModePane extends VBox implements FolderScanCoordinator.Listen
         if (chosen == null) {
             return;
         }
-        chosenFolder = chosen.toPath();
-        pathField.setText(chosenFolder.toString());
+        scan(chosen.toPath());
+    }
+
+    /**
+     * Show a folder as the chosen one and scan it.
+     *
+     * @param folder the folder to search
+     */
+    void scan(Path folder) {
+        chosenFolder = folder;
+        pathField.setText(folder.toString());
         rescanButton.setDisable(false);
-        coordinator.scan(chosenFolder);
+        coordinator.scan(folder);
     }
 
     private void loadFile(FolderTreeNode node) {
@@ -175,10 +230,31 @@ public class FolderModePane extends VBox implements FolderScanCoordinator.Listen
         }
         Path file = node.getRelativePath();
         currentFile = file;
+        currentText = null;
+        coordinator.cancelFileMatch();
         coordinator.readContentAsync(file, content -> {
             // The read can finish after the user picked another file or a new scan began.
             if (file.equals(currentFile)) {
                 onFileSelected.accept(file, content);
+                currentText = content.text();
+                matchCurrentFile();
+            }
+        });
+    }
+
+    /**
+     * Find every match in the viewed file with the current pattern and
+     * report them, so its highlights cover matches past the 10,000 the
+     * folder match stores (WS-21). Does nothing if no file text is shown.
+     */
+    private void matchCurrentFile() {
+        if (currentText == null) {
+            return;
+        }
+        Path file = currentFile;
+        coordinator.matchFileAsync(currentText, matches -> {
+            if (file.equals(currentFile)) {
+                onFileMatchesChanged.accept(matches);
             }
         });
     }
@@ -187,6 +263,7 @@ public class FolderModePane extends VBox implements FolderScanCoordinator.Listen
     public void onScanStarted(Path folder) {
         rootNode = null;
         currentFile = null;
+        currentText = null;
         showCounts = false;
         tree.setRoot(null);
         footer.setText("");
@@ -218,6 +295,7 @@ public class FolderModePane extends VBox implements FolderScanCoordinator.Listen
     @Override
     public void onMatchStarted() {
         setFailure(null);
+        onFileHighlightsStale.run();
         showProgress("Scanning…", ProgressBar.INDETERMINATE_PROGRESS);
     }
 
@@ -238,10 +316,12 @@ public class FolderModePane extends VBox implements FolderScanCoordinator.Listen
             onTotalsChanged.accept(
                     ScanSummaryFormatter.matchTotals(result.getTotalMatches(), result.getFilesMatched()));
             onMatchesChanged.accept(result);
+            matchCurrentFile();
         } else {
             FolderTreeBuilder.clearCounts(rootNode);
             onTotalsChanged.accept(null);
             onMatchesChanged.accept(null);
+            onFileMatchesChanged.accept(MatchPositions.empty());
         }
         tree.refresh();
 
@@ -264,6 +344,7 @@ public class FolderModePane extends VBox implements FolderScanCoordinator.Listen
         // none of them stay shown or clickable after a failed match.
         onTotalsChanged.accept(null);
         onMatchesChanged.accept(null);
+        onFileMatchesChanged.accept(MatchPositions.empty());
         showCounts = false;
         if (rootNode != null) {
             FolderTreeBuilder.clearCounts(rootNode);

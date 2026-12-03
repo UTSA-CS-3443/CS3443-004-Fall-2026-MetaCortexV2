@@ -2,8 +2,10 @@
  *  Purpose: Tests HighlightPlanner's window clipping,
  *           rotating match colors, selected-match
  *           styling, zero-length marker positions,
- *           binary search, range overlap, and moving
- *           the styled range through edits.
+ *           binary search, range overlap, moving the
+ *           styled range through edits, planning
+ *           through an offset mapping, and finding a
+ *           match by its range.
  ************************************************* */
 
 package com.regez.regezapp.workspace;
@@ -456,5 +458,93 @@ class HighlightPlannerTest {
         assertThrows(IllegalArgumentException.class, () -> HighlightPlanner.plan(noMatches, none, -1, -1, 10));
         assertThrows(IllegalArgumentException.class, () -> HighlightPlanner.plan(noMatches, none, -1, 10, 5));
         assertThrows(IllegalArgumentException.class, () -> HighlightPlanner.colorOrdinals(null));
+    }
+
+    /**
+     * A mapping for a source text with one \r\n starting at crlfStart,
+     * which the view stores as a single \n.
+     */
+    private static OffsetMapping crlfAt(int crlfStart) {
+        return new OffsetMapping() {
+            @Override
+            public int toView(int sourceOffset) {
+                return sourceOffset > crlfStart ? sourceOffset - 1 : sourceOffset;
+            }
+
+            @Override
+            public int toSource(int viewOffset) {
+                return viewOffset > crlfStart ? viewOffset + 1 : viewOffset;
+            }
+        };
+    }
+
+    /** Plan through a mapping, with color ordinals computed from the matches. */
+    private static Plan mappedPlan(
+            List<MatchInfo> matches, int selectedIndex, int windowStart, int windowEnd, OffsetMapping mapping) {
+        MatchPositions positions = positions(matches);
+        return HighlightPlanner.plan(
+                positions, HighlightPlanner.colorOrdinals(positions), selectedIndex, windowStart, windowEnd, mapping);
+    }
+
+    @Test
+    void mappedPlanShiftsMatchesAfterALineBreak() {
+        // Source "ab\r\ncd", view "ab\ncd".
+        Plan result = mappedPlan(List.of(match(0, 2), match(4, 6)), -1, 0, 5, crlfAt(2));
+        assertEquals(List.of(new Span(0, 2, color(0)), new Span(3, 5, color(1))), result.spans());
+    }
+
+    @Test
+    void mappedPlanKeepsBreakMatchAndDropsCarriageReturnOnly() {
+        // "\r\n" becomes the view's \n; a lone "\r" has no character in the view.
+        assertEquals(
+                List.of(new Span(2, 3, color(0))),
+                mappedPlan(List.of(match(2, 4)), -1, 0, 5, crlfAt(2)).spans());
+        assertEquals(
+                List.of(), mappedPlan(List.of(match(2, 3)), -1, 0, 5, crlfAt(2)).spans());
+    }
+
+    @Test
+    void mappedPlanMapsMarkersAndKeepsSelection() {
+        Plan result = mappedPlan(List.of(match(0, 2), empty(4), match(4, 6)), 2, 0, 5, crlfAt(2));
+        assertEquals(List.of(new Span(0, 2, color(0)), new Span(3, 5, SELECTED)), result.spans());
+        assertEquals(List.of(3), result.emptyMatchPositions());
+    }
+
+    @Test
+    void mappedPlanClipsToTheMappedWindow() {
+        // View window [3, 4) is source [4, 5): only the "c" of "cd".
+        Plan result = mappedPlan(List.of(match(0, 2), match(4, 6)), -1, 3, 4, crlfAt(2));
+        assertEquals(List.of(new Span(3, 4, color(1))), result.spans());
+    }
+
+    @Test
+    void identityMappingPlansLikeThePlainOverload() {
+        List<MatchInfo> matches = List.of(match(1, 3), empty(5), match(6, 9));
+        assertEquals(plan(matches, 2, 0, 10), mappedPlan(matches, 2, 0, 10, OffsetMapping.IDENTITY));
+    }
+
+    @Test
+    void indexOfFindsTheMatchWithThatRange() {
+        MatchPositions matches = positions(List.of(match(0, 2), empty(2), match(5, 8)));
+        assertEquals(0, HighlightPlanner.indexOf(matches, 0, 2));
+        assertEquals(1, HighlightPlanner.indexOf(matches, 2, 2));
+        assertEquals(2, HighlightPlanner.indexOf(matches, 5, 8));
+    }
+
+    @Test
+    void indexOfWithoutThatRangeIsNone() {
+        MatchPositions matches = positions(List.of(match(0, 2), match(5, 8)));
+        assertEquals(-1, HighlightPlanner.indexOf(matches, 0, 1));
+        assertEquals(-1, HighlightPlanner.indexOf(matches, 3, 4));
+        assertEquals(-1, HighlightPlanner.indexOf(matches, -1, -1));
+        assertEquals(-1, HighlightPlanner.indexOf(MatchPositions.empty(), 0, 2));
+    }
+
+    @Test
+    void mappedPlanAndIndexOfRejectNulls() {
+        MatchPositions oneMatch = positions(List.of(match(0, 1)));
+        int[] ordinals = HighlightPlanner.colorOrdinals(oneMatch);
+        assertThrows(IllegalArgumentException.class, () -> HighlightPlanner.plan(oneMatch, ordinals, -1, 0, 1, null));
+        assertThrows(IllegalArgumentException.class, () -> HighlightPlanner.indexOf(null, 0, 1));
     }
 }

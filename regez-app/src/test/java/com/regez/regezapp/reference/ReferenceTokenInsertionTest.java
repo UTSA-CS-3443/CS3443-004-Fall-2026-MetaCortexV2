@@ -35,7 +35,7 @@ import org.junit.jupiter.api.condition.EnabledIf;
 import org.junit.jupiter.api.io.TempDir;
 
 /** Runs on Linux with a display, or with -Dregez.fx.tests=true on macOS/Linux. */
-@EnabledIf("hasDisplay")
+@EnabledIf("com.regez.regezapp.FxTestSupport#hasDisplay")
 class ReferenceTokenInsertionTest {
     @TempDir
     Path temporaryHome;
@@ -45,21 +45,6 @@ class ReferenceTokenInsertionTest {
     private Node workspace;
     private TextField pattern;
     private WorkspaceContract workspaceApi;
-
-    /**
-     * CI supplies DISPLAY on Linux. macOS runs are opt-in. Windows is excluded
-     * because redirecting user.home does not isolate its APPDATA storage.
-     *
-     * @return true when these tests have a supported display environment
-     */
-    static boolean hasDisplay() {
-        String os = System.getProperty("os.name");
-        String display = System.getenv("DISPLAY");
-        boolean linux = os.startsWith("Linux");
-        boolean mac = os.startsWith("Mac");
-        return (linux && display != null && !display.isBlank())
-                || ((linux || mac) && Boolean.getBoolean("regez.fx.tests"));
-    }
 
     /**
      * Opens the real shell using temporary storage and shows Workspace.
