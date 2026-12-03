@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.regez.core.grading.LessonStatus;
+import com.regez.core.model.grading.LessonStatus;
 import org.junit.jupiter.api.Test;
 
 class LessonTextTest {

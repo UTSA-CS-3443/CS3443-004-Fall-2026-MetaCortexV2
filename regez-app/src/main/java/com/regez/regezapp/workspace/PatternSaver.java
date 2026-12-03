@@ -8,8 +8,8 @@
 
 package com.regez.regezapp.workspace;
 
-import com.regez.core.storage.PatternStore;
-import com.regez.core.storage.SavedPattern;
+import com.regez.core.model.storage.PatternStore;
+import com.regez.core.model.storage.SavedPattern;
 import java.util.Objects;
 import java.util.Optional;
 

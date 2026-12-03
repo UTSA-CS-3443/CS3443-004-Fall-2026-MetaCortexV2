@@ -10,9 +10,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.regez.core.content.JsonContentLoader;
-import com.regez.core.content.ReferenceCategory;
-import com.regez.core.content.ReferenceToken;
+import com.regez.core.model.content.JsonContentLoader;
+import com.regez.core.model.content.ReferenceCategory;
+import com.regez.core.model.content.ReferenceToken;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 

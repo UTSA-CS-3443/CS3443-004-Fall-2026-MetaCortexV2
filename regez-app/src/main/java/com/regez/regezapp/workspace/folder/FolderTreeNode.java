@@ -8,7 +8,7 @@
 
 package com.regez.regezapp.workspace.folder;
 
-import com.regez.core.scanning.SkipReason;
+import com.regez.core.model.scanning.SkipReason;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;

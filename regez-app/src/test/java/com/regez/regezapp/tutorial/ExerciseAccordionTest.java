@@ -19,13 +19,13 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.regez.core.content.Exercise;
-import com.regez.core.content.Lesson;
-import com.regez.core.grading.ExerciseStatus;
-import com.regez.core.matching.MatchMode;
-import com.regez.core.storage.ExerciseProgress;
-import com.regez.core.storage.InMemoryProgressStore;
-import com.regez.core.storage.ProgressStore;
+import com.regez.core.model.content.Exercise;
+import com.regez.core.model.content.Lesson;
+import com.regez.core.model.grading.ExerciseStatus;
+import com.regez.core.model.matching.MatchMode;
+import com.regez.core.model.storage.ExerciseProgress;
+import com.regez.core.model.storage.InMemoryProgressStore;
+import com.regez.core.model.storage.ProgressStore;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 

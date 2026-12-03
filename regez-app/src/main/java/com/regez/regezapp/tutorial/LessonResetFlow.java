@@ -6,8 +6,8 @@
 
 package com.regez.regezapp.tutorial;
 
-import com.regez.core.content.Lesson;
-import com.regez.core.tutorial.LessonProgress;
+import com.regez.core.model.content.Lesson;
+import com.regez.core.model.tutorial.LessonProgress;
 import java.io.UncheckedIOException;
 import java.lang.System.Logger;
 import java.lang.System.Logger.Level;

@@ -8,16 +8,16 @@
 
 package com.regez.regezapp.shell;
 
-import com.regez.core.content.JsonContentLoader;
-import com.regez.core.storage.InMemoryProgressStore;
-import com.regez.core.storage.InMemorySettings;
-import com.regez.core.storage.JsonPatternStore;
-import com.regez.core.storage.JsonProgressStore;
-import com.regez.core.storage.JsonSettings;
-import com.regez.core.storage.PatternStore;
-import com.regez.core.storage.ProgressStore;
-import com.regez.core.storage.Settings;
-import com.regez.core.storage.StorageLocation;
+import com.regez.core.model.content.JsonContentLoader;
+import com.regez.core.model.storage.InMemoryProgressStore;
+import com.regez.core.model.storage.InMemorySettings;
+import com.regez.core.model.storage.JsonPatternStore;
+import com.regez.core.model.storage.JsonProgressStore;
+import com.regez.core.model.storage.JsonSettings;
+import com.regez.core.model.storage.PatternStore;
+import com.regez.core.model.storage.ProgressStore;
+import com.regez.core.model.storage.Settings;
+import com.regez.core.model.storage.StorageLocation;
 import com.regez.regezapp.reference.ReferenceController;
 import com.regez.regezapp.tutorial.TutorialController;
 import com.regez.regezapp.welcome.WelcomeController;

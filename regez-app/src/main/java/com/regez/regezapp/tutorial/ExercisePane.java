@@ -13,12 +13,12 @@ package com.regez.regezapp.tutorial;
 import static com.regez.regezapp.tutorial.TutorialNodes.setShown;
 import static com.regez.regezapp.tutorial.TutorialNodes.styledLabel;
 
-import com.regez.core.content.Exercise;
-import com.regez.core.content.TestString;
-import com.regez.core.grading.ExerciseStatus;
-import com.regez.core.grading.GradeResult;
-import com.regez.core.grading.GradeStatus;
-import com.regez.core.grading.TestCaseOutcome;
+import com.regez.core.model.content.Exercise;
+import com.regez.core.model.content.TestString;
+import com.regez.core.model.grading.ExerciseStatus;
+import com.regez.core.model.grading.GradeResult;
+import com.regez.core.model.grading.GradeStatus;
+import com.regez.core.model.grading.TestCaseOutcome;
 import com.regez.regezapp.tutorial.ExerciseGrader.GradingHandle;
 import com.regez.regezapp.tutorial.ExerciseText.Feedback;
 import com.regez.regezapp.tutorial.ExerciseText.FeedbackKind;

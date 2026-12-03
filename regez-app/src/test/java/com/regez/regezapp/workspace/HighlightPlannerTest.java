@@ -15,8 +15,8 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.regez.core.matching.MatchInfo;
-import com.regez.core.matching.MatchPositions;
+import com.regez.core.model.matching.MatchInfo;
+import com.regez.core.model.matching.MatchPositions;
 import com.regez.regezapp.workspace.HighlightPlanner.Plan;
 import com.regez.regezapp.workspace.HighlightPlanner.Range;
 import com.regez.regezapp.workspace.HighlightPlanner.Span;

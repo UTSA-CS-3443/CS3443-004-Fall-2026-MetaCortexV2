@@ -6,11 +6,11 @@
 
 package com.regez.regezapp.workspace.matches;
 
-import com.regez.core.io.LineIndex;
-import com.regez.core.matching.MatchInfo;
-import com.regez.core.matching.MatchServiceResult;
-import com.regez.core.scanning.FileMatchResult;
-import com.regez.core.scanning.FolderMatchResult;
+import com.regez.core.model.io.LineIndex;
+import com.regez.core.model.matching.MatchInfo;
+import com.regez.core.model.matching.MatchServiceResult;
+import com.regez.core.model.scanning.FileMatchResult;
+import com.regez.core.model.scanning.FolderMatchResult;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;

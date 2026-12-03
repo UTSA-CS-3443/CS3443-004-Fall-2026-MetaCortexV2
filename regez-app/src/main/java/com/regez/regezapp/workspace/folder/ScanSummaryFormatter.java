@@ -6,7 +6,7 @@
 
 package com.regez.regezapp.workspace.folder;
 
-import com.regez.core.scanning.SkipReason;
+import com.regez.core.model.scanning.SkipReason;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.StringJoiner;

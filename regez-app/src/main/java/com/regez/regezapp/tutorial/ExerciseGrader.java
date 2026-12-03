@@ -7,10 +7,10 @@
 
 package com.regez.regezapp.tutorial;
 
-import com.regez.core.content.Exercise;
-import com.regez.core.grading.GradeResult;
-import com.regez.core.grading.Grader;
-import com.regez.core.matching.MatchService;
+import com.regez.core.model.content.Exercise;
+import com.regez.core.model.grading.GradeResult;
+import com.regez.core.model.grading.Grader;
+import com.regez.core.model.matching.MatchService;
 import java.lang.System.Logger;
 import java.lang.System.Logger.Level;
 import java.util.Objects;

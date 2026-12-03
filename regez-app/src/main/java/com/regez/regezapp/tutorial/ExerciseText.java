@@ -7,11 +7,11 @@
 
 package com.regez.regezapp.tutorial;
 
-import com.regez.core.grading.ExerciseStatus;
-import com.regez.core.grading.GradeResult;
-import com.regez.core.grading.GradeStatus;
-import com.regez.core.grading.GradeTestCaseResult;
-import com.regez.core.grading.TestCaseOutcome;
+import com.regez.core.model.grading.ExerciseStatus;
+import com.regez.core.model.grading.GradeResult;
+import com.regez.core.model.grading.GradeStatus;
+import com.regez.core.model.grading.GradeTestCaseResult;
+import com.regez.core.model.grading.TestCaseOutcome;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -133,7 +133,7 @@ final class ExerciseText {
     /**
      * Gives each chip its outcome. Chips are listed should-match first,
      * then should-not-match, which is the order
-     * {@link com.regez.core.content.Exercise#toGradeTestCases} grades them
+     * {@link com.regez.core.model.content.Exercise#toGradeTestCases} grades them
      * in, so they pair up by position.
      *
      * @param result the latest grade, or null if nothing was graded yet

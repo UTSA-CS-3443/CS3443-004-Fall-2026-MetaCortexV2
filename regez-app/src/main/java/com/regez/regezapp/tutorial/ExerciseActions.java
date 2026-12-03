@@ -7,7 +7,7 @@
 
 package com.regez.regezapp.tutorial;
 
-import com.regez.core.content.Exercise;
+import com.regez.core.model.content.Exercise;
 import java.util.Objects;
 import java.util.function.BiConsumer;
 

@@ -6,8 +6,8 @@
 
 package com.regez.regezapp.reference;
 
-import com.regez.core.content.ReferenceCategory;
-import com.regez.core.content.ReferenceToken;
+import com.regez.core.model.content.ReferenceCategory;
+import com.regez.core.model.content.ReferenceToken;
 import java.util.Objects;
 import java.util.function.Consumer;
 import javafx.scene.control.Button;

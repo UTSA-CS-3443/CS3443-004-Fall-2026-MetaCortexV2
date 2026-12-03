@@ -8,9 +8,9 @@
 
 package com.regez.regezapp.tutorial;
 
-import com.regez.core.content.Lesson;
-import com.regez.core.storage.ProgressStore;
-import com.regez.core.tutorial.LessonProgress;
+import com.regez.core.model.content.Lesson;
+import com.regez.core.model.storage.ProgressStore;
+import com.regez.core.model.tutorial.LessonProgress;
 import com.regez.regezapp.tutorial.ExplanationSegments.Segment;
 import com.regez.regezapp.workspace.OverwriteDialog;
 import com.regez.regezapp.workspace.WorkspaceContract;

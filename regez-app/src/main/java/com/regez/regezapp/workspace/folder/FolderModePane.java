@@ -8,11 +8,11 @@
 
 package com.regez.regezapp.workspace.folder;
 
-import com.regez.core.io.FileReader;
-import com.regez.core.matching.MatchService;
-import com.regez.core.scanning.FolderMatchResult;
-import com.regez.core.scanning.FolderScanner;
-import com.regez.core.scanning.ScanResult;
+import com.regez.core.model.io.FileReader;
+import com.regez.core.model.matching.MatchService;
+import com.regez.core.model.scanning.FolderMatchResult;
+import com.regez.core.model.scanning.FolderScanner;
+import com.regez.core.model.scanning.ScanResult;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;

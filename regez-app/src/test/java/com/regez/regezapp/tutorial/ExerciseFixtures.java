@@ -5,16 +5,16 @@
 
 package com.regez.regezapp.tutorial;
 
-import com.regez.core.content.Exercise;
-import com.regez.core.content.TestString;
-import com.regez.core.grading.GradeResult;
-import com.regez.core.grading.GradeStatus;
-import com.regez.core.grading.GradeTestCase;
-import com.regez.core.grading.GradeTestCaseResult;
-import com.regez.core.grading.Grader;
-import com.regez.core.grading.TestCaseOutcome;
-import com.regez.core.matching.MatchMode;
-import com.regez.core.matching.MatchService;
+import com.regez.core.model.content.Exercise;
+import com.regez.core.model.content.TestString;
+import com.regez.core.model.grading.GradeResult;
+import com.regez.core.model.grading.GradeStatus;
+import com.regez.core.model.grading.GradeTestCase;
+import com.regez.core.model.grading.GradeTestCaseResult;
+import com.regez.core.model.grading.Grader;
+import com.regez.core.model.grading.TestCaseOutcome;
+import com.regez.core.model.matching.MatchMode;
+import com.regez.core.model.matching.MatchService;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 

@@ -6,9 +6,9 @@
 
 package com.regez.regezapp.workspace.folder;
 
-import com.regez.core.scanning.FileMatchResult;
-import com.regez.core.scanning.FolderMatchResult;
-import com.regez.core.scanning.ScannedFile;
+import com.regez.core.model.scanning.FileMatchResult;
+import com.regez.core.model.scanning.FolderMatchResult;
+import com.regez.core.model.scanning.ScannedFile;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;

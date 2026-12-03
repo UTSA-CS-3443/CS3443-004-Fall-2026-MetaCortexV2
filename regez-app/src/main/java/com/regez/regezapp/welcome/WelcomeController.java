@@ -7,8 +7,8 @@
 
 package com.regez.regezapp.welcome;
 
-import com.regez.core.storage.PatternStore;
-import com.regez.core.storage.SavedPattern;
+import com.regez.core.model.storage.PatternStore;
+import com.regez.core.model.storage.SavedPattern;
 import com.regez.regezapp.workspace.OverwriteDialog;
 import com.regez.regezapp.workspace.WorkspaceContract;
 import java.io.UncheckedIOException;

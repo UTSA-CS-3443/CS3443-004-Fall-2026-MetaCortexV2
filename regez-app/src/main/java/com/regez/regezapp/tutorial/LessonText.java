@@ -6,7 +6,7 @@
 
 package com.regez.regezapp.tutorial;
 
-import com.regez.core.grading.LessonStatus;
+import com.regez.core.model.grading.LessonStatus;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Objects;

@@ -7,11 +7,11 @@
 
 package com.regez.regezapp.tutorial;
 
-import com.regez.core.content.Exercise;
-import com.regez.core.grading.ExerciseStatus;
-import com.regez.core.grading.GradeResult;
-import com.regez.core.storage.ExerciseProgress;
-import com.regez.core.storage.ProgressStore;
+import com.regez.core.model.content.Exercise;
+import com.regez.core.model.grading.ExerciseStatus;
+import com.regez.core.model.grading.GradeResult;
+import com.regez.core.model.storage.ExerciseProgress;
+import com.regez.core.model.storage.ProgressStore;
 import com.regez.regezapp.tutorial.ExerciseGrader.GradingHandle;
 import java.io.UncheckedIOException;
 import java.lang.System.Logger;

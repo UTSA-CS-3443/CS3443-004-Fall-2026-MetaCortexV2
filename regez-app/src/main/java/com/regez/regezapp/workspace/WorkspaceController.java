@@ -12,16 +12,16 @@
 
 package com.regez.regezapp.workspace;
 
-import com.regez.core.io.FileReadErrorKind;
-import com.regez.core.io.FileReadResult;
-import com.regez.core.io.FileReader;
-import com.regez.core.matching.MatchPositions;
-import com.regez.core.matching.MatchService;
-import com.regez.core.matching.MatchServiceResult;
-import com.regez.core.matching.RegexFlags;
-import com.regez.core.storage.PatternStore;
-import com.regez.core.storage.SavedPattern;
-import com.regez.core.storage.Settings;
+import com.regez.core.model.io.FileReadErrorKind;
+import com.regez.core.model.io.FileReadResult;
+import com.regez.core.model.io.FileReader;
+import com.regez.core.model.matching.MatchPositions;
+import com.regez.core.model.matching.MatchService;
+import com.regez.core.model.matching.MatchServiceResult;
+import com.regez.core.model.matching.RegexFlags;
+import com.regez.core.model.storage.PatternStore;
+import com.regez.core.model.storage.SavedPattern;
+import com.regez.core.model.storage.Settings;
 import com.regez.regezapp.workspace.folder.FileViewPane;
 import com.regez.regezapp.workspace.folder.FolderModePane;
 import com.regez.regezapp.workspace.matches.MatchList;

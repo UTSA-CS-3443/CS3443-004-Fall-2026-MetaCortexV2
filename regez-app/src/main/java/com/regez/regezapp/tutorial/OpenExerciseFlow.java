@@ -8,8 +8,8 @@
 
 package com.regez.regezapp.tutorial;
 
-import com.regez.core.content.Exercise;
-import com.regez.core.grading.GradeTestCase;
+import com.regez.core.model.content.Exercise;
+import com.regez.core.model.grading.GradeTestCase;
 import com.regez.regezapp.workspace.WorkspaceContract;
 import java.util.List;
 import java.util.Objects;

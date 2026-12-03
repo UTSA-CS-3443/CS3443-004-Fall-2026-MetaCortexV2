@@ -8,12 +8,12 @@
 
 package com.regez.regezapp.workspace.folder;
 
-import com.regez.core.io.FileReadResult;
-import com.regez.core.io.FileReader;
-import com.regez.core.scanning.FolderMatchResult;
-import com.regez.core.scanning.FolderScanner;
-import com.regez.core.scanning.ScanResult;
-import com.regez.core.scanning.ScannedFile;
+import com.regez.core.model.io.FileReadResult;
+import com.regez.core.model.io.FileReader;
+import com.regez.core.model.scanning.FolderMatchResult;
+import com.regez.core.model.scanning.FolderScanner;
+import com.regez.core.model.scanning.ScanResult;
+import com.regez.core.model.scanning.ScannedFile;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;

@@ -6,10 +6,10 @@
 
 package com.regez.regezapp.tutorial;
 
-import com.regez.core.content.Exercise;
-import com.regez.core.content.Lesson;
-import com.regez.core.grading.ExerciseStatus;
-import com.regez.core.storage.ProgressStore;
+import com.regez.core.model.content.Exercise;
+import com.regez.core.model.content.Lesson;
+import com.regez.core.model.grading.ExerciseStatus;
+import com.regez.core.model.storage.ProgressStore;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;

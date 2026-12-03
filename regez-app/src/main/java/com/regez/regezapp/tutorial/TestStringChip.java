@@ -7,7 +7,7 @@
 
 package com.regez.regezapp.tutorial;
 
-import com.regez.core.grading.TestCaseOutcome;
+import com.regez.core.model.grading.TestCaseOutcome;
 import java.util.Map;
 import java.util.Objects;
 import javafx.css.PseudoClass;

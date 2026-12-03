@@ -13,10 +13,10 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.regez.core.storage.JsonPatternStore;
-import com.regez.core.storage.JsonSettings;
-import com.regez.core.storage.PatternStore;
-import com.regez.core.storage.SavedPattern;
+import com.regez.core.model.storage.JsonPatternStore;
+import com.regez.core.model.storage.JsonSettings;
+import com.regez.core.model.storage.PatternStore;
+import com.regez.core.model.storage.SavedPattern;
 import com.regez.regezapp.workspace.PatternSaver;
 import com.regez.regezapp.workspace.WorkspaceContract;
 import java.nio.file.Path;

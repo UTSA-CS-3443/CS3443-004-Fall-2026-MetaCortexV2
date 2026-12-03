@@ -8,7 +8,7 @@ package com.regez.regezapp.workspace;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.regez.core.io.FileReadErrorKind;
+import com.regez.core.model.io.FileReadErrorKind;
 import org.junit.jupiter.api.Test;
 
 class FileErrorMessageTest {

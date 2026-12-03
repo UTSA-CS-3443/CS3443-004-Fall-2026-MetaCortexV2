@@ -12,11 +12,11 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.regez.core.matching.MatchServiceResult;
-import com.regez.core.scanning.FileMatchResult;
-import com.regez.core.scanning.FolderMatchResult;
-import com.regez.core.scanning.ScannedFile;
-import com.regez.core.scanning.SkipReason;
+import com.regez.core.model.matching.MatchServiceResult;
+import com.regez.core.model.scanning.FileMatchResult;
+import com.regez.core.model.scanning.FolderMatchResult;
+import com.regez.core.model.scanning.ScannedFile;
+import com.regez.core.model.scanning.SkipReason;
 import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.Test;

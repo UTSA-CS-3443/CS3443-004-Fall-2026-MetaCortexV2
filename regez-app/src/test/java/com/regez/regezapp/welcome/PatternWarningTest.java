@@ -9,7 +9,7 @@ package com.regez.regezapp.welcome;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import com.regez.core.storage.PatternError;
+import com.regez.core.model.storage.PatternError;
 import org.junit.jupiter.api.Test;
 
 class PatternWarningTest {

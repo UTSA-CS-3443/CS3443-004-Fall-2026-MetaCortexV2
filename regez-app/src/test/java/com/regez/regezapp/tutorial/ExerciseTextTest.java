@@ -16,11 +16,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.regez.core.grading.ExerciseStatus;
-import com.regez.core.grading.GradeResult;
-import com.regez.core.grading.GradeStatus;
-import com.regez.core.grading.GradeTestCaseResult;
-import com.regez.core.grading.TestCaseOutcome;
+import com.regez.core.model.grading.ExerciseStatus;
+import com.regez.core.model.grading.GradeResult;
+import com.regez.core.model.grading.GradeStatus;
+import com.regez.core.model.grading.GradeTestCaseResult;
+import com.regez.core.model.grading.TestCaseOutcome;
 import com.regez.regezapp.tutorial.ExerciseText.Feedback;
 import com.regez.regezapp.tutorial.ExerciseText.FeedbackKind;
 import java.util.List;

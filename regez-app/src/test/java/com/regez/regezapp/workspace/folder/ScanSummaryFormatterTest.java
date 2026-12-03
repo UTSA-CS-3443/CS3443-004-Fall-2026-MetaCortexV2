@@ -8,8 +8,8 @@ package com.regez.regezapp.workspace.folder;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import com.regez.core.scanning.ScannedFile;
-import com.regez.core.scanning.SkipReason;
+import com.regez.core.model.scanning.ScannedFile;
+import com.regez.core.model.scanning.SkipReason;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;

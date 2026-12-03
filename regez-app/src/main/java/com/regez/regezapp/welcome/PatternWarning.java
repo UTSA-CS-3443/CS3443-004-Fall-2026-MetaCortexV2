@@ -6,8 +6,8 @@
 
 package com.regez.regezapp.welcome;
 
-import com.regez.core.storage.PatternError;
-import com.regez.core.storage.SavedPattern;
+import com.regez.core.model.storage.PatternError;
+import com.regez.core.model.storage.SavedPattern;
 import java.util.Objects;
 import java.util.Optional;
 

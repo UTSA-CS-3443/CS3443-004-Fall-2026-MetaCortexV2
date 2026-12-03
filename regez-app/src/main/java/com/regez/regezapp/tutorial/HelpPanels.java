@@ -9,7 +9,7 @@ package com.regez.regezapp.tutorial;
 import static com.regez.regezapp.tutorial.TutorialNodes.setShown;
 import static com.regez.regezapp.tutorial.TutorialNodes.styledLabel;
 
-import com.regez.core.content.Exercise;
+import com.regez.core.model.content.Exercise;
 import com.regez.regezapp.tutorial.HelpToggles.Panel;
 import java.util.ArrayList;
 import java.util.List;

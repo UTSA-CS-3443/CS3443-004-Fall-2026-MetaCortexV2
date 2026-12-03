@@ -8,7 +8,7 @@
 
 package com.regez.regezapp.workspace;
 
-import com.regez.core.matching.MatchPositions;
+import com.regez.core.model.matching.MatchPositions;
 import java.util.ArrayList;
 import java.util.List;
 
