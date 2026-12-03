@@ -9,6 +9,7 @@ package com.regez.regezapp.controller;
 
 import com.regez.core.model.storage.PatternStore;
 import com.regez.core.model.storage.SavedPattern;
+import com.regez.regezapp.view.OverwriteDialog;
 import com.regez.regezapp.view.SavedPatternRow;
 import java.io.UncheckedIOException;
 import java.lang.System.Logger;

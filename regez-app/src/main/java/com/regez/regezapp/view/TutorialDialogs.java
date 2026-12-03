@@ -5,7 +5,7 @@
  *           (TUT-15).
  ************************************************* */
 
-package com.regez.regezapp.controller;
+package com.regez.regezapp.view;
 
 import java.lang.System.Logger;
 import java.lang.System.Logger.Level;
@@ -24,7 +24,7 @@ import javafx.stage.Window;
  * Dialogs open in their own window, which does not inherit the main
  * window's stylesheets, so each dialog copies them from its owner.
  */
-final class TutorialDialogs {
+public final class TutorialDialogs {
 
     private static final Logger LOG = System.getLogger(TutorialDialogs.class.getName());
     private static final String DIALOG_CLASS = "rz-dialog";
@@ -55,7 +55,7 @@ final class TutorialDialogs {
      * @return true if the learner chose the reset button
      * @throws NullPointerException if lessonTitle is null
      */
-    static boolean confirmReset(Window owner, String lessonTitle) {
+    public static boolean confirmReset(Window owner, String lessonTitle) {
         Objects.requireNonNull(lessonTitle, "lessonTitle");
         ButtonType reset = new ButtonType(RESET_BUTTON_LABEL, ButtonData.OK_DONE);
         Alert alert = themedAlert(owner, RESET_TITLE, String.format(RESET_HEADER_FORMAT, lessonTitle), RESET_CONTENT);
@@ -76,7 +76,7 @@ final class TutorialDialogs {
      *
      * @param owner the window the dialog belongs to
      */
-    static void showResetFailed(Window owner) {
+    public static void showResetFailed(Window owner) {
         Alert alert = themedAlert(owner, RESET_FAILED_TITLE, RESET_FAILED_HEADER, RESET_FAILED_CONTENT);
         alert.getButtonTypes().setAll(ButtonType.OK);
         alert.showAndWait();

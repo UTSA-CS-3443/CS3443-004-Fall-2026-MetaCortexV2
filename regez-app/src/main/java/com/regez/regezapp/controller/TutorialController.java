@@ -18,6 +18,8 @@ import com.regez.regezapp.view.ExerciseAccordion;
 import com.regez.regezapp.view.ExerciseActions;
 import com.regez.regezapp.view.LessonSidebarRow;
 import com.regez.regezapp.view.LessonText;
+import com.regez.regezapp.view.OverwriteDialog;
+import com.regez.regezapp.view.TutorialDialogs;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;

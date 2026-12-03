@@ -3,7 +3,7 @@
  *           overwriting the Workspace's current state.
  ************************************************* */
 
-package com.regez.regezapp.controller;
+package com.regez.regezapp.view;
 
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonType;

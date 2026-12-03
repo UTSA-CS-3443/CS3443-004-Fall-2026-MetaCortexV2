@@ -31,6 +31,7 @@ import com.regez.regezapp.view.FolderModePane;
 import com.regez.regezapp.view.FolderScanListener;
 import com.regez.regezapp.view.FolderScanRequests;
 import com.regez.regezapp.view.MatchesPanel;
+import com.regez.regezapp.view.SavePatternDialog;
 import com.regez.regezapp.view.UnstyledInsertCodeArea;
 import java.io.File;
 import java.io.UncheckedIOException;

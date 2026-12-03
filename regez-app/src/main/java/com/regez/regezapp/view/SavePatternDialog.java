@@ -5,7 +5,7 @@
  *           entry, and notes a syntax error (WS-50).
  ************************************************* */
 
-package com.regez.regezapp.controller;
+package com.regez.regezapp.view;
 
 import java.util.Optional;
 import javafx.application.Platform;
@@ -22,7 +22,7 @@ import javafx.stage.Window;
  * Builds and shows the save dialog. Returns the name to save under;
  * the caller handles any overwrite confirmation.
  */
-final class SavePatternDialog {
+public final class SavePatternDialog {
 
     /** Shown when the current pattern does not compile. */
     static final String SYNTAX_ERROR_NOTE =
@@ -43,7 +43,7 @@ final class SavePatternDialog {
      * @return the name to save under, or empty if cancelled. "Update"
      *     returns linkedName; "Save" and "Save as new" return the typed name.
      */
-    static Optional<String> show(Window owner, String linkedName, boolean hasSyntaxError) {
+    public static Optional<String> show(Window owner, String linkedName, boolean hasSyntaxError) {
         boolean isLinked = linkedName != null;
         ButtonType update = new ButtonType("Update", ButtonData.OTHER);
         ButtonType saveNew = new ButtonType(isLinked ? "Save as new" : "Save", ButtonData.OK_DONE);
