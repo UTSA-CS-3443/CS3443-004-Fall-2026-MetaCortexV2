@@ -7,6 +7,8 @@
 
 package com.regez.regezapp.workspace.matches;
 
+import com.regez.core.model.matching.MatchList;
+import com.regez.core.model.matching.MatchRow;
 import java.util.function.Consumer;
 import javafx.application.Platform;
 import javafx.beans.InvalidationListener;

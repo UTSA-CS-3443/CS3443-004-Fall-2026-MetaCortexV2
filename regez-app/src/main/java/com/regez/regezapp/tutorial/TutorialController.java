@@ -8,10 +8,12 @@
 
 package com.regez.regezapp.tutorial;
 
+import com.regez.core.model.content.ExplanationSegments;
+import com.regez.core.model.content.ExplanationSegments.Segment;
 import com.regez.core.model.content.Lesson;
 import com.regez.core.model.storage.ProgressStore;
+import com.regez.core.model.tutorial.LessonNavigator;
 import com.regez.core.model.tutorial.LessonProgress;
-import com.regez.regezapp.tutorial.ExplanationSegments.Segment;
 import com.regez.regezapp.workspace.OverwriteDialog;
 import com.regez.regezapp.workspace.WorkspaceContract;
 import java.util.ArrayList;

@@ -8,6 +8,8 @@ package com.regez.regezapp.workspace.folder;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import com.regez.core.model.scanning.FolderTreeBuilder;
+import com.regez.core.model.scanning.FolderTreeNode;
 import com.regez.core.model.scanning.ScannedFile;
 import com.regez.core.model.scanning.SkipReason;
 import java.nio.file.Path;

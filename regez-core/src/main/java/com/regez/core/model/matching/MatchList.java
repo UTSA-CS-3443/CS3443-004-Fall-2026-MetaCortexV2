@@ -4,7 +4,7 @@
  *           the row count once the 10,000 cap is hit.
  ************************************************* */
 
-package com.regez.regezapp.workspace.matches;
+package com.regez.core.model.matching;
 
 import java.util.List;
 

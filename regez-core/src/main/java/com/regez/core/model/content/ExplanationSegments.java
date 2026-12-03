@@ -4,7 +4,7 @@
  *           shown in monospace (TUT-3).
  ************************************************* */
 
-package com.regez.regezapp.tutorial;
+package com.regez.core.model.content;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -14,7 +14,7 @@ import java.util.Objects;
  * Lesson explanations mark regex tokens with backticks, as in
  * "`[abc]` matches a, b, or c". This splits the text at the backticks.
  */
-final class ExplanationSegments {
+public final class ExplanationSegments {
 
     private static final char TOKEN_DELIMITER = '`';
 
@@ -26,7 +26,7 @@ final class ExplanationSegments {
      * @param text the text, without backticks
      * @param isToken true if the text was between backticks
      */
-    record Segment(String text, boolean isToken) {
+    public record Segment(String text, boolean isToken) {
 
         /**
          * Validates the run.
@@ -34,7 +34,7 @@ final class ExplanationSegments {
          * @throws NullPointerException if text is null
          * @throws IllegalArgumentException if text is empty
          */
-        Segment {
+        public Segment {
             Objects.requireNonNull(text, "text");
             if (text.isEmpty()) {
                 throw new IllegalArgumentException("A segment must have text");
@@ -52,7 +52,7 @@ final class ExplanationSegments {
      * @return the runs in order
      * @throws NullPointerException if explanation is null
      */
-    static List<Segment> split(String explanation) {
+    public static List<Segment> split(String explanation) {
         Objects.requireNonNull(explanation, "explanation");
         List<Segment> segments = new ArrayList<>();
         int start = 0;

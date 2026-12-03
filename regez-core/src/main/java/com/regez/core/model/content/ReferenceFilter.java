@@ -4,10 +4,8 @@
  *           query (REF-3).
  ************************************************* */
 
-package com.regez.regezapp.reference;
+package com.regez.core.model.content;
 
-import com.regez.core.model.content.ReferenceCategory;
-import com.regez.core.model.content.ReferenceToken;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -24,7 +22,7 @@ import java.util.Objects;
  * from matching every name. Categories left with no tokens are dropped.
  * The query is always plain text, never a regular expression.
  */
-final class ReferenceFilter {
+public final class ReferenceFilter {
 
     /**
      * Splits a category name into words. A single plain character makes
@@ -46,7 +44,7 @@ final class ReferenceFilter {
      *     tokens unless a word in its name matched; empty if nothing matches
      * @throws NullPointerException if categories or query is null
      */
-    static List<ReferenceCategory> filter(List<ReferenceCategory> categories, String query) {
+    public static List<ReferenceCategory> filter(List<ReferenceCategory> categories, String query) {
         Objects.requireNonNull(categories, "categories");
         String needle = normalize(Objects.requireNonNull(query, "query").strip());
         if (needle.isEmpty()) {

@@ -13,6 +13,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.regez.core.model.matching.MatchInfo;
+import com.regez.core.model.matching.MatchList;
+import com.regez.core.model.matching.MatchRow;
 import com.regez.core.model.matching.MatchServiceResult;
 import com.regez.core.model.scanning.FileMatchResult;
 import com.regez.core.model.scanning.FolderMatchResult;

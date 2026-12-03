@@ -6,9 +6,8 @@
  *           its descendants).
  ************************************************* */
 
-package com.regez.regezapp.workspace.folder;
+package com.regez.core.model.scanning;
 
-import com.regez.core.model.scanning.SkipReason;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;

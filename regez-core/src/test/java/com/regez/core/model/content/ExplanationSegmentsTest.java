@@ -4,12 +4,12 @@
  *           regex tokens show in monospace (TUT-3).
  ************************************************* */
 
-package com.regez.regezapp.tutorial;
+package com.regez.core.model.content;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import com.regez.regezapp.tutorial.ExplanationSegments.Segment;
+import com.regez.core.model.content.ExplanationSegments.Segment;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 

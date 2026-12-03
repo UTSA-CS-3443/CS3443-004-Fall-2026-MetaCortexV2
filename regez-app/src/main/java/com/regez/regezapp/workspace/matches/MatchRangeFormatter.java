@@ -6,6 +6,8 @@
 
 package com.regez.regezapp.workspace.matches;
 
+import com.regez.core.model.matching.MatchList;
+
 /**
  * Text for the Matches panel (WS-30, WS-32, WS-33). The range counts
  * listed rows, so it ends at 10,000 once the cap is hit; the header total

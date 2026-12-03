@@ -12,6 +12,8 @@ import com.regez.core.model.io.FileReader;
 import com.regez.core.model.matching.MatchService;
 import com.regez.core.model.scanning.FolderMatchResult;
 import com.regez.core.model.scanning.FolderScanner;
+import com.regez.core.model.scanning.FolderTreeBuilder;
+import com.regez.core.model.scanning.FolderTreeNode;
 import com.regez.core.model.scanning.ScanResult;
 import java.io.File;
 import java.nio.file.Files;

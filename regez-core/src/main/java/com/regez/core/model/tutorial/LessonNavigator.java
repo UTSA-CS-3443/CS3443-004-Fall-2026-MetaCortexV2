@@ -4,14 +4,14 @@
  *           (TUT-13).
  ************************************************* */
 
-package com.regez.regezapp.tutorial;
+package com.regez.core.model.tutorial;
 
 /**
  * The selected lesson index and the rules for moving it. Holds no
  * JavaFX state, so navigation can be tested without a window; the
  * controller copies this state onto the buttons.
  */
-final class LessonNavigator {
+public final class LessonNavigator {
 
     private final int lessonCount;
     private int selectedIndex;
@@ -22,7 +22,7 @@ final class LessonNavigator {
      * @param lessonCount the number of lessons
      * @throws IllegalArgumentException if lessonCount is less than one
      */
-    LessonNavigator(int lessonCount) {
+    public LessonNavigator(int lessonCount) {
         if (lessonCount < 1) {
             throw new IllegalArgumentException("The tutorial needs at least one lesson, got " + lessonCount);
         }
@@ -30,22 +30,22 @@ final class LessonNavigator {
     }
 
     /** @return the selected lesson's 0-based index */
-    int selectedIndex() {
+    public int selectedIndex() {
         return selectedIndex;
     }
 
     /** @return the number of lessons */
-    int lessonCount() {
+    public int lessonCount() {
         return lessonCount;
     }
 
     /** @return true unless the first lesson is selected */
-    boolean canGoPrevious() {
+    public boolean canGoPrevious() {
         return selectedIndex > 0;
     }
 
     /** @return true unless the last lesson is selected */
-    boolean canGoNext() {
+    public boolean canGoNext() {
         return selectedIndex < lessonCount - 1;
     }
 
@@ -55,7 +55,7 @@ final class LessonNavigator {
      * @param index the lesson's 0-based index
      * @throws IllegalArgumentException if index is outside 0 to lessonCount - 1
      */
-    void select(int index) {
+    public void select(int index) {
         if (index < 0 || index >= lessonCount) {
             throw new IllegalArgumentException("Lesson index " + index + " is outside 0 to " + (lessonCount - 1));
         }
@@ -63,14 +63,14 @@ final class LessonNavigator {
     }
 
     /** Selects the previous lesson; does nothing on the first lesson. */
-    void previous() {
+    public void previous() {
         if (canGoPrevious()) {
             selectedIndex--;
         }
     }
 
     /** Selects the next lesson; does nothing on the last lesson. */
-    void next() {
+    public void next() {
         if (canGoNext()) {
             selectedIndex++;
         }

@@ -11,6 +11,7 @@ package com.regez.regezapp.reference;
 import com.regez.core.model.content.ContentLoadException;
 import com.regez.core.model.content.JsonContentLoader;
 import com.regez.core.model.content.ReferenceCategory;
+import com.regez.core.model.content.ReferenceFilter;
 import com.regez.regezapp.workspace.WorkspaceContract;
 import java.lang.System.Logger;
 import java.lang.System.Logger.Level;

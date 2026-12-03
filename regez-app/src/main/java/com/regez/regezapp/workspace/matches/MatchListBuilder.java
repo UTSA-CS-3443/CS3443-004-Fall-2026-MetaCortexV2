@@ -8,6 +8,8 @@ package com.regez.regezapp.workspace.matches;
 
 import com.regez.core.model.io.LineIndex;
 import com.regez.core.model.matching.MatchInfo;
+import com.regez.core.model.matching.MatchList;
+import com.regez.core.model.matching.MatchRow;
 import com.regez.core.model.matching.MatchServiceResult;
 import com.regez.core.model.scanning.FileMatchResult;
 import com.regez.core.model.scanning.FolderMatchResult;

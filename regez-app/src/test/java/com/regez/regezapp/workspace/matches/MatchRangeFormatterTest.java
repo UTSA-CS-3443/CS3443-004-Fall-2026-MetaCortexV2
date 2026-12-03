@@ -9,6 +9,8 @@ package com.regez.regezapp.workspace.matches;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import com.regez.core.model.matching.MatchList;
+import com.regez.core.model.matching.MatchRow;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;

@@ -3,7 +3,7 @@
  *           match is, and the text to show for it.
  ************************************************* */
 
-package com.regez.regezapp.workspace.matches;
+package com.regez.core.model.matching;
 
 import java.nio.file.Path;
 

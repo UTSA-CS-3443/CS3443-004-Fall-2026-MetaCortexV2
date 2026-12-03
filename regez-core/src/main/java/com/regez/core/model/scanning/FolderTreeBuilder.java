@@ -4,11 +4,8 @@
  *           up into their folders.
  ************************************************* */
 
-package com.regez.regezapp.workspace.folder;
+package com.regez.core.model.scanning;
 
-import com.regez.core.model.scanning.FileMatchResult;
-import com.regez.core.model.scanning.FolderMatchResult;
-import com.regez.core.model.scanning.ScannedFile;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;

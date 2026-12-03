@@ -4,7 +4,7 @@
  *           "Next" can move (TUT-13).
  ************************************************* */
 
-package com.regez.regezapp.tutorial;
+package com.regez.core.model.tutorial;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;

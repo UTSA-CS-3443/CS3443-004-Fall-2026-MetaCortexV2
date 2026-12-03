@@ -4,15 +4,12 @@
  *           the tokens matching a search (REF-3).
  ************************************************* */
 
-package com.regez.regezapp.reference;
+package com.regez.core.model.content;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.regez.core.model.content.JsonContentLoader;
-import com.regez.core.model.content.ReferenceCategory;
-import com.regez.core.model.content.ReferenceToken;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
