@@ -1,0 +1,681 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1772 2377" width="1772" height="2377">
+<rect x="0.0" y="0.0" width="1772.0" height="2377.0" rx="0" fill="#fff" stroke="none" stroke-width="1.1"/>
+<rect x="20.0" y="24.0" width="572.0" height="2283.0" rx="8" fill="#eef4fb" stroke="#9aa5b1" stroke-width="1"/>
+<text x="306.0" y="46.0" font-family="Helvetica, Arial, sans-serif" font-size="17" font-weight="bold" font-style="normal" text-anchor="middle" fill="#111">View</text>
+<text x="306.0" y="62.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="italic" text-anchor="middle" fill="#444">regez-app: com.regez.regezapp.view, and FXML in src/main/resources</text>
+<rect x="662.0" y="24.0" width="360.0" height="2283.0" rx="8" fill="#f3f0fa" stroke="#9aa5b1" stroke-width="1"/>
+<text x="842.0" y="46.0" font-family="Helvetica, Arial, sans-serif" font-size="17" font-weight="bold" font-style="normal" text-anchor="middle" fill="#111">Controller</text>
+<text x="842.0" y="62.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="italic" text-anchor="middle" fill="#444">regez-app: com.regez.regezapp.controller</text>
+<rect x="1124.0" y="24.0" width="628.0" height="2283.0" rx="8" fill="#eef7ee" stroke="#9aa5b1" stroke-width="1"/>
+<text x="1438.0" y="46.0" font-family="Helvetica, Arial, sans-serif" font-size="17" font-weight="bold" font-style="normal" text-anchor="middle" fill="#111">Model</text>
+<text x="1438.0" y="62.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="italic" text-anchor="middle" fill="#444">regez-core: com.regez.core.model</text>
+<rect x="1138.0" y="78.0" width="72.4" height="18.0" rx="0" fill="#fdfdfd" stroke="#222" stroke-width="1.1"/>
+<rect x="1138.0" y="96.0" width="538.0" height="328.0" rx="0" fill="#fdfdfd" stroke="#222" stroke-width="1.1"/>
+<text x="1146.0" y="91.0" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" text-anchor="start" fill="#111">storage</text>
+<rect x="1138.0" y="444.0" width="79.6" height="18.0" rx="0" fill="#fdfdfd" stroke="#222" stroke-width="1.1"/>
+<rect x="1138.0" y="462.0" width="538.0" height="149.0" rx="0" fill="#fdfdfd" stroke="#222" stroke-width="1.1"/>
+<text x="1146.0" y="457.0" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" text-anchor="start" fill="#111">matching</text>
+<rect x="1138.0" y="631.0" width="79.6" height="18.0" rx="0" fill="#fdfdfd" stroke="#222" stroke-width="1.1"/>
+<rect x="1138.0" y="649.0" width="538.0" height="162.0" rx="0" fill="#fdfdfd" stroke="#222" stroke-width="1.1"/>
+<text x="1146.0" y="644.0" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" text-anchor="start" fill="#111">scanning</text>
+<rect x="1138.0" y="831.0" width="36.4" height="18.0" rx="0" fill="#fdfdfd" stroke="#222" stroke-width="1.1"/>
+<rect x="1138.0" y="849.0" width="538.0" height="73.0" rx="0" fill="#fdfdfd" stroke="#222" stroke-width="1.1"/>
+<text x="1146.0" y="844.0" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" text-anchor="start" fill="#111">io</text>
+<rect x="1138.0" y="942.0" width="72.4" height="18.0" rx="0" fill="#fdfdfd" stroke="#222" stroke-width="1.1"/>
+<rect x="1138.0" y="960.0" width="538.0" height="274.0" rx="0" fill="#fdfdfd" stroke="#222" stroke-width="1.1"/>
+<text x="1146.0" y="955.0" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" text-anchor="start" fill="#111">content</text>
+<rect x="1138.0" y="1254.0" width="72.4" height="18.0" rx="0" fill="#fdfdfd" stroke="#222" stroke-width="1.1"/>
+<rect x="1138.0" y="1272.0" width="538.0" height="161.0" rx="0" fill="#fdfdfd" stroke="#222" stroke-width="1.1"/>
+<text x="1146.0" y="1267.0" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" text-anchor="start" fill="#111">grading</text>
+<rect x="1138.0" y="1453.0" width="79.6" height="18.0" rx="0" fill="#fdfdfd" stroke="#222" stroke-width="1.1"/>
+<rect x="1138.0" y="1471.0" width="538.0" height="301.0" rx="0" fill="#fdfdfd" stroke="#222" stroke-width="1.1"/>
+<text x="1146.0" y="1466.0" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" text-anchor="start" fill="#111">tutorial</text>
+<polyline points="580.0,95.0 692.0,95.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="684.0,91.4 692.0,95.0 684.0,98.6" fill="none" stroke="#222" stroke-width="1.2"/>
+<polyline points="580.0,325.0 692.0,325.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="684.0,321.4 692.0,325.0 684.0,328.6" fill="none" stroke="#222" stroke-width="1.2"/>
+<polyline points="580.0,689.0 692.0,689.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="684.0,685.4 692.0,689.0 684.0,692.6" fill="none" stroke="#222" stroke-width="1.2"/>
+<polyline points="580.0,1462.0 692.0,1462.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="684.0,1458.4 692.0,1462.0 684.0,1465.6" fill="none" stroke="#222" stroke-width="1.2"/>
+<polyline points="580.0,2183.0 692.0,2183.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="684.0,2179.4 692.0,2183.0 684.0,2186.6" fill="none" stroke="#222" stroke-width="1.2"/>
+<text x="631.0" y="90.0" font-family="Helvetica, Arial, sans-serif" font-size="9.5" font-weight="normal" font-style="normal" text-anchor="middle" fill="#333">«fx:controller»</text>
+<polyline points="692.0,138.0 676.0,138.0 676.0,2200.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="676.0,342.0 692.0,342.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="684.0,338.4 692.0,342.0 684.0,345.6" fill="none" stroke="#222" stroke-width="1.2"/>
+<polyline points="676.0,706.0 692.0,706.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="684.0,702.4 692.0,706.0 684.0,709.6" fill="none" stroke="#222" stroke-width="1.2"/>
+<polyline points="676.0,1479.0 692.0,1479.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="684.0,1475.4 692.0,1479.0 684.0,1482.6" fill="none" stroke="#222" stroke-width="1.2"/>
+<polyline points="676.0,2200.0 692.0,2200.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="684.0,2196.4 692.0,2200.0 684.0,2203.6" fill="none" stroke="#222" stroke-width="1.2"/>
+<polyline points="608.0,374.0 163.0,374.0 163.0,384.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="166.6,376.0 163.0,384.0 159.4,376.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<polyline points="608.0,398.0 580.0,398.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="588.0,401.6 580.0,398.0 588.0,394.4" fill="none" stroke="#222" stroke-width="1.2"/>
+<polyline points="692.0,358.0 608.0,358.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="608.0,358.0 608.0,398.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="608.0,738.0 163.0,738.0 163.0,748.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="166.6,740.0 163.0,748.0 159.4,740.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<polyline points="608.0,762.0 580.0,762.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="588.0,765.6 580.0,762.0 588.0,758.4" fill="none" stroke="#222" stroke-width="1.2"/>
+<polyline points="608.0,876.0 163.0,876.0 163.0,886.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="166.6,878.0 163.0,886.0 159.4,878.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<polyline points="608.0,900.0 580.0,900.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="588.0,903.6 580.0,900.0 588.0,896.4" fill="none" stroke="#222" stroke-width="1.2"/>
+<polyline points="608.0,1066.0 163.0,1066.0 163.0,1076.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="166.6,1068.0 163.0,1076.0 159.4,1068.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<polyline points="608.0,1090.0 580.0,1090.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="588.0,1093.6 580.0,1090.0 588.0,1086.4" fill="none" stroke="#222" stroke-width="1.2"/>
+<polyline points="692.0,722.0 608.0,722.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="608.0,722.0 608.0,1090.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="608.0,1511.0 163.0,1511.0 163.0,1521.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="166.6,1513.0 163.0,1521.0 159.4,1513.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<polyline points="608.0,1535.0 580.0,1535.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="588.0,1538.6 580.0,1535.0 588.0,1531.4" fill="none" stroke="#222" stroke-width="1.2"/>
+<polyline points="608.0,1699.0 580.0,1699.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="588.0,1702.6 580.0,1699.0 588.0,1695.4" fill="none" stroke="#222" stroke-width="1.2"/>
+<polyline points="692.0,1495.0 608.0,1495.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="608.0,1495.0 608.0,1699.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="608.0,2256.0 580.0,2256.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="588.0,2259.6 580.0,2256.0 588.0,2252.4" fill="none" stroke="#222" stroke-width="1.2"/>
+<polyline points="692.0,2216.0 608.0,2216.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="608.0,2216.0 608.0,2256.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="842.0,485.0 842.0,519.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<polyline points="845.6,511.0 842.0,519.0 838.4,511.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<polyline points="842.0,672.0 842.0,632.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polygon points="836.0,643.0 842.0,632.0 848.0,643.0" fill="#fff" stroke="#222" stroke-width="1.2"/>
+<polyline points="992.0,2178.0 1008.0,2178.0 1008.0,541.0 992.0,541.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<polyline points="1000.0,544.6 992.0,541.0 1000.0,537.4" fill="none" stroke="#222" stroke-width="1.2"/>
+<polyline points="992.0,1457.0 1008.0,1457.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<polyline points="842.0,992.0 842.0,1026.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="845.6,1018.0 842.0,1026.0 838.4,1018.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<text x="848.0" y="1012.0" font-family="Helvetica, Arial, sans-serif" font-size="9.5" font-weight="normal" font-style="normal" text-anchor="start" fill="#333">«create»</text>
+<polyline points="842.0,1661.0 842.0,1695.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<polygon points="842.0,1661.0 838.0,1668.0 842.0,1675.0 846.0,1668.0" fill="#222" stroke="#222" stroke-width="1"/>
+<polyline points="692.0,1042.0 626.0,1042.0 626.0,1286.0 580.0,1286.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polygon points="591.0,1292.0 580.0,1286.0 591.0,1280.0" fill="#fff" stroke="#222" stroke-width="1.2"/>
+<polyline points="692.0,1056.0 642.0,1056.0 642.0,1417.0 163.0,1417.0 163.0,1405.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<polyline points="159.4,1413.0 163.0,1405.0 166.6,1413.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<polyline points="449.0,1240.0 449.0,1266.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<polyline points="452.6,1258.0 449.0,1266.0 445.4,1258.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<polyline points="348.0,1240.0 348.0,1253.0 163.0,1253.0 163.0,1266.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polygon points="169.0,1255.0 163.0,1266.0 157.0,1255.0" fill="#fff" stroke="#222" stroke-width="1.2"/>
+<polyline points="449.0,1823.0 449.0,1849.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<polyline points="452.6,1841.0 449.0,1849.0 445.4,1841.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<polygon points="449.0,1823.0 445.0,1830.0 449.0,1837.0 453.0,1830.0" fill="#222" stroke="#222" stroke-width="1"/>
+<polyline points="318.0,1879.0 294.0,1879.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<polyline points="302.0,1882.6 294.0,1879.0 302.0,1875.4" fill="none" stroke="#222" stroke-width="1.2"/>
+<polygon points="318.0,1879.0 311.0,1875.0 304.0,1879.0 311.0,1883.0" fill="#222" stroke="#222" stroke-width="1"/>
+<polyline points="348.0,1849.0 348.0,1836.0 163.0,1836.0 163.0,1784.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="159.4,1792.0 163.0,1784.0 166.6,1792.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<polyline points="449.0,2026.0 449.0,2052.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<polyline points="452.6,2044.0 449.0,2052.0 445.4,2044.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<polyline points="692.0,1711.0 626.0,1711.0 626.0,2074.0 580.0,2074.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="588.0,2077.6 580.0,2074.0 588.0,2070.4" fill="none" stroke="#222" stroke-width="1.2"/>
+<text x="576.0" y="2138.0" font-family="Helvetica, Arial, sans-serif" font-size="9.5" font-weight="normal" font-style="normal" text-anchor="end" fill="#333">ExerciseGrader.grade() is passed in as this</text>
+<polyline points="992.0,104.0 1048.0,104.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="992.0,334.0 1048.0,334.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="992.0,698.0 1048.0,698.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="992.0,1471.0 1048.0,1471.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="1048.0,104.0 1048.0,1471.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="1048.0,118.0 1138.0,118.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="1130.0,114.4 1138.0,118.0 1130.0,121.6" fill="none" stroke="#222" stroke-width="1.2"/>
+<polyline points="992.0,711.0 1072.0,711.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="1072.0,484.0 1072.0,711.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="1072.0,484.0 1138.0,484.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="1130.0,480.4 1138.0,484.0 1130.0,487.6" fill="none" stroke="#222" stroke-width="1.2"/>
+<polyline points="992.0,724.0 1060.0,724.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="992.0,1052.0 1060.0,1052.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="1060.0,724.0 1060.0,1052.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="1060.0,871.0 1138.0,871.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="1130.0,867.4 1138.0,871.0 1130.0,874.6" fill="none" stroke="#222" stroke-width="1.2"/>
+<polyline points="992.0,1065.0 1084.0,1065.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="1084.0,671.0 1084.0,1065.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="1084.0,671.0 1138.0,671.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="1130.0,667.4 1138.0,671.0 1130.0,674.6" fill="none" stroke="#222" stroke-width="1.2"/>
+<polyline points="992.0,1484.0 1096.0,1484.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="1096.0,1484.0 1096.0,1493.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="1096.0,1493.0 1138.0,1493.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="1130.0,1489.4 1138.0,1493.0 1130.0,1496.6" fill="none" stroke="#222" stroke-width="1.2"/>
+<polyline points="992.0,1721.0 1108.0,1721.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="1108.0,1294.0 1108.0,1721.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="1108.0,1294.0 1138.0,1294.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="1130.0,1290.4 1138.0,1294.0 1130.0,1297.6" fill="none" stroke="#222" stroke-width="1.2"/>
+<polyline points="992.0,117.0 1036.0,117.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="992.0,1497.0 1036.0,1497.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="992.0,2192.0 1036.0,2192.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="1036.0,117.0 1036.0,2192.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="1036.0,982.0 1138.0,982.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="1130.0,978.4 1138.0,982.0 1130.0,985.6" fill="none" stroke="#222" stroke-width="1.2"/>
+<polyline points="1676.0,1491.0 1688.0,1491.0 1688.0,116.0 1676.0,116.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="1684.0,119.6 1676.0,116.0 1684.0,112.4" fill="none" stroke="#222" stroke-width="1.2"/>
+<polyline points="1676.0,1504.0 1698.0,1504.0 1698.0,980.0 1676.0,980.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="1684.0,983.6 1676.0,980.0 1684.0,976.4" fill="none" stroke="#222" stroke-width="1.2"/>
+<polyline points="1676.0,1517.0 1708.0,1517.0 1708.0,1292.0 1676.0,1292.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="1684.0,1295.6 1676.0,1292.0 1684.0,1288.4" fill="none" stroke="#222" stroke-width="1.2"/>
+<polyline points="1676.0,1305.0 1718.0,1305.0 1718.0,482.0 1676.0,482.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="1684.0,485.6 1676.0,482.0 1684.0,478.4" fill="none" stroke="#222" stroke-width="1.2"/>
+<polyline points="1676.0,669.0 1728.0,669.0 1728.0,495.0 1676.0,495.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="1684.0,498.6 1676.0,495.0 1684.0,491.4" fill="none" stroke="#222" stroke-width="1.2"/>
+<polyline points="1676.0,682.0 1738.0,682.0 1738.0,869.0 1676.0,869.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="1684.0,872.6 1676.0,869.0 1684.0,865.4" fill="none" stroke="#222" stroke-width="1.2"/>
+<rect x="318.0" y="78.0" width="262.0" height="50.0" rx="0" fill="#fffbe6" stroke="#222" stroke-width="1.1"/>
+<text x="449.0" y="91.0" font-family="Helvetica, Arial, sans-serif" font-size="9.5" font-weight="normal" font-style="normal" text-anchor="middle" fill="#333">«artifact»</text>
+<text x="449.0" y="105.0" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" text-anchor="middle" fill="#111">shell.fxml</text>
+<line x1="318" y1="112" x2="580" y2="112" stroke="#222" stroke-width="1"/>
+<line x1="318" y1="120" x2="580" y2="120" stroke="#222" stroke-width="1"/>
+<rect x="318.0" y="308.0" width="262.0" height="50.0" rx="0" fill="#fffbe6" stroke="#222" stroke-width="1.1"/>
+<text x="449.0" y="321.0" font-family="Helvetica, Arial, sans-serif" font-size="9.5" font-weight="normal" font-style="normal" text-anchor="middle" fill="#333">«artifact»</text>
+<text x="449.0" y="335.0" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" text-anchor="middle" fill="#111">welcome.fxml</text>
+<line x1="318" y1="342" x2="580" y2="342" stroke="#222" stroke-width="1"/>
+<line x1="318" y1="350" x2="580" y2="350" stroke="#222" stroke-width="1"/>
+<rect x="318.0" y="672.0" width="262.0" height="50.0" rx="0" fill="#fffbe6" stroke="#222" stroke-width="1.1"/>
+<text x="449.0" y="685.0" font-family="Helvetica, Arial, sans-serif" font-size="9.5" font-weight="normal" font-style="normal" text-anchor="middle" fill="#333">«artifact»</text>
+<text x="449.0" y="699.0" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" text-anchor="middle" fill="#111">workspace.fxml</text>
+<line x1="318" y1="706" x2="580" y2="706" stroke="#222" stroke-width="1"/>
+<line x1="318" y1="714" x2="580" y2="714" stroke="#222" stroke-width="1"/>
+<rect x="318.0" y="1445.0" width="262.0" height="50.0" rx="0" fill="#fffbe6" stroke="#222" stroke-width="1.1"/>
+<text x="449.0" y="1458.0" font-family="Helvetica, Arial, sans-serif" font-size="9.5" font-weight="normal" font-style="normal" text-anchor="middle" fill="#333">«artifact»</text>
+<text x="449.0" y="1472.0" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" text-anchor="middle" fill="#111">tutorial.fxml</text>
+<line x1="318" y1="1479" x2="580" y2="1479" stroke="#222" stroke-width="1"/>
+<line x1="318" y1="1487" x2="580" y2="1487" stroke="#222" stroke-width="1"/>
+<rect x="318.0" y="2166.0" width="262.0" height="50.0" rx="0" fill="#fffbe6" stroke="#222" stroke-width="1.1"/>
+<text x="449.0" y="2179.0" font-family="Helvetica, Arial, sans-serif" font-size="9.5" font-weight="normal" font-style="normal" text-anchor="middle" fill="#333">«artifact»</text>
+<text x="449.0" y="2193.0" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" text-anchor="middle" fill="#111">reference.fxml</text>
+<line x1="318" y1="2200" x2="580" y2="2200" stroke="#222" stroke-width="1"/>
+<line x1="318" y1="2208" x2="580" y2="2208" stroke="#222" stroke-width="1"/>
+<rect x="32.0" y="384.0" width="262.0" height="49.0" rx="0" fill="#fff" stroke="#222" stroke-width="1.1"/>
+<text x="163.0" y="399.5" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" text-anchor="middle" fill="#111">SavedPatternRow</text>
+<line x1="32" y1="406" x2="294" y2="406" stroke="#222" stroke-width="1"/>
+<line x1="32" y1="414" x2="294" y2="414" stroke="#222" stroke-width="1"/>
+<text x="38.0" y="427.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+SavedPatternRow(saved, onEdit, onDelete)</text>
+<rect x="318.0" y="384.0" width="262.0" height="62.0" rx="0" fill="#fff" stroke="#222" stroke-width="1.1"/>
+<text x="449.0" y="399.5" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" text-anchor="middle" fill="#111">OverwriteDialog</text>
+<line x1="318" y1="406" x2="580" y2="406" stroke="#222" stroke-width="1"/>
+<line x1="318" y1="414" x2="580" y2="414" stroke="#222" stroke-width="1"/>
+<text x="324.0" y="427.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111" text-decoration="underline">+confirmOverwrite(owner: Window): boolean</text>
+<text x="324.0" y="440.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111" text-decoration="underline">+confirmReplacePattern(owner: Window): boolean</text>
+<rect x="32.0" y="748.0" width="262.0" height="73.0" rx="0" fill="#fff" stroke="#222" stroke-width="1.1"/>
+<text x="163.0" y="763.5" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" text-anchor="middle" fill="#111">UnstyledInsertCodeArea</text>
+<line x1="32" y1="770" x2="294" y2="770" stroke="#222" stroke-width="1"/>
+<text x="38.0" y="783.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-refreshHighlights: Runnable</text>
+<line x1="32" y1="789" x2="294" y2="789" stroke="#222" stroke-width="1"/>
+<text x="38.0" y="802.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+replace(start: int, end: int, replacement)</text>
+<text x="38.0" y="815.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+moveSelectedText(position: int)</text>
+<rect x="318.0" y="748.0" width="262.0" height="112.0" rx="0" fill="#fff" stroke="#222" stroke-width="1.1"/>
+<text x="449.0" y="763.5" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" text-anchor="middle" fill="#111">EmptyMatchOverlay</text>
+<line x1="318" y1="770" x2="580" y2="770" stroke="#222" stroke-width="1"/>
+<text x="324.0" y="783.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-area: CodeArea</text>
+<text x="324.0" y="796.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-positions: int[]</text>
+<text x="324.0" y="809.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">...</text>
+<line x1="318" y1="815" x2="580" y2="815" stroke="#222" stroke-width="1"/>
+<text x="324.0" y="828.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+setPositions(newPositions: List&lt;Integer&gt;)</text>
+<text x="324.0" y="841.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">#layoutChildren()</text>
+<text x="324.0" y="854.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">...</text>
+<rect x="32.0" y="886.0" width="262.0" height="164.0" rx="0" fill="#fff" stroke="#222" stroke-width="1.1"/>
+<text x="163.0" y="901.5" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" text-anchor="middle" fill="#111">MatchesPanel</text>
+<line x1="32" y1="908" x2="294" y2="908" stroke="#222" stroke-width="1"/>
+<text x="38.0" y="921.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-list: ListView&lt;MatchRow&gt;</text>
+<text x="38.0" y="934.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-matches: MatchList</text>
+<text x="38.0" y="947.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-onRowChosen: Consumer&lt;MatchRow&gt;</text>
+<text x="38.0" y="960.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">...</text>
+<line x1="32" y1="966" x2="294" y2="966" stroke="#222" stroke-width="1"/>
+<text x="38.0" y="979.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+setMatches(newMatches: MatchList)</text>
+<text x="38.0" y="992.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+getMatches(): MatchList</text>
+<text x="38.0" y="1005.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+clear()</text>
+<text x="38.0" y="1018.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+selectRow(index: int)</text>
+<text x="38.0" y="1031.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+setOnRowChosen(callback: Consumer&lt;MatchRow&gt;)</text>
+<text x="38.0" y="1044.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+getExplainedSlot(): StackPane</text>
+<rect x="318.0" y="886.0" width="262.0" height="138.0" rx="0" fill="#fff" stroke="#222" stroke-width="1.1"/>
+<text x="449.0" y="901.5" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" text-anchor="middle" fill="#111">FileViewPane</text>
+<line x1="318" y1="908" x2="580" y2="908" stroke="#222" stroke-width="1"/>
+<text x="324.0" y="921.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-header: Label</text>
+<text x="324.0" y="934.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-body: CodeArea</text>
+<text x="324.0" y="947.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-offsets: ViewOffsetMap</text>
+<text x="324.0" y="960.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">...</text>
+<line x1="318" y1="966" x2="580" y2="966" stroke="#222" stroke-width="1"/>
+<text x="324.0" y="979.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+show(relativePath: Path, content: FileContent)</text>
+<text x="324.0" y="992.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+clear()</text>
+<text x="324.0" y="1005.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+reveal(start: int, end: int)</text>
+<text x="324.0" y="1018.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+clearReveal()</text>
+<rect x="32.0" y="1076.0" width="262.0" height="62.0" rx="0" fill="#fff" stroke="#222" stroke-width="1.1"/>
+<text x="163.0" y="1091.5" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" text-anchor="middle" fill="#111">SavePatternDialog</text>
+<line x1="32" y1="1098" x2="294" y2="1098" stroke="#222" stroke-width="1"/>
+<line x1="32" y1="1106" x2="294" y2="1106" stroke="#222" stroke-width="1"/>
+<text x="38.0" y="1119.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111" text-decoration="underline">+show(owner, linkedName, hasSyntaxError)</text>
+<text x="38.0" y="1132.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">    : Optional&lt;String&gt;</text>
+<rect x="318.0" y="1076.0" width="262.0" height="164.0" rx="0" fill="#fff" stroke="#222" stroke-width="1.1"/>
+<text x="449.0" y="1091.5" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" text-anchor="middle" fill="#111">FolderModePane</text>
+<line x1="318" y1="1098" x2="580" y2="1098" stroke="#222" stroke-width="1"/>
+<text x="324.0" y="1111.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-scan: FolderScanRequests</text>
+<text x="324.0" y="1124.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-tree: TreeView&lt;FolderTreeNode&gt;</text>
+<text x="324.0" y="1137.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-chosenFolder: Path</text>
+<text x="324.0" y="1150.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">...</text>
+<line x1="318" y1="1156" x2="580" y2="1156" stroke="#222" stroke-width="1"/>
+<text x="324.0" y="1169.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+setPattern(regex: String, flags: int)</text>
+<text x="324.0" y="1182.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+selectFile(relativePath: Path): boolean</text>
+<text x="324.0" y="1195.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+setOnFileSelected(handler)</text>
+<text x="324.0" y="1208.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+setOnTotalsChanged(handler)</text>
+<text x="324.0" y="1221.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+setOnMatchesChanged(handler)</text>
+<text x="324.0" y="1234.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">...</text>
+<rect x="32.0" y="1266.0" width="262.0" height="139.0" rx="0" fill="#fff" stroke="#222" stroke-width="1.1"/>
+<text x="163.0" y="1279.0" font-family="Helvetica, Arial, sans-serif" font-size="9.5" font-weight="normal" font-style="normal" text-anchor="middle" fill="#333">«interface»</text>
+<text x="163.0" y="1293.0" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="italic" text-anchor="middle" fill="#111">FolderScanListener</text>
+<line x1="32" y1="1300" x2="294" y2="1300" stroke="#222" stroke-width="1"/>
+<line x1="32" y1="1308" x2="294" y2="1308" stroke="#222" stroke-width="1"/>
+<text x="38.0" y="1321.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+onScanStarted(folder: Path)</text>
+<text x="38.0" y="1334.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+onScanProgress(filesRead: int)</text>
+<text x="38.0" y="1347.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+onScanFinished(folder, result: ScanResult)</text>
+<text x="38.0" y="1360.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+onMatchStarted()</text>
+<text x="38.0" y="1373.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+onMatchProgress(processed: int, total: int)</text>
+<text x="38.0" y="1386.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+onMatchFinished(result: FolderMatchResult)</text>
+<text x="38.0" y="1399.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+onFailure(message: String)</text>
+<rect x="318.0" y="1266.0" width="262.0" height="100.0" rx="0" fill="#fff" stroke="#222" stroke-width="1.1"/>
+<text x="449.0" y="1279.0" font-family="Helvetica, Arial, sans-serif" font-size="9.5" font-weight="normal" font-style="normal" text-anchor="middle" fill="#333">«interface»</text>
+<text x="449.0" y="1293.0" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="italic" text-anchor="middle" fill="#111">FolderScanRequests</text>
+<line x1="318" y1="1300" x2="580" y2="1300" stroke="#222" stroke-width="1"/>
+<line x1="318" y1="1308" x2="580" y2="1308" stroke="#222" stroke-width="1"/>
+<text x="324.0" y="1321.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+scan(folder: Path)</text>
+<text x="324.0" y="1334.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+rescan()</text>
+<text x="324.0" y="1347.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+setPattern(regex: String, flags: int)</text>
+<text x="324.0" y="1360.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+readContentAsync(relativePath, onResult)</text>
+<rect x="318.0" y="1521.0" width="262.0" height="138.0" rx="0" fill="#fff" stroke="#222" stroke-width="1.1"/>
+<text x="449.0" y="1536.5" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" text-anchor="middle" fill="#111">LessonSidebarRow</text>
+<line x1="318" y1="1543" x2="580" y2="1543" stroke="#222" stroke-width="1"/>
+<text x="324.0" y="1556.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-lesson: Lesson</text>
+<text x="324.0" y="1569.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-button: Button</text>
+<text x="324.0" y="1582.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-status: Label</text>
+<text x="324.0" y="1595.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">...</text>
+<line x1="318" y1="1601" x2="580" y2="1601" stroke="#222" stroke-width="1"/>
+<text x="324.0" y="1614.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+lesson(): Lesson</text>
+<text x="324.0" y="1627.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+node(): Node</text>
+<text x="324.0" y="1640.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+setSelected(isSelected: boolean)</text>
+<text x="324.0" y="1653.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+setStatus(lessonStatus: LessonStatus)</text>
+<rect x="318.0" y="1685.0" width="262.0" height="138.0" rx="0" fill="#fff" stroke="#222" stroke-width="1.1"/>
+<text x="449.0" y="1700.5" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" text-anchor="middle" fill="#111">ExerciseAccordion</text>
+<line x1="318" y1="1707" x2="580" y2="1707" stroke="#222" stroke-width="1"/>
+<text x="324.0" y="1720.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-container: VBox</text>
+<text x="324.0" y="1733.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-store: ProgressStore</text>
+<text x="324.0" y="1746.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-grader: ExerciseGrading</text>
+<text x="324.0" y="1759.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-panes: List&lt;ExercisePane&gt;</text>
+<text x="324.0" y="1772.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">...</text>
+<line x1="318" y1="1778" x2="580" y2="1778" stroke="#222" stroke-width="1"/>
+<text x="324.0" y="1791.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+show(lesson: Lesson)</text>
+<text x="324.0" y="1804.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+stopGrading(lesson: Lesson)</text>
+<text x="324.0" y="1817.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">...</text>
+<rect x="32.0" y="1521.0" width="262.0" height="62.0" rx="0" fill="#fff" stroke="#222" stroke-width="1.1"/>
+<text x="163.0" y="1536.5" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" text-anchor="middle" fill="#111">TutorialDialogs</text>
+<line x1="32" y1="1543" x2="294" y2="1543" stroke="#222" stroke-width="1"/>
+<line x1="32" y1="1551" x2="294" y2="1551" stroke="#222" stroke-width="1"/>
+<text x="38.0" y="1564.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111" text-decoration="underline">+confirmReset(owner, lessonTitle): boolean</text>
+<text x="38.0" y="1577.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111" text-decoration="underline">+showResetFailed(owner: Window)</text>
+<rect x="318.0" y="1849.0" width="262.0" height="177.0" rx="0" fill="#fff" stroke="#222" stroke-width="1.1"/>
+<text x="449.0" y="1864.5" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" text-anchor="middle" fill="#111">ExercisePane</text>
+<line x1="318" y1="1871" x2="580" y2="1871" stroke="#222" stroke-width="1"/>
+<text x="324.0" y="1884.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-state: ExerciseState</text>
+<text x="324.0" y="1897.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-grader: ExerciseGrading</text>
+<text x="324.0" y="1910.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-chips: List&lt;TestStringChip&gt;</text>
+<text x="324.0" y="1923.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-liveGrading: GradingHandle</text>
+<text x="324.0" y="1936.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">...</text>
+<line x1="318" y1="1942" x2="580" y2="1942" stroke="#222" stroke-width="1"/>
+<text x="324.0" y="1955.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">~node(): Node</text>
+<text x="324.0" y="1968.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">~state(): ExerciseState</text>
+<text x="324.0" y="1981.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">~setExpanded(shouldExpand: boolean)</text>
+<text x="324.0" y="1994.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">~refresh()</text>
+<text x="324.0" y="2007.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">~dispose()</text>
+<text x="324.0" y="2020.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">...</text>
+<rect x="32.0" y="1849.0" width="262.0" height="99.0" rx="0" fill="#fff" stroke="#222" stroke-width="1.1"/>
+<text x="163.0" y="1864.5" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" text-anchor="middle" fill="#111">TestStringChip</text>
+<line x1="32" y1="1871" x2="294" y2="1871" stroke="#222" stroke-width="1"/>
+<text x="38.0" y="1884.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-root: HBox</text>
+<text x="38.0" y="1897.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-outcomeLabel: Label</text>
+<text x="38.0" y="1910.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">...</text>
+<line x1="32" y1="1916" x2="294" y2="1916" stroke="#222" stroke-width="1"/>
+<text x="38.0" y="1929.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">~node(): Node</text>
+<text x="38.0" y="1942.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">~setOutcome(outcome: TestCaseOutcome)</text>
+<rect x="32.0" y="1685.0" width="262.0" height="99.0" rx="0" fill="#fff" stroke="#222" stroke-width="1.1"/>
+<text x="163.0" y="1700.5" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" text-anchor="middle" fill="#111">HelpPanels</text>
+<line x1="32" y1="1707" x2="294" y2="1707" stroke="#222" stroke-width="1"/>
+<text x="38.0" y="1720.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-toggles: HelpToggles</text>
+<text x="38.0" y="1733.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-buttons: List&lt;Node&gt;</text>
+<text x="38.0" y="1746.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-panels: List&lt;Node&gt;</text>
+<line x1="32" y1="1752" x2="294" y2="1752" stroke="#222" stroke-width="1"/>
+<text x="38.0" y="1765.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">~buttons(): List&lt;Node&gt;</text>
+<text x="38.0" y="1778.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">~panels(): List&lt;Node&gt;</text>
+<rect x="318.0" y="2052.0" width="262.0" height="74.0" rx="0" fill="#fff" stroke="#222" stroke-width="1.1"/>
+<text x="449.0" y="2065.0" font-family="Helvetica, Arial, sans-serif" font-size="9.5" font-weight="normal" font-style="normal" text-anchor="middle" fill="#333">«interface»</text>
+<text x="449.0" y="2079.0" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="italic" text-anchor="middle" fill="#111">ExerciseGrading</text>
+<line x1="318" y1="2086" x2="580" y2="2086" stroke="#222" stroke-width="1"/>
+<line x1="318" y1="2094" x2="580" y2="2094" stroke="#222" stroke-width="1"/>
+<text x="324.0" y="2107.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+grade(exercise, pattern, onResult, onFailed)</text>
+<text x="324.0" y="2120.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">    : GradingHandle</text>
+<rect x="318.0" y="2242.0" width="262.0" height="49.0" rx="0" fill="#fff" stroke="#222" stroke-width="1.1"/>
+<text x="449.0" y="2257.5" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" text-anchor="middle" fill="#111">ReferenceCategoryCard</text>
+<line x1="318" y1="2264" x2="580" y2="2264" stroke="#222" stroke-width="1"/>
+<line x1="318" y1="2272" x2="580" y2="2272" stroke="#222" stroke-width="1"/>
+<text x="324.0" y="2285.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+ReferenceCategoryCard(category, insertToken)</text>
+<rect x="692.0" y="78.0" width="300.0" height="190.0" rx="0" fill="#fff" stroke="#222" stroke-width="1.1"/>
+<text x="842.0" y="93.5" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" text-anchor="middle" fill="#111">ShellController</text>
+<line x1="692" y1="100" x2="992" y2="100" stroke="#222" stroke-width="1"/>
+<text x="698.0" y="113.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-root: BorderPane</text>
+<text x="698.0" y="126.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-welcomeController: WelcomeController</text>
+<text x="698.0" y="139.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-tutorialController: TutorialController</text>
+<text x="698.0" y="152.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-workspaceContract: WorkspaceContract</text>
+<text x="698.0" y="165.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">...</text>
+<line x1="692" y1="171" x2="992" y2="171" stroke="#222" stroke-width="1"/>
+<text x="698.0" y="184.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+getWorkspaceContract(): WorkspaceContract</text>
+<text x="698.0" y="197.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-initialize()</text>
+<text x="698.0" y="210.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-showHome()</text>
+<text x="698.0" y="223.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-showWorkspace()</text>
+<text x="698.0" y="236.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-showTutorial()</text>
+<text x="698.0" y="249.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-showReference()</text>
+<text x="698.0" y="262.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">...</text>
+<rect x="692.0" y="308.0" width="300.0" height="177.0" rx="0" fill="#fff" stroke="#222" stroke-width="1.1"/>
+<text x="842.0" y="323.5" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" text-anchor="middle" fill="#111">WelcomeController</text>
+<line x1="692" y1="330" x2="992" y2="330" stroke="#222" stroke-width="1"/>
+<text x="698.0" y="343.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-patternList: VBox</text>
+<text x="698.0" y="356.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-store: PatternStore</text>
+<text x="698.0" y="369.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-onEdit: Consumer&lt;SavedPattern&gt;</text>
+<line x1="692" y1="375" x2="992" y2="375" stroke="#222" stroke-width="1"/>
+<text x="698.0" y="388.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+setPatternStore(store: PatternStore)</text>
+<text x="698.0" y="401.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+setNavigation(workspace, tutorial, reference)</text>
+<text x="698.0" y="414.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+setWorkspace(workspace: WorkspaceContract)</text>
+<text x="698.0" y="427.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+refreshPatterns()</text>
+<text x="698.0" y="440.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-showWorkspace()</text>
+<text x="698.0" y="453.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-showTutorial()</text>
+<text x="698.0" y="466.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-showReference()</text>
+<text x="698.0" y="479.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">...</text>
+<rect x="692.0" y="519.0" width="300.0" height="113.0" rx="0" fill="#fff" stroke="#222" stroke-width="1.1"/>
+<text x="842.0" y="532.0" font-family="Helvetica, Arial, sans-serif" font-size="9.5" font-weight="normal" font-style="normal" text-anchor="middle" fill="#333">«interface»</text>
+<text x="842.0" y="546.0" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="italic" text-anchor="middle" fill="#111">WorkspaceContract</text>
+<line x1="692" y1="553" x2="992" y2="553" stroke="#222" stroke-width="1"/>
+<line x1="692" y1="561" x2="992" y2="561" stroke="#222" stroke-width="1"/>
+<text x="698.0" y="574.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+hasUnsavedWork(): boolean</text>
+<text x="698.0" y="587.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+hasPattern(): boolean</text>
+<text x="698.0" y="600.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+loadPattern(name, pattern, flags: Set&lt;String&gt;)</text>
+<text x="698.0" y="613.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+loadExercise(pattern, testStrings: List&lt;String&gt;)</text>
+<text x="698.0" y="626.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+insertToken(token: String)</text>
+<rect x="692.0" y="672.0" width="300.0" height="320.0" rx="0" fill="#fff" stroke="#222" stroke-width="1.1"/>
+<text x="842.0" y="687.5" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" text-anchor="middle" fill="#111">WorkspaceController</text>
+<line x1="692" y1="694" x2="992" y2="694" stroke="#222" stroke-width="1"/>
+<text x="698.0" y="707.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-patternInput: TextField</text>
+<text x="698.0" y="720.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-codeArea: CodeArea</text>
+<text x="698.0" y="733.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-matchService: MatchService</text>
+<text x="698.0" y="746.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-fileReader: FileReader</text>
+<text x="698.0" y="759.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-patternSaver: PatternSaver</text>
+<text x="698.0" y="772.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-settings: Settings</text>
+<text x="698.0" y="785.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-folderPane: FolderModePane</text>
+<text x="698.0" y="798.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-emptyMatchOverlay: EmptyMatchOverlay</text>
+<text x="698.0" y="811.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">...</text>
+<line x1="692" y1="817" x2="992" y2="817" stroke="#222" stroke-width="1"/>
+<text x="698.0" y="830.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+setSettings(settings: Settings)</text>
+<text x="698.0" y="843.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+setPatternStore(store: PatternStore)</text>
+<text x="698.0" y="856.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+setTextContent(text: String)</text>
+<text x="698.0" y="869.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+selectMatch(index: int)</text>
+<text x="698.0" y="882.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+hasUnsavedWork(): boolean</text>
+<text x="698.0" y="895.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+hasPattern(): boolean</text>
+<text x="698.0" y="908.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+loadPattern(name, pattern, flags: Set&lt;String&gt;)</text>
+<text x="698.0" y="921.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+loadExercise(pattern, testStrings: List&lt;String&gt;)</text>
+<text x="698.0" y="934.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+insertToken(token: String)</text>
+<text x="698.0" y="947.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-initialize()</text>
+<text x="698.0" y="960.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-savePattern()</text>
+<text x="698.0" y="973.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-openFile()</text>
+<text x="698.0" y="986.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">...</text>
+<rect x="692.0" y="1026.0" width="300.0" height="190.0" rx="0" fill="#fff" stroke="#222" stroke-width="1.1"/>
+<text x="842.0" y="1041.5" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" text-anchor="middle" fill="#111">FolderScanCoordinator</text>
+<line x1="692" y1="1048" x2="992" y2="1048" stroke="#222" stroke-width="1"/>
+<text x="698.0" y="1061.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-scanner: FolderScanner</text>
+<text x="698.0" y="1074.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-fileReader: FileReader</text>
+<text x="698.0" y="1087.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-listener: FolderScanListener</text>
+<text x="698.0" y="1100.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-worker: ExecutorService</text>
+<text x="698.0" y="1113.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">...</text>
+<line x1="692" y1="1119" x2="992" y2="1119" stroke="#222" stroke-width="1"/>
+<text x="698.0" y="1132.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+scan(newFolder: Path)</text>
+<text x="698.0" y="1145.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+rescan()</text>
+<text x="698.0" y="1158.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+setPattern(newRegex: String, newFlags: int)</text>
+<text x="698.0" y="1171.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+readContentAsync(relativePath, onResult)</text>
+<text x="698.0" y="1184.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">~readContent(relativePath: Path): FileContent</text>
+<text x="698.0" y="1197.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">~shutdown()</text>
+<text x="698.0" y="1210.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">...</text>
+<rect x="692.0" y="1445.0" width="300.0" height="216.0" rx="0" fill="#fff" stroke="#222" stroke-width="1.1"/>
+<text x="842.0" y="1460.5" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" text-anchor="middle" fill="#111">TutorialController</text>
+<line x1="692" y1="1467" x2="992" y2="1467" stroke="#222" stroke-width="1"/>
+<text x="698.0" y="1480.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-lessonList: VBox</text>
+<text x="698.0" y="1493.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-rows: List&lt;LessonSidebarRow&gt;</text>
+<text x="698.0" y="1506.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-exercises: ExerciseAccordion</text>
+<text x="698.0" y="1519.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-grader: ExerciseGrader</text>
+<text x="698.0" y="1532.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-progress: LessonProgress</text>
+<text x="698.0" y="1545.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-navigator: LessonNavigator</text>
+<text x="698.0" y="1558.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">...</text>
+<line x1="692" y1="1564" x2="992" y2="1564" stroke="#222" stroke-width="1"/>
+<text x="698.0" y="1577.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+setLessons(lessonsInOrder: List&lt;Lesson&gt;, store)</text>
+<text x="698.0" y="1590.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+setWorkspace(workspace, openWorkspace)</text>
+<text x="698.0" y="1603.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+refresh()</text>
+<text x="698.0" y="1616.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-showPrevious()</text>
+<text x="698.0" y="1629.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-showNext()</text>
+<text x="698.0" y="1642.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-confirmAndReset()</text>
+<text x="698.0" y="1655.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">...</text>
+<rect x="692.0" y="1695.0" width="300.0" height="112.0" rx="0" fill="#fff" stroke="#222" stroke-width="1.1"/>
+<text x="842.0" y="1710.5" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" text-anchor="middle" fill="#111">ExerciseGrader</text>
+<line x1="692" y1="1717" x2="992" y2="1717" stroke="#222" stroke-width="1"/>
+<text x="698.0" y="1730.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-grader: Grader</text>
+<text x="698.0" y="1743.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-background: Executor</text>
+<text x="698.0" y="1756.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-resultThread: Executor</text>
+<line x1="692" y1="1762" x2="992" y2="1762" stroke="#222" stroke-width="1"/>
+<text x="698.0" y="1775.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">~grade(exercise, pattern, onResult, onFailed)</text>
+<text x="698.0" y="1788.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">    : GradingHandle</text>
+<text x="698.0" y="1801.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">...</text>
+<rect x="692.0" y="2166.0" width="300.0" height="125.0" rx="0" fill="#fff" stroke="#222" stroke-width="1.1"/>
+<text x="842.0" y="2181.5" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" text-anchor="middle" fill="#111">ReferenceController</text>
+<line x1="692" y1="2188" x2="992" y2="2188" stroke="#222" stroke-width="1"/>
+<text x="698.0" y="2201.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-searchField: TextField</text>
+<text x="698.0" y="2214.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-results: StackPane</text>
+<text x="698.0" y="2227.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-categories: List&lt;ReferenceCategory&gt;</text>
+<text x="698.0" y="2240.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">...</text>
+<line x1="692" y1="2246" x2="992" y2="2246" stroke="#222" stroke-width="1"/>
+<text x="698.0" y="2259.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+setWorkspace(workspace, openWorkspace)</text>
+<text x="698.0" y="2272.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-initialize()</text>
+<text x="698.0" y="2285.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">...</text>
+<rect x="1150.0" y="108.0" width="250.0" height="126.0" rx="0" fill="#fff" stroke="#222" stroke-width="1.1"/>
+<text x="1275.0" y="121.0" font-family="Helvetica, Arial, sans-serif" font-size="9.5" font-weight="normal" font-style="normal" text-anchor="middle" fill="#333">«interface»</text>
+<text x="1275.0" y="135.0" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="italic" text-anchor="middle" fill="#111">PatternStore</text>
+<line x1="1150" y1="142" x2="1400" y2="142" stroke="#222" stroke-width="1"/>
+<line x1="1150" y1="150" x2="1400" y2="150" stroke="#222" stroke-width="1"/>
+<text x="1156.0" y="163.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+getAll(): List&lt;SavedPattern&gt;</text>
+<text x="1156.0" y="176.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+find(name: String): Optional&lt;SavedPattern&gt;</text>
+<text x="1156.0" y="189.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+exists(name: String): boolean</text>
+<text x="1156.0" y="202.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+create(name, pattern, flags): SavedPattern</text>
+<text x="1156.0" y="215.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+update(name, pattern, flags): SavedPattern</text>
+<text x="1156.0" y="228.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+delete(name: String): boolean</text>
+<rect x="1414.0" y="108.0" width="250.0" height="139.0" rx="0" fill="#fff" stroke="#222" stroke-width="1.1"/>
+<text x="1539.0" y="121.0" font-family="Helvetica, Arial, sans-serif" font-size="9.5" font-weight="normal" font-style="normal" text-anchor="middle" fill="#333">«interface»</text>
+<text x="1539.0" y="135.0" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="italic" text-anchor="middle" fill="#111">Settings</text>
+<line x1="1414" y1="142" x2="1664" y2="142" stroke="#222" stroke-width="1"/>
+<line x1="1414" y1="150" x2="1664" y2="150" stroke="#222" stroke-width="1"/>
+<text x="1420.0" y="163.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+getLastFlags(): int</text>
+<text x="1420.0" y="176.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+setLastFlags(flags: int)</text>
+<text x="1420.0" y="189.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+getLastFolder(): Path</text>
+<text x="1420.0" y="202.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+setLastFolder(folder: Path)</text>
+<text x="1420.0" y="215.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+getTheme(): String</text>
+<text x="1420.0" y="228.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+setTheme(theme: String)</text>
+<text x="1420.0" y="241.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">...</text>
+<rect x="1150.0" y="261.0" width="250.0" height="74.0" rx="0" fill="#fff" stroke="#222" stroke-width="1.1"/>
+<text x="1275.0" y="274.0" font-family="Helvetica, Arial, sans-serif" font-size="9.5" font-weight="normal" font-style="normal" text-anchor="middle" fill="#333">«interface»</text>
+<text x="1275.0" y="288.0" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="italic" text-anchor="middle" fill="#111">ProgressStore</text>
+<line x1="1150" y1="295" x2="1400" y2="295" stroke="#222" stroke-width="1"/>
+<line x1="1150" y1="303" x2="1400" y2="303" stroke="#222" stroke-width="1"/>
+<text x="1156.0" y="316.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+get(exerciseId: String): ExerciseProgress</text>
+<text x="1156.0" y="329.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+save(exerciseId, status, lastPattern)</text>
+<rect x="1414.0" y="261.0" width="250.0" height="151.0" rx="0" fill="#fff" stroke="#222" stroke-width="1.1"/>
+<text x="1539.0" y="276.5" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" text-anchor="middle" fill="#111">SavedPattern</text>
+<line x1="1414" y1="283" x2="1664" y2="283" stroke="#222" stroke-width="1"/>
+<text x="1420.0" y="296.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-name: String</text>
+<text x="1420.0" y="309.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-pattern: String</text>
+<text x="1420.0" y="322.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-flags: int</text>
+<text x="1420.0" y="335.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">...</text>
+<line x1="1414" y1="341" x2="1664" y2="341" stroke="#222" stroke-width="1"/>
+<text x="1420.0" y="354.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+getName(): String</text>
+<text x="1420.0" y="367.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+getPattern(): String</text>
+<text x="1420.0" y="380.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+getFlags(): int</text>
+<text x="1420.0" y="393.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+hasWarning(): boolean</text>
+<text x="1420.0" y="406.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">...</text>
+<rect x="1150.0" y="474.0" width="250.0" height="125.0" rx="0" fill="#fff" stroke="#222" stroke-width="1.1"/>
+<text x="1275.0" y="489.5" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" text-anchor="middle" fill="#111">MatchService</text>
+<line x1="1150" y1="496" x2="1400" y2="496" stroke="#222" stroke-width="1"/>
+<text x="1156.0" y="509.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-timeoutMillis: long</text>
+<line x1="1150" y1="515" x2="1400" y2="515" stroke="#222" stroke-width="1"/>
+<text x="1156.0" y="528.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+compilePattern(regex, flags: int): Pattern</text>
+<text x="1156.0" y="541.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+findMatches(regex, text, flags: int)</text>
+<text x="1156.0" y="554.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">    : MatchServiceResult</text>
+<text x="1156.0" y="567.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+testMatch(pattern, input, mode, ...)</text>
+<text x="1156.0" y="580.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">    : MatchOutcome</text>
+<text x="1156.0" y="593.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">...</text>
+<rect x="1414.0" y="474.0" width="250.0" height="125.0" rx="0" fill="#fff" stroke="#222" stroke-width="1.1"/>
+<text x="1539.0" y="489.5" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" text-anchor="middle" fill="#111">MatchList</text>
+<line x1="1414" y1="496" x2="1664" y2="496" stroke="#222" stroke-width="1"/>
+<text x="1420.0" y="509.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-rows: List&lt;MatchRow&gt;</text>
+<text x="1420.0" y="522.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-totalCount: long</text>
+<line x1="1414" y1="528" x2="1664" y2="528" stroke="#222" stroke-width="1"/>
+<text x="1420.0" y="541.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111" text-decoration="underline">+empty(): MatchList</text>
+<text x="1420.0" y="554.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+getRows(): List&lt;MatchRow&gt;</text>
+<text x="1420.0" y="567.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+size(): int</text>
+<text x="1420.0" y="580.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+getTotalCount(): long</text>
+<text x="1420.0" y="593.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+isCapped(): boolean</text>
+<rect x="1150.0" y="661.0" width="250.0" height="138.0" rx="0" fill="#fff" stroke="#222" stroke-width="1.1"/>
+<text x="1275.0" y="676.5" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" text-anchor="middle" fill="#111">FolderScanner</text>
+<line x1="1150" y1="683" x2="1400" y2="683" stroke="#222" stroke-width="1"/>
+<text x="1156.0" y="696.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-fileReader: FileReader</text>
+<text x="1156.0" y="709.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-matchService: MatchService</text>
+<text x="1156.0" y="722.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-rootFolder: Path</text>
+<text x="1156.0" y="735.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">...</text>
+<line x1="1150" y1="741" x2="1400" y2="741" stroke="#222" stroke-width="1"/>
+<text x="1156.0" y="754.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+scan(folder: Path, listener): ScanResult</text>
+<text x="1156.0" y="767.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+match(regex, flags, listener)</text>
+<text x="1156.0" y="780.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">    : FolderMatchResult</text>
+<text x="1156.0" y="793.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+cancel()</text>
+<rect x="1414.0" y="661.0" width="250.0" height="138.0" rx="0" fill="#fff" stroke="#222" stroke-width="1.1"/>
+<text x="1539.0" y="676.5" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" text-anchor="middle" fill="#111">ScanResult</text>
+<line x1="1414" y1="683" x2="1664" y2="683" stroke="#222" stroke-width="1"/>
+<text x="1420.0" y="696.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-entries: List&lt;ScannedFile&gt;</text>
+<text x="1420.0" y="709.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-filesScanned: int</text>
+<text x="1420.0" y="722.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-filesSkipped: int</text>
+<text x="1420.0" y="735.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-fileCapReached: boolean</text>
+<line x1="1414" y1="741" x2="1664" y2="741" stroke="#222" stroke-width="1"/>
+<text x="1420.0" y="754.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+getEntries(): List&lt;ScannedFile&gt;</text>
+<text x="1420.0" y="767.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+getFilesScanned(): int</text>
+<text x="1420.0" y="780.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+getFilesSkipped(): int</text>
+<text x="1420.0" y="793.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+isFileCapReached(): boolean</text>
+<rect x="1150.0" y="861.0" width="250.0" height="49.0" rx="0" fill="#fff" stroke="#222" stroke-width="1.1"/>
+<text x="1275.0" y="876.5" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" text-anchor="middle" fill="#111">FileReader</text>
+<line x1="1150" y1="883" x2="1400" y2="883" stroke="#222" stroke-width="1"/>
+<line x1="1150" y1="891" x2="1400" y2="891" stroke="#222" stroke-width="1"/>
+<text x="1156.0" y="904.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+readFile(path: Path): FileReadResult</text>
+<rect x="1150.0" y="972.0" width="250.0" height="112.0" rx="0" fill="#fff" stroke="#222" stroke-width="1.1"/>
+<text x="1275.0" y="987.5" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" text-anchor="middle" fill="#111">JsonContentLoader</text>
+<line x1="1150" y1="994" x2="1400" y2="994" stroke="#222" stroke-width="1"/>
+<text x="1156.0" y="1007.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-contentRoot: String</text>
+<text x="1156.0" y="1020.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-lessonFiles: List&lt;String&gt;</text>
+<text x="1156.0" y="1033.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">...</text>
+<line x1="1150" y1="1039" x2="1400" y2="1039" stroke="#222" stroke-width="1"/>
+<text x="1156.0" y="1052.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+loadLessons(): List&lt;Lesson&gt;</text>
+<text x="1156.0" y="1065.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+loadReferenceCategories()</text>
+<text x="1156.0" y="1078.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">    : List&lt;ReferenceCategory&gt;</text>
+<rect x="1414.0" y="972.0" width="250.0" height="100.0" rx="0" fill="#fff" stroke="#222" stroke-width="1.1"/>
+<text x="1539.0" y="985.0" font-family="Helvetica, Arial, sans-serif" font-size="9.5" font-weight="normal" font-style="normal" text-anchor="middle" fill="#333">«record»</text>
+<text x="1539.0" y="999.0" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" text-anchor="middle" fill="#111">Lesson</text>
+<line x1="1414" y1="1006" x2="1664" y2="1006" stroke="#222" stroke-width="1"/>
+<text x="1420.0" y="1019.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+id: String</text>
+<text x="1420.0" y="1032.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+title: String</text>
+<text x="1420.0" y="1045.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+explanation: String</text>
+<text x="1420.0" y="1058.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+exercises: List&lt;Exercise&gt;</text>
+<line x1="1414" y1="1064" x2="1664" y2="1064" stroke="#222" stroke-width="1"/>
+<rect x="1150.0" y="1098.0" width="250.0" height="124.0" rx="0" fill="#fff" stroke="#222" stroke-width="1.1"/>
+<text x="1275.0" y="1111.0" font-family="Helvetica, Arial, sans-serif" font-size="9.5" font-weight="normal" font-style="normal" text-anchor="middle" fill="#333">«record»</text>
+<text x="1275.0" y="1125.0" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" text-anchor="middle" fill="#111">Exercise</text>
+<line x1="1150" y1="1132" x2="1400" y2="1132" stroke="#222" stroke-width="1"/>
+<text x="1156.0" y="1145.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+id: String</text>
+<text x="1156.0" y="1158.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+title: String</text>
+<text x="1156.0" y="1171.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+prompt: String</text>
+<text x="1156.0" y="1184.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+matchMode: MatchMode</text>
+<text x="1156.0" y="1197.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">...</text>
+<line x1="1150" y1="1203" x2="1400" y2="1203" stroke="#222" stroke-width="1"/>
+<text x="1156.0" y="1216.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+toGradeTestCases(): List&lt;GradeTestCase&gt;</text>
+<rect x="1414.0" y="1098.0" width="250.0" height="74.0" rx="0" fill="#fff" stroke="#222" stroke-width="1.1"/>
+<text x="1539.0" y="1111.0" font-family="Helvetica, Arial, sans-serif" font-size="9.5" font-weight="normal" font-style="normal" text-anchor="middle" fill="#333">«record»</text>
+<text x="1539.0" y="1125.0" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" text-anchor="middle" fill="#111">ReferenceCategory</text>
+<line x1="1414" y1="1132" x2="1664" y2="1132" stroke="#222" stroke-width="1"/>
+<text x="1420.0" y="1145.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+category: String</text>
+<text x="1420.0" y="1158.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+tokens: List&lt;ReferenceToken&gt;</text>
+<line x1="1414" y1="1164" x2="1664" y2="1164" stroke="#222" stroke-width="1"/>
+<rect x="1150.0" y="1284.0" width="250.0" height="73.0" rx="0" fill="#fff" stroke="#222" stroke-width="1.1"/>
+<text x="1275.0" y="1299.5" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" text-anchor="middle" fill="#111">Grader</text>
+<line x1="1150" y1="1306" x2="1400" y2="1306" stroke="#222" stroke-width="1"/>
+<text x="1156.0" y="1319.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-matchService: MatchService</text>
+<line x1="1150" y1="1325" x2="1400" y2="1325" stroke="#222" stroke-width="1"/>
+<text x="1156.0" y="1338.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+grade(regex, flags, testCases, mode,</text>
+<text x="1156.0" y="1351.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">    cancelFlag): GradeResult</text>
+<rect x="1414.0" y="1284.0" width="250.0" height="137.0" rx="0" fill="#fff" stroke="#222" stroke-width="1.1"/>
+<text x="1539.0" y="1297.0" font-family="Helvetica, Arial, sans-serif" font-size="9.5" font-weight="normal" font-style="normal" text-anchor="middle" fill="#333">«record»</text>
+<text x="1539.0" y="1311.0" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" text-anchor="middle" fill="#111">GradeResult</text>
+<line x1="1414" y1="1318" x2="1664" y2="1318" stroke="#222" stroke-width="1"/>
+<text x="1420.0" y="1331.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+results: List&lt;GradeTestCaseResult&gt;</text>
+<text x="1420.0" y="1344.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+status: GradeStatus</text>
+<text x="1420.0" y="1357.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+patternError: String</text>
+<line x1="1414" y1="1363" x2="1664" y2="1363" stroke="#222" stroke-width="1"/>
+<text x="1420.0" y="1376.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+passed(): boolean</text>
+<text x="1420.0" y="1389.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+totalTests(): int</text>
+<text x="1420.0" y="1402.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+passedTests(): int</text>
+<text x="1420.0" y="1415.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">...</text>
+<rect x="1150.0" y="1483.0" width="250.0" height="177.0" rx="0" fill="#fff" stroke="#222" stroke-width="1.1"/>
+<text x="1275.0" y="1498.5" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" text-anchor="middle" fill="#111">ExerciseState</text>
+<line x1="1150" y1="1505" x2="1400" y2="1505" stroke="#222" stroke-width="1"/>
+<text x="1156.0" y="1518.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-exercise: Exercise</text>
+<text x="1156.0" y="1531.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-store: ProgressStore</text>
+<text x="1156.0" y="1544.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-status: ExerciseStatus</text>
+<text x="1156.0" y="1557.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-pattern: String</text>
+<text x="1156.0" y="1570.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">...</text>
+<line x1="1150" y1="1576" x2="1400" y2="1576" stroke="#222" stroke-width="1"/>
+<text x="1156.0" y="1589.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+status(): ExerciseStatus</text>
+<text x="1156.0" y="1602.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+pattern(): String</text>
+<text x="1156.0" y="1615.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+setPattern(newPattern: String)</text>
+<text x="1156.0" y="1628.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+submit(gradedPattern, grade): boolean</text>
+<text x="1156.0" y="1641.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+savePattern()</text>
+<text x="1156.0" y="1654.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">...</text>
+<rect x="1414.0" y="1483.0" width="250.0" height="138.0" rx="0" fill="#fff" stroke="#222" stroke-width="1.1"/>
+<text x="1539.0" y="1498.5" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" text-anchor="middle" fill="#111">LessonNavigator</text>
+<line x1="1414" y1="1505" x2="1664" y2="1505" stroke="#222" stroke-width="1"/>
+<text x="1420.0" y="1518.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-lessonCount: int</text>
+<text x="1420.0" y="1531.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-selectedIndex: int</text>
+<line x1="1414" y1="1537" x2="1664" y2="1537" stroke="#222" stroke-width="1"/>
+<text x="1420.0" y="1550.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+selectedIndex(): int</text>
+<text x="1420.0" y="1563.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+select(index: int)</text>
+<text x="1420.0" y="1576.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+previous()</text>
+<text x="1420.0" y="1589.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+next()</text>
+<text x="1420.0" y="1602.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+canGoPrevious(): boolean</text>
+<text x="1420.0" y="1615.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+canGoNext(): boolean</text>
+<rect x="1150.0" y="1674.0" width="250.0" height="86.0" rx="0" fill="#fff" stroke="#222" stroke-width="1.1"/>
+<text x="1275.0" y="1689.5" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="bold" font-style="normal" text-anchor="middle" fill="#111">LessonProgress</text>
+<line x1="1150" y1="1696" x2="1400" y2="1696" stroke="#222" stroke-width="1"/>
+<text x="1156.0" y="1709.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">-store: ProgressStore</text>
+<line x1="1150" y1="1715" x2="1400" y2="1715" stroke="#222" stroke-width="1"/>
+<text x="1156.0" y="1728.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+statusOf(lesson: Lesson): LessonStatus</text>
+<text x="1156.0" y="1741.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+solvedCount(lesson: Lesson): int</text>
+<text x="1156.0" y="1754.0" font-family="Helvetica, Arial, sans-serif" font-size="10" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">+reset(lesson: Lesson)</text>
+<text x="24.0" y="2341.0" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" font-style="normal" text-anchor="start" fill="#111">Legend</text>
+<polyline points="90.0,2337.0 136.0,2337.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<polyline points="128.0,2333.4 136.0,2337.0 128.0,2340.6" fill="none" stroke="#222" stroke-width="1.2"/>
+<text x="144.0" y="2341.0" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">association</text>
+<polyline points="238.2,2337.0 284.2,2337.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polyline points="276.2,2333.4 284.2,2337.0 276.2,2340.6" fill="none" stroke="#222" stroke-width="1.2"/>
+<text x="292.2" y="2341.0" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">dependency (creates, calls or uses)</text>
+<polyline points="535.2,2337.0 581.2,2337.0" fill="none" stroke="#222" stroke-width="1.2" stroke-dasharray="5,3.5"/>
+<polygon points="570.2,2331.0 581.2,2337.0 570.2,2343.0" fill="#fff" stroke="#222" stroke-width="1.2"/>
+<text x="589.2" y="2341.0" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">realization (implements)</text>
+<polyline points="764.0,2337.0 810.0,2337.0" fill="none" stroke="#222" stroke-width="1.2"/>
+<polygon points="764.0,2337.0 771.0,2341.0 778.0,2337.0 771.0,2333.0" fill="#222" stroke="#222" stroke-width="1"/>
+<text x="818.0" y="2341.0" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">composition</text>
+<text x="922.2" y="2341.0" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" font-style="normal" text-anchor="start" fill="#111">Visibility: + public,  - private,  # protected,  ~ package.   Underlined = static.   ... = members left out.</text>
+<text x="24.0" y="2363.0" font-family="Helvetica, Arial, sans-serif" font-size="10.5" font-weight="normal" font-style="normal" text-anchor="start" fill="#333">JavaFX and JDK base classes, private helper methods and small helper classes are left out; docs/uml.md lists them.</text>
+</svg>

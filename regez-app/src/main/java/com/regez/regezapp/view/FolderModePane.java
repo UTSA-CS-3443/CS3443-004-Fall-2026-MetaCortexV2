@@ -125,20 +125,36 @@ public class FolderModePane extends VBox implements FolderScanListener {
         getChildren().addAll(pathField, buttons, progressBox, tree, capWarning, failure, footer);
     }
 
-    /** @param handler called with the chosen file and its content, or the reason it cannot be shown */
+    /**
+     * Sets what runs when a file is shown or the view is cleared.
+     *
+     * @param handler called with the chosen file and its content, or the
+     *     reason it cannot be shown; called with two nulls when a new scan
+     *     clears the view
+     * @throws NullPointerException if handler is null
+     */
     public void setOnFileSelected(BiConsumer<Path, FileContent> handler) {
         this.onFileSelected = Objects.requireNonNull(handler, "handler");
     }
 
-    /** @param handler called with "12 matches in 3 files", or null when there is nothing to report */
+    /**
+     * Sets what runs when the match totals change.
+     *
+     * @param handler called with "12 matches in 3 files", or null when
+     *     there is nothing to report
+     * @throws NullPointerException if handler is null
+     */
     public void setOnTotalsChanged(Consumer<String> handler) {
         this.onTotalsChanged = Objects.requireNonNull(handler, "handler");
     }
 
     /**
+     * Sets what runs when the folder's match result changes.
+     *
      * @param handler called with each new match result for the Matches
      *                panel, or null when there are no matches to list (a
      *                new scan began, or the pattern is empty or invalid)
+     * @throws NullPointerException if handler is null
      */
     public void setOnMatchesChanged(Consumer<FolderMatchResult> handler) {
         this.onMatchesChanged = Objects.requireNonNull(handler, "handler");
@@ -160,6 +176,10 @@ public class FolderModePane extends VBox implements FolderScanListener {
         scan.setPattern(patternText, flags);
     }
 
+    /**
+     * Asks for a folder, starting in the last one chosen if it still
+     * exists, and scans it. Does nothing if the learner cancels.
+     */
     private void browse() {
         DirectoryChooser chooser = new DirectoryChooser();
         chooser.setTitle("Choose a folder to search");
@@ -176,6 +196,12 @@ public class FolderModePane extends VBox implements FolderScanListener {
         scan.scan(chosenFolder);
     }
 
+    /**
+     * Reads a selected file and passes it to the file-selected callback.
+     * Folders are ignored.
+     *
+     * @param node the selected tree node
+     */
     private void loadFile(FolderTreeNode node) {
         if (node.isDirectory()) {
             return;
@@ -190,6 +216,12 @@ public class FolderModePane extends VBox implements FolderScanListener {
         });
     }
 
+    /**
+     * Clears the tree, footer, warnings, totals, matches, and file view
+     * from the last scan, and shows indeterminate progress.
+     *
+     * @param folder the folder being scanned
+     */
     @Override
     public void onScanStarted(Path folder) {
         rootNode = null;
@@ -205,11 +237,23 @@ public class FolderModePane extends VBox implements FolderScanListener {
         showProgress("Reading folder…", ProgressBar.INDETERMINATE_PROGRESS);
     }
 
+    /**
+     * Shows how many files have been read.
+     *
+     * @param filesRead files read so far
+     */
     @Override
     public void onScanProgress(int filesRead) {
         showProgress("Reading folder… " + filesRead + " files", ProgressBar.INDETERMINATE_PROGRESS);
     }
 
+    /**
+     * Builds the tree, named after the folder, and shows the scan summary
+     * and, if the file cap was hit, the cap warning.
+     *
+     * @param folder the folder that was scanned
+     * @param result every file and folder found
+     */
     @Override
     public void onScanFinished(Path folder, ScanResult result) {
         Path fileName = folder.getFileName();
@@ -222,17 +266,31 @@ public class FolderModePane extends VBox implements FolderScanListener {
         setCapWarning(result.isFileCapReached() ? ScanSummaryFormatter.capWarning(result.getFilesScanned()) : null);
     }
 
+    /** Clears an earlier failure and shows that matching has started. */
     @Override
     public void onMatchStarted() {
         setFailure(null);
         showProgress("Scanning…", ProgressBar.INDETERMINATE_PROGRESS);
     }
 
+    /**
+     * Shows how many files have been matched.
+     *
+     * @param processed files matched so far
+     * @param total files to match
+     */
     @Override
     public void onMatchProgress(int processed, int total) {
         showProgress("Scanning " + processed + " of " + total + " files", total == 0 ? 0 : (double) processed / total);
     }
 
+    /**
+     * Shows the match counts on the tree and reports the totals and
+     * matches, or clears them for an empty pattern. After a new scan,
+     * also opens the first file with a match.
+     *
+     * @param result the matches in each file
+     */
     @Override
     public void onMatchFinished(FolderMatchResult result) {
         hideProgress();
@@ -263,6 +321,11 @@ public class FolderModePane extends VBox implements FolderScanListener {
         }
     }
 
+    /**
+     * Shows the failure and clears the last pattern's results.
+     *
+     * @param message what went wrong; safe to show
+     */
     @Override
     public void onFailure(String message) {
         hideProgress();
@@ -299,6 +362,13 @@ public class FolderModePane extends VBox implements FolderScanListener {
         return true;
     }
 
+    /**
+     * Finds a file's item in the tree, depth first.
+     *
+     * @param from the item to search from, or null
+     * @param target path of the file relative to the chosen folder
+     * @return the file's item, or null if it is not under from
+     */
     private static TreeItem<FolderTreeNode> find(TreeItem<FolderTreeNode> from, Path target) {
         if (from == null) {
             return null;
@@ -315,6 +385,12 @@ public class FolderModePane extends VBox implements FolderScanListener {
         return null;
     }
 
+    /**
+     * Builds tree items for a node and everything under it.
+     *
+     * @param node the node
+     * @return the node's item, with its children's items added
+     */
     private static TreeItem<FolderTreeNode> toItem(FolderTreeNode node) {
         TreeItem<FolderTreeNode> item = new TreeItem<>(node);
         for (FolderTreeNode child : node.getChildren()) {
@@ -323,6 +399,12 @@ public class FolderModePane extends VBox implements FolderScanListener {
         return item;
     }
 
+    /**
+     * Shows the progress row.
+     *
+     * @param text what is happening
+     * @param progress from 0 to 1, or INDETERMINATE_PROGRESS
+     */
     private void showProgress(String text, double progress) {
         progressLabel.setText(text);
         progressBar.setProgress(progress);
@@ -330,17 +412,28 @@ public class FolderModePane extends VBox implements FolderScanListener {
         progressBox.setVisible(true);
     }
 
+    /** Hides the progress row and frees its space. */
     private void hideProgress() {
         progressBox.setManaged(false);
         progressBox.setVisible(false);
     }
 
+    /**
+     * Shows or hides the file cap warning.
+     *
+     * @param text the warning, or null to hide it
+     */
     private void setCapWarning(String text) {
         capWarning.setText(text == null ? "" : text);
         capWarning.setManaged(text != null);
         capWarning.setVisible(text != null);
     }
 
+    /**
+     * Shows or hides the failure message.
+     *
+     * @param text the message, or null to hide it
+     */
     private void setFailure(String text) {
         failure.setText(text == null ? "" : text);
         failure.setManaged(text != null);
@@ -356,12 +449,20 @@ public class FolderModePane extends VBox implements FolderScanListener {
         private final HBox row = new HBox(6, name, spacer, badge);
         private final Tooltip reason = new Tooltip();
 
+        /** Lays out the name, a spacer, and the badge. */
         NodeCell() {
             HBox.setHgrow(spacer, Priority.ALWAYS);
             name.getStyleClass().add("folder-node-name");
             badge.getStyleClass().add("match-badge");
         }
 
+        /**
+         * Shows a node, or clears the cell when it holds none. The badge
+         * shows only while counts are shown and never on a skipped item.
+         *
+         * @param node the node, or null
+         * @param empty true if the cell holds no node
+         */
         @Override
         protected void updateItem(FolderTreeNode node, boolean empty) {
             super.updateItem(node, empty);

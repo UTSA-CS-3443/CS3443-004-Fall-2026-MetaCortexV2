@@ -1,3 +1,9 @@
+/* *************************************************
+ *  Purpose: The JavaFX application. Loads the
+ *           bundled fonts, the shell screen and its
+ *           theme, and shows the main window.
+ ************************************************* */
+
 package com.regez.regezapp;
 
 import java.io.IOException;
@@ -11,6 +17,11 @@ import javafx.scene.text.Font;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
 
+/**
+ * Opens the main window on the shell screen, which hosts every other
+ * screen. The window starts at a default size, shrunk to fit the screen,
+ * and has a minimum size.
+ */
 public class RegEzApplication extends Application {
     private static final double DEFAULT_WIDTH = 1280;
     private static final double DEFAULT_HEIGHT = 800;
@@ -20,6 +31,13 @@ public class RegEzApplication extends Application {
     private static final List<String> FONTS =
             List.of("Inter-Regular.ttf", "Inter-Bold.ttf", "JetBrainsMono-Regular.ttf", "JetBrainsMono-Bold.ttf");
 
+    /**
+     * Loads the fonts and the shell screen, then shows the window.
+     *
+     * @param stage the primary stage JavaFX provides
+     * @throws IOException if the shell FXML or a font cannot be read
+     * @throws IllegalStateException if a bundled font is missing or invalid
+     */
     @Override
     public void start(Stage stage) throws IOException {
         loadFonts();
@@ -40,6 +58,14 @@ public class RegEzApplication extends Application {
         stage.show();
     }
 
+    /**
+     * Registers the bundled fonts with JavaFX so the stylesheet can use
+     * them by name. Fails at startup rather than falling back to a system
+     * font, so a packaging mistake is caught at once.
+     *
+     * @throws IOException if a font file cannot be read
+     * @throws IllegalStateException if a font is missing or cannot be loaded
+     */
     private void loadFonts() throws IOException {
         for (String file : FONTS) {
             try (InputStream in = RegEzApplication.class.getResourceAsStream("fonts/" + file)) {
