@@ -9,7 +9,7 @@
 <?import javafx.scene.text.TextFlow?>
 
 <HBox styleClass="tutorial-root" xmlns:fx="http://javafx.com/fxml"
-      fx:controller="com.regez.regezapp.tutorial.TutorialController">
+      fx:controller="com.regez.regezapp.controller.TutorialController">
   <!-- Lesson sidebar (TUT-1, TUT-2) -->
   <ScrollPane styleClass="tutorial-sidebar-scroll" fitToWidth="true" hbarPolicy="NEVER"
               minWidth="-Infinity">

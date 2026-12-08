@@ -7,7 +7,7 @@
 <?import javafx.scene.layout.VBox?>
 
 <VBox styleClass="screen, welcome-screen" xmlns:fx="http://javafx.com/fxml"
-      fx:controller="com.regez.regezapp.welcome.WelcomeController">
+      fx:controller="com.regez.regezapp.controller.WelcomeController">
   <Label text="/RegEz/" styleClass="welcome-heading"/>
   <Label text="Learn regular expressions by watching them match in real time." styleClass="welcome-tagline"/>
 

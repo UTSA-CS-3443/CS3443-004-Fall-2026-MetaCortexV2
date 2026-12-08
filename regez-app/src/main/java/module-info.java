@@ -10,6 +10,8 @@ module com.regez.regezapp {
 
     opens com.regez.regezapp to
             javafx.fxml;
+    opens com.regez.regezapp.controller to
+            javafx.fxml;
     opens com.regez.regezapp.shell to
             javafx.fxml;
     opens com.regez.regezapp.workspace to
@@ -22,5 +24,5 @@ module com.regez.regezapp {
             javafx.fxml;
 
     exports com.regez.regezapp;
-    exports com.regez.regezapp.workspace;
+    exports com.regez.regezapp.controller;
 }

@@ -7,7 +7,7 @@
 <?import javafx.scene.layout.VBox?>
 
 <VBox fx:id="root" styleClass="screen, reference-screen" xmlns:fx="http://javafx.com/fxml"
-      fx:controller="com.regez.regezapp.reference.ReferenceController">
+      fx:controller="com.regez.regezapp.controller.ReferenceController">
   <Label text="Reference" styleClass="screen-title"/>
   <Label text="Java regex syntax at a glance. Click any token to try it in the Workspace."
          styleClass="reference-subtitle" wrapText="true"/>
