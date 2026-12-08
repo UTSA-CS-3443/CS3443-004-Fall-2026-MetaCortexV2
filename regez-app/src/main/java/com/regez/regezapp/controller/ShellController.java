@@ -33,6 +33,13 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.BorderPane;
 
+/**
+ * Controller for shell.fxml, the app's top-level window. It loads the
+ * Welcome, Tutorial, Workspace and Reference screens, switches between
+ * them from the tab bar, and hands each screen the shared storage objects.
+ * If the settings or progress file cannot be opened, it falls back to an
+ * in-memory store and tells the user those changes will not be saved.
+ */
 public class ShellController {
     private static final PseudoClass ACTIVE = PseudoClass.getPseudoClass("active");
     private static final Logger LOG = System.getLogger(ShellController.class.getName());
@@ -72,6 +79,10 @@ public class ShellController {
     private WelcomeController welcomeController;
     private TutorialController tutorialController;
 
+    /**
+     * Opens the shared stores, loads every screen's FXML, and wires the
+     * screens to each other and to the stores. Called by FXMLLoader.
+     */
     @FXML
     private void initialize() {
         // One Settings, PatternStore, and ProgressStore instance for every
@@ -111,6 +122,12 @@ public class ShellController {
         showHome();
     }
 
+    /**
+     * Returns the Workspace screen's contract, which other screens use to
+     * send it a pattern or test text.
+     *
+     * @return the Workspace's contract
+     */
     public WorkspaceContract getWorkspaceContract() {
         return workspaceContract;
     }
