@@ -8,7 +8,7 @@
 <?import javafx.scene.layout.VBox?>
 
 <BorderPane fx:id="root" xmlns:fx="http://javafx.com/fxml"
-            fx:controller="com.regez.regezapp.shell.ShellController">
+            fx:controller="com.regez.regezapp.controller.ShellController">
   <top>
     <VBox>
       <HBox styleClass="top-bar" alignment="CENTER_LEFT">

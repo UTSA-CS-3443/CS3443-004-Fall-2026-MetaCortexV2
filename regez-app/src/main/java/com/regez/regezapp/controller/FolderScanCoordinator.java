@@ -1,0 +1,384 @@
+/* *************************************************
+ *  Purpose: Runs the two-stage folder scan off the
+ *           UI thread. A new folder restarts both
+ *           stages; a pattern or flag change cancels
+ *           only the match stage and reruns it on
+ *           the cached content.
+ ************************************************* */
+
+package com.regez.regezapp.controller;
+
+import com.regez.core.model.io.FileReadResult;
+import com.regez.core.model.io.FileReader;
+import com.regez.core.model.scanning.FileContent;
+import com.regez.core.model.scanning.FolderMatchResult;
+import com.regez.core.model.scanning.FolderScanner;
+import com.regez.core.model.scanning.ScanResult;
+import com.regez.core.model.scanning.ScannedFile;
+import com.regez.regezapp.view.FolderScanListener;
+import com.regez.regezapp.view.FolderScanRequests;
+import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.function.Consumer;
+
+/**
+ * Owns a FolderScanner and serialises its work on one background thread.
+ * FolderScanner shares a single cancel flag and mutable scan state, so
+ * two stages must never overlap; the single worker guarantees that, and
+ * generation counters make sure results from a superseded run are
+ * dropped instead of delivered.
+ *
+ * <p>All listener callbacks are delivered through the {@code uiExecutor}
+ * (the FX thread in the app, a direct executor in tests).
+ */
+class FolderScanCoordinator implements FolderScanRequests {
+
+    private static final long PROGRESS_INTERVAL_NANOS = 50_000_000L;
+
+    private enum Stage {
+        IDLE,
+        SCANNING,
+        MATCHING
+    }
+
+    private final FolderScanner scanner;
+    private final FileReader fileReader;
+    private final ExecutorService worker;
+    private final ExecutorService fileReadWorker;
+    private final Executor uiExecutor;
+    private final FolderScanListener listener;
+    private final Object lock = new Object();
+
+    // Everything below is guarded by lock.
+    private Stage stage = Stage.IDLE;
+    private long scanGeneration;
+    private long matchGeneration;
+    private Path folder;
+    private boolean scanReady;
+    private boolean matchFailed;
+    private String regex = "";
+    private int flags;
+    private Map<Path, ScannedFile> filesByPath = Map.of();
+
+    /**
+     * @param scanner    scanner that owns the content cache
+     * @param fileReader reader used when a file's content was not cached
+     * @param uiExecutor runs listener callbacks (e.g. Platform::runLater)
+     * @param listener   result callbacks
+     * @throws IllegalArgumentException if any argument is null
+     */
+    FolderScanCoordinator(
+            FolderScanner scanner, FileReader fileReader, Executor uiExecutor, FolderScanListener listener) {
+        if (scanner == null || fileReader == null || uiExecutor == null || listener == null) {
+            throw new IllegalArgumentException("Arguments must not be null");
+        }
+        this.scanner = scanner;
+        this.fileReader = fileReader;
+        this.uiExecutor = uiExecutor;
+        this.listener = listener;
+        this.worker = Executors.newSingleThreadExecutor(r -> {
+            Thread t = new Thread(r, "regez-folder-scan");
+            t.setDaemon(true);
+            return t;
+        });
+        // Separate from the scan worker so clicking a file never queues behind a scan or match.
+        this.fileReadWorker = Executors.newSingleThreadExecutor(r -> {
+            Thread t = new Thread(r, "regez-folder-file-read");
+            t.setDaemon(true);
+            return t;
+        });
+    }
+
+    /**
+     * Scan a folder, replacing any scan or match in flight, then match
+     * the current pattern against it.
+     *
+     * @param newFolder the folder to read
+     * @throws IllegalArgumentException if newFolder is null
+     */
+    @Override
+    public void scan(Path newFolder) {
+        if (newFolder == null) {
+            throw new IllegalArgumentException("Folder must not be null");
+        }
+        long generation;
+        synchronized (lock) {
+            if (stage != Stage.IDLE) {
+                scanner.cancel();
+            }
+            scanGeneration++;
+            matchGeneration++;
+            generation = scanGeneration;
+            folder = newFolder;
+            scanReady = false;
+            matchFailed = false;
+            filesByPath = Map.of();
+            stage = Stage.SCANNING;
+        }
+        ui(() -> listener.onScanStarted(newFolder));
+        submit(() -> runScan(newFolder, generation));
+    }
+
+    /** Reread the current folder from disk. Does nothing if no folder is chosen. */
+    @Override
+    public void rescan() {
+        Path current;
+        synchronized (lock) {
+            current = folder;
+        }
+        if (current != null) {
+            scan(current);
+        }
+    }
+
+    /**
+     * Set the pattern. If a scan is running the match waits for it; if a
+     * match is running it is cancelled and restarted. A scan is never
+     * cancelled by a pattern change.
+     *
+     * @param newRegex the pattern (null is treated as empty); setting the
+     *                 pattern already in effect does nothing
+     * @param newFlags Pattern flag bitmask
+     */
+    @Override
+    public void setPattern(String newRegex, int newFlags) {
+        synchronized (lock) {
+            String normalized = newRegex == null ? "" : newRegex;
+            if (normalized.equals(regex) && newFlags == flags && !matchFailed) {
+                // The match for this pattern is already queued, running, or done.
+                // A failed match is the exception: asking again retries it.
+                return;
+            }
+            regex = normalized;
+            flags = newFlags;
+            if (!scanReady) {
+                return;
+            }
+            if (stage == Stage.MATCHING) {
+                scanner.cancel();
+            }
+            startMatchLocked();
+        }
+    }
+
+    /**
+     * Fetch a file's text for the read-only view, blocking on disk if the
+     * file was not cached. Prefer {@link #readContentAsync} on the UI thread.
+     *
+     * @param relativePath path relative to the chosen folder
+     * @return the text, or an error message
+     */
+    FileContent readContent(Path relativePath) {
+        ScannedFile entry;
+        Path root;
+        synchronized (lock) {
+            entry = filesByPath.get(relativePath);
+            root = folder;
+        }
+        FileContent known = contentWithoutDisk(entry);
+        return known != null ? known : readFromDisk(root, relativePath);
+    }
+
+    /**
+     * Like {@link #readContent}, but a disk read (files past the cache cap)
+     * happens off the calling thread. The result is delivered through the
+     * UI executor; cached, skipped, and unknown files are answered at once.
+     *
+     * @param relativePath path relative to the chosen folder
+     * @param onResult     receives the text or an error message
+     */
+    @Override
+    public void readContentAsync(Path relativePath, Consumer<FileContent> onResult) {
+        ScannedFile entry;
+        Path root;
+        synchronized (lock) {
+            entry = filesByPath.get(relativePath);
+            root = folder;
+        }
+        FileContent known = contentWithoutDisk(entry);
+        if (known != null) {
+            ui(() -> onResult.accept(known));
+            return;
+        }
+        try {
+            fileReadWorker.submit(() -> {
+                FileContent content = readFromDisk(root, relativePath);
+                ui(() -> onResult.accept(content));
+            });
+        } catch (RejectedExecutionException e) {
+            // shutdown() can race a click that already fired; answer so the caller is never left waiting.
+            ui(() -> onResult.accept(new FileContent(null, "File read unavailable")));
+        }
+    }
+
+    /** The answer for entries that need no disk read, or null if the file must be read. */
+    private static FileContent contentWithoutDisk(ScannedFile entry) {
+        if (entry == null || entry.isDirectory()) {
+            return new FileContent(null, "Not a scanned file");
+        }
+        if (entry.isSkipped()) {
+            return new FileContent(null, "Skipped: " + entry.getSkipReason().getDisplayText());
+        }
+        if (entry.getContent() != null) {
+            return new FileContent(entry.getContent(), null);
+        }
+        return null;
+    }
+
+    private FileContent readFromDisk(Path root, Path relativePath) {
+        try {
+            FileReadResult result = fileReader.readFile(root.resolve(relativePath));
+            if (result.isError()) {
+                return new FileContent(null, result.getErrorMessage());
+            }
+            return new FileContent(result.getContent(), null);
+        } catch (RuntimeException e) {
+            // Surface it in the view rather than lose it on the read worker.
+            return new FileContent(null, "Could not read file: " + e);
+        }
+    }
+
+    /** Stop the worker. Pending results are dropped. */
+    void shutdown() {
+        synchronized (lock) {
+            scanGeneration++;
+            matchGeneration++;
+            scanner.cancel();
+        }
+        worker.shutdownNow();
+        fileReadWorker.shutdownNow();
+    }
+
+    private void runScan(Path scanFolder, long generation) {
+        if (!isCurrentScan(generation)) {
+            return;
+        }
+        try {
+            long[] lastPost = {0};
+            ScanResult result = scanner.scan(scanFolder, (done, total) -> {
+                if (throttled(lastPost) && isCurrentScan(generation)) {
+                    ui(() -> {
+                        if (isCurrentScan(generation)) {
+                            listener.onScanProgress(done);
+                        }
+                    });
+                }
+            });
+            synchronized (lock) {
+                if (scanGeneration != generation) {
+                    return;
+                }
+                Map<Path, ScannedFile> byPath = new HashMap<>();
+                for (ScannedFile entry : result.getEntries()) {
+                    byPath.put(entry.getRelativePath(), entry);
+                }
+                filesByPath = byPath;
+                scanReady = true;
+                // Both callbacks are queued under the lock so the UI always sees
+                // "scan finished" before the "match started" that follows it.
+                ui(() -> {
+                    if (isCurrentScan(generation)) {
+                        listener.onScanFinished(scanFolder, result);
+                    }
+                });
+                startMatchLocked();
+            }
+        } catch (RuntimeException e) {
+            fail(generation, true, "Could not scan folder: " + e);
+        }
+    }
+
+    /** Queue a match with the current pattern. Caller holds lock. */
+    private void startMatchLocked() {
+        matchGeneration++;
+        long generation = matchGeneration;
+        String matchRegex = regex;
+        int matchFlags = flags;
+        stage = Stage.MATCHING;
+        matchFailed = false;
+        ui(listener::onMatchStarted);
+        submit(() -> runMatch(matchRegex, matchFlags, generation));
+    }
+
+    private void runMatch(String matchRegex, int matchFlags, long generation) {
+        if (!isCurrentMatch(generation)) {
+            return;
+        }
+        try {
+            long[] lastPost = {0};
+            FolderMatchResult result = scanner.match(matchRegex, matchFlags, (done, total) -> {
+                if ((done == total || throttled(lastPost)) && isCurrentMatch(generation)) {
+                    ui(() -> {
+                        if (isCurrentMatch(generation)) {
+                            listener.onMatchProgress(done, total);
+                        }
+                    });
+                }
+            });
+            synchronized (lock) {
+                if (matchGeneration != generation) {
+                    return;
+                }
+                stage = Stage.IDLE;
+            }
+            ui(() -> {
+                if (isCurrentMatch(generation)) {
+                    listener.onMatchFinished(result);
+                }
+            });
+        } catch (RuntimeException e) {
+            fail(generation, false, "Could not match files: " + e);
+        }
+    }
+
+    private void fail(long generation, boolean scanStage, String message) {
+        synchronized (lock) {
+            boolean current = scanStage ? scanGeneration == generation : matchGeneration == generation;
+            if (!current) {
+                return;
+            }
+            stage = Stage.IDLE;
+            matchFailed = !scanStage;
+        }
+        ui(() -> listener.onFailure(message));
+    }
+
+    private boolean isCurrentScan(long generation) {
+        synchronized (lock) {
+            return scanGeneration == generation;
+        }
+    }
+
+    private boolean isCurrentMatch(long generation) {
+        synchronized (lock) {
+            return matchGeneration == generation;
+        }
+    }
+
+    /** True at most once per interval; keeps the UI queue from flooding. */
+    private static boolean throttled(long[] lastPost) {
+        long now = System.nanoTime();
+        if (now - lastPost[0] >= PROGRESS_INTERVAL_NANOS) {
+            lastPost[0] = now;
+            return true;
+        }
+        return false;
+    }
+
+    private void submit(Runnable task) {
+        try {
+            worker.submit(task);
+        } catch (RejectedExecutionException e) {
+            // shutdown() ran first; the window is closing, so drop the work.
+        }
+    }
+
+    private void ui(Runnable task) {
+        uiExecutor.execute(task);
+    }
+}
