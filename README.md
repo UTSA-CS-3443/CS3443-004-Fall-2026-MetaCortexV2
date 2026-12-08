@@ -27,8 +27,9 @@ Don't push straight to `main`.
 * `regez-app`: JavaFX GUI environment utilizing RichTextFX components.
 
 ## Prerequisites
-* **Java Development Kit (JDK) 21**
+* **Java Development Kit (JDK) 21** is required. Check with `java -version`.
 * **Apache Maven 3.9+** (Option 1) or use the bundled Maven wrapper (Option 2)
+* **Internet access for the first build only.** The first build downloads the Maven dependencies (including JavaFX and RichTextFX), and the Maven wrapper also downloads Maven itself. After that first build, everything is cached locally and the app builds and runs offline.
 
 ### Option 1: Global Maven install
 ```bash
@@ -65,7 +66,8 @@ mvn spotless:check
 ```
 
 ## Run Commands
-Install from the root so the app can find `regez-core`, then launch the app:
+Install from the root so the app can find `regez-core`, then launch the app.
+The first time you run these, you need internet access so Maven can download dependencies; after that, the app runs offline.
 ```bash
 mvn install -DskipTests
 mvn javafx:run -pl regez-app
@@ -74,3 +76,19 @@ mvn javafx:run -pl regez-app
 The launch command takes `regez-core` from your local Maven cache, not from the source tree.
 After changing only `regez-app` code you can re-run without reinstalling.
 After changing `regez-core` code, including by pulling or merging `main`, run `mvn install -DskipTests` from the root again before launching, or the app runs the old core code.
+
+## Known Issues
+
+- In Folder mode, the file view highlights only the selected match, not every match ([#92](https://github.com/UTSA-CS-3443/CS3443-004-Fall-2026-MetaCortexV2/issues/92))
+- On very long files, the content view's scrollbar thumb shrinks to a sliver that is hard to see or drag ([#112](https://github.com/UTSA-CS-3443/CS3443-004-Fall-2026-MetaCortexV2/issues/112))
+- In the Workspace, with many lines, the scrollbar can poke past the content view's rounded corners ([#88](https://github.com/UTSA-CS-3443/CS3443-004-Fall-2026-MetaCortexV2/issues/88))
+- Text mode lags when a single line has thousands of matches ([#67](https://github.com/UTSA-CS-3443/CS3443-004-Fall-2026-MetaCortexV2/issues/67))
+- The Workspace's left column can't be resized, so long labels such as file counts get cut off ([#86](https://github.com/UTSA-CS-3443/CS3443-004-Fall-2026-MetaCortexV2/issues/86))
+- The folder chooser doesn't open in the last folder you used after you restart the app ([#100](https://github.com/UTSA-CS-3443/CS3443-004-Fall-2026-MetaCortexV2/issues/100))
+- Saving or deleting a pattern does its work on the UI thread, which can cause brief pauses ([#87](https://github.com/UTSA-CS-3443/CS3443-004-Fall-2026-MetaCortexV2/issues/87))
+- Most confirmation and error dialogs use the default JavaFX look instead of the app theme ([#102](https://github.com/UTSA-CS-3443/CS3443-004-Fall-2026-MetaCortexV2/issues/102))
+- If a saved data file is corrupted, the app silently resets it (keeping a `.bak` copy) without telling you ([#103](https://github.com/UTSA-CS-3443/CS3443-004-Fall-2026-MetaCortexV2/issues/103))
+
+## License
+
+This project is licensed under the BSD 2-Clause License. See [LICENSE](LICENSE) for the full text.
