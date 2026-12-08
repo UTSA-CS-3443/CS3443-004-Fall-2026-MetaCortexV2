@@ -738,9 +738,9 @@ public class WorkspaceController implements WorkspaceContract {
             try {
                 result = fileReader.readFile(file.toPath());
             } catch (RuntimeException e) {
-                // The user only sees "could not be read", so leave the
-                // real cause in stderr for debugging.
-                e.printStackTrace();
+                // The user only sees "could not be read", so log the
+                // real cause for debugging.
+                LOG.log(Level.WARNING, "Could not read " + file, e);
                 // A fixed message: error() rejects a blank one, and the
                 // message shown comes from the error kind anyway.
                 result = FileReadResult.error("Unexpected error while reading the file");
@@ -846,7 +846,7 @@ public class WorkspaceController implements WorkspaceContract {
                 // rows come from the folder pane's own match result.
                 builtRows = inFolderMode ? null : MatchListBuilder.forText(result, text);
             } catch (RuntimeException e) {
-                e.printStackTrace();
+                LOG.log(Level.WARNING, "Matching failed unexpectedly", e);
                 result = MatchServiceResult.error("Unexpected error: " + e.getMessage(), -1);
                 builtRows = inFolderMode ? null : MatchList.empty();
                 failed = true;
