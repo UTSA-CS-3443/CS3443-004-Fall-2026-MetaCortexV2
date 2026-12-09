@@ -27,8 +27,10 @@ Your own data is saved as JSON in a `RegEz` storage folder, which the app create
 It holds `patterns.json` (saved patterns), `progress.json` (Tutorial progress) and `settings.json` (the last flags and folder you used). Delete the folder to start fresh.
 
 ## Modules
-* `regez-core`: Logic, parsing, and data validation (No JavaFX dependencies).
-* `regez-app`: JavaFX GUI environment utilizing RichTextFX components.
+The app follows the Model-View-Controller pattern across two Maven modules. See [docs/uml.md](docs/uml.md) for the class diagram.
+
+* `regez-core` is the **model**: matching, grading, folder scanning, lesson content and file storage. It has no JavaFX dependencies.
+* `regez-app` holds the **controller** (`com.regez.regezapp.controller`) and **view** (`com.regez.regezapp.view` plus the FXML files) packages, built with JavaFX and RichTextFX.
 
 ## UML Diagram
 
