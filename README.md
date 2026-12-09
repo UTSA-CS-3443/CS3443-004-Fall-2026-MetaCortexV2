@@ -4,27 +4,39 @@ A JavaFX desktop app for learning regular expressions by watching them match in 
 
 **Team MetaCortexV2:** Caleb Cohen, Jacob Hauck, Christopher Patterson, Morne Veldsman
 
-## Working together
+## What it does
 
-1. `git pull` before you start.
-2. Make a branch: `git checkout -b your-name/what-youre-doing`
-3. Commit, then `git push -u origin HEAD`.
-4. Open a pull request on GitHub and get one teammate to look at it before merging.
+RegEz has four screens, reached from the tab bar at the top of the window:
 
-Don't push straight to `main`.
+- **Home** welcomes you, links to the other screens, and lists the patterns you have saved so you can edit or delete them.
+- **Workspace** is a live regex tester. Type a pattern and see every match highlighted as you type, with a list of every match and the line it is on. Toggle the case-insensitive, multiline, dotall and comments flags. Test against text you type or paste, a file you open, or every text file in a folder on your computer. Folder mode only reads files, never changes them, and skips hidden, binary and over-2 MB files. Save a pattern under a name to use it later.
+- **Tutorial** teaches regex in 9 short lessons, from literals and character classes through quantifiers, anchors, flags, groups, alternation and lookarounds. Each lesson has exercises that check your pattern as you type, with a hint and a solution you can reveal. Progress is saved, so you can pick up where you left off.
+- **Reference** lists every Java regex token on one page with a search box. Click a token to try it in the Workspace.
 
-## Milestones
+## Data files
 
-| Week | Dates | Goal |
-|---|---|---|
-| 1 | 10/13 – 10/20 | Repo, CI, app shell with four empty screens, core interfaces and stubs |
-| 2 | 10/20 – 10/27 | Core engine with unit tests, Workspace text mode, lessons 1–5 drafted |
-| 3 | 10/27 – 11/03 | All screens wired end-to-end, all 9 lessons and Reference in repo |
-| 4 | 11/03 – 11/08 | Cross-platform testing, bug fixes, demo |
+The lessons and the Reference page are JSON files bundled with the app (`regez-core/src/main/resources/com/regez/core/content/`).
+
+Your own data is saved as JSON in a `RegEz` storage folder, which the app creates the first time it needs it:
+
+| OS | Folder |
+|---|---|
+| macOS and Linux | `~/.regez/` |
+| Windows | `%APPDATA%\RegEz\` |
+
+It holds `patterns.json` (saved patterns), `progress.json` (Tutorial progress) and `settings.json` (the last flags and folder you used). Delete the folder to start fresh.
 
 ## Modules
-* `regez-core`: Logic, parsing, and data validation (No JavaFX dependencies).
-* `regez-app`: JavaFX GUI environment utilizing RichTextFX components.
+The app follows the Model-View-Controller pattern across two Maven modules. See [docs/uml.md](docs/uml.md) for the class diagram.
+
+* `regez-core` is the **model**: matching, grading, folder scanning, lesson content and file storage. It has no JavaFX dependencies.
+* `regez-app` holds the **controller** (`com.regez.regezapp.controller`) and **view** (`com.regez.regezapp.view` plus the FXML files) packages, built with JavaFX and RichTextFX.
+
+## UML Diagram
+
+The class diagram shows how the app splits into Model (`regez-core`), View and Controller (`regez-app`). Click it to open the full-size image. [docs/uml.md](docs/uml.md) explains how to read the diagram and lists what was left out, and [docs/uml/mvc.svg](docs/uml/mvc.svg) is the same diagram as a vector image.
+
+[![RegEz MVC class diagram](docs/uml/mvc.png)](docs/uml/mvc.png)
 
 ## Prerequisites
 * **Java Development Kit (JDK) 21** is required. Check with `java -version`.
@@ -37,7 +49,11 @@ brew install maven
 ```
 
 ### Option 2: Maven wrapper (no install needed)
-Use `./mvnw` (macOS/Linux) or `mvnw.cmd` (Windows) in place of `mvn` in all commands below.
+Use `./mvnw` (macOS/Linux) or `mvnw.cmd` (Windows) in place of `mvn` in all commands below. For example, on macOS or Linux:
+```bash
+./mvnw install -DskipTests
+./mvnw javafx:run -pl regez-app
+```
 
 ## Build Commands
 
