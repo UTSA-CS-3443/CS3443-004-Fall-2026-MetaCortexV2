@@ -30,6 +30,12 @@ It holds `patterns.json` (saved patterns), `progress.json` (Tutorial progress) a
 * `regez-core`: Logic, parsing, and data validation (No JavaFX dependencies).
 * `regez-app`: JavaFX GUI environment utilizing RichTextFX components.
 
+## UML Diagram
+
+The class diagram shows how the app splits into Model (`regez-core`), View and Controller (`regez-app`). Click it to open the full-size image. [docs/uml.md](docs/uml.md) explains how to read the diagram and lists what was left out, and [docs/uml/mvc.svg](docs/uml/mvc.svg) is the same diagram as a vector image.
+
+[![RegEz MVC class diagram](docs/uml/mvc.png)](docs/uml/mvc.png)
+
 ## Prerequisites
 * **Java Development Kit (JDK) 21** is required. Check with `java -version`.
 * **Apache Maven 3.9+** (Option 1) or use the bundled Maven wrapper (Option 2)
